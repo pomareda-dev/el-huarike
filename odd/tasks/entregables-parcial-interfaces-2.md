@@ -26,16 +26,29 @@ puntaje = Criterio 1 + 2 + 3 + 4 + 5.
 - [x] T3. Redactar `docs/entregable-2-informe-pruebas-usabilidad.md` (249 líneas).
 - [x] T4. Redactar `docs/entregable-3-repositorio-react-y-readme.md` (240 líneas).
 - [x] T5. Redactar `docs/entregable-4-sustentacion-tecnica.md` (227 líneas).
-- [x] T6. Redactar `docs/README.md` como índice de entregables y checklist de cumplimiento (111 líneas).
+- [x] T6. Redactar el índice de entregables y checklist de cumplimiento (111 líneas), movido a `README.md` en la raíz del repo a pedido del usuario.
 - [x] T7. Verificar cada documento contra los descriptores del nivel Sobresaliente.
 - [x] T8. Cierre: reportar huecos, riesgos y próximo paso.
+- [x] T9. Ajustar los enlaces relativos tras mover el índice a la raíz y agregar la sección "Estructura del repositorio".
+- [x] T10. Commits de unidad de trabajo en la rama `docs/entregables-parcial-interfaces-2`.
 
 ## Criterios de aceptación
 
 1. Un archivo markdown por entregable, en `docs/`, con nombres estables y referenciables.
-2. Cada documento explica: qué es el entregable, qué debe contener, cómo se produce paso a paso, y qué exige exactamente el nivel Sobresaliente.
-3. Cada documento incluye una checklist de autoevaluación accionable y una lista de errores típicos que bajan de nivel.
-4. La rúbrica original no se modifica.
+2. La rúbrica original no se modifica.
+3. Cada documento explica: qué es el entregable, qué debe contener, cómo se produce paso a paso, y qué exige exactamente el nivel Sobresaliente.
+4. Cada documento incluye una checklist de autoevaluación accionable y una lista de errores típicos que bajan de nivel.
+5. El índice vive en `README.md` (raíz) y todos sus enlaces relativos resuelven desde la raíz.
+
+## Commits (rama `docs/entregables-parcial-interfaces-2`)
+
+| Commit | Mensaje | Contenido |
+| --- | --- | --- |
+| `469a549` | `docs: add partial exam deliverable guides and index` | `README.md` + los 4 `docs/entregable-*.md` |
+| `66d9a83` | `docs: record partial exam deliverable feature in odd tasks` | `odd/tasks/entregables-parcial-interfaces-2.md` |
+| (este commit) | `docs: record branch commits in odd task evidence` | Evidencia de commits en este archivo |
+
+Base: `c2d318c` (`main`). Push, PR y merge quedan a decisión del usuario.
 
 ## Evidencia
 
