@@ -13,6 +13,18 @@
       "skillPath": "skills/clerk-react-router-patterns/SKILL.md",
       "computedHash": "929d5912f42a2769f81aa027294a1caec65e0ce83f1f1db47c6df6758c5952bb"
     },
+    "figma-generate-design": {
+      "source": "figma/mcp-server-guide",
+      "sourceType": "github",
+      "skillPath": "skills/figma-generate-design/SKILL.md",
+      "computedHash": "54cc9a5f985f1394670ff7a47123f6ea439bbe5f0231444ad78623264c0ed039"
+    },
+    "figma-use": {
+      "source": "figma/mcp-server-guide",
+      "sourceType": "github",
+      "skillPath": "skills/figma-use/SKILL.md",
+      "computedHash": "d81aac086121ec1281d79099bf9a232ba73cf5de5c5a7ba443c9dc831b211396"
+    },
     "javascript-pro": {
       "source": "jeffallan/claude-skills",
       "sourceType": "github",
@@ -30,6 +42,12 @@
       "sourceType": "github",
       "skillPath": "skills/react-best-practices/SKILL.md",
       "computedHash": "3219a1944e404ffc14d1d9d6aef6dd2e3855b81387ee0a044ccbfe14d34c2357"
+    },
+    "wireframe-prototyping": {
+      "source": "aj-geddes/useful-ai-prompts",
+      "sourceType": "github",
+      "skillPath": "skills/wireframe-prototyping/SKILL.md",
+      "computedHash": "ea93623ec13e0f9a2c395bb73b5f05979d9332ce72d4c7670ffcbff3964ebcdd"
     }
   }
 }
