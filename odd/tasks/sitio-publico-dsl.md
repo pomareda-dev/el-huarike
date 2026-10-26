@@ -71,3 +71,28 @@ doc.appendChild(row);
 
 - `publico-inicio-desktop` → frame raíz `2024:2`.
 - Fila `pantallas · Sitio público · desktop · 1` → contiene la celda de Inicio.
+
+## 5. Shell mobile (375 × alto completo)
+
+Reutiliza el bloque de helpers y agrega estos cuatro constructores. No hay tab bar: el sitio público se navega por menú, no por app.
+
+```js
+const MTOP=()=>{const f=AL('HORIZONTAL',8);f.fills=[P(G[800])];PAD(f,0,16,0,16);f.counterAxisAlignItems='CENTER';f.name='topbar mobile';f.appendChild(T('San Borja · Abierto ahora','caption',G[0]));SPF(f);f.appendChild(T('(01) 225-1616','caption',G[0]));SZ(f,375,32);return f;};
+const MHEAD=()=>{const f=AL('HORIZONTAL',12);f.fills=[P(G[0])];PAD(f,0,16,0,16);f.counterAxisAlignItems='CENTER';f.name='header mobile';f.appendChild(ICO(24,G[600]));f.appendChild(RECT(24,24,{fill:G[900],radius:4,name:'logo'}));f.appendChild(T('EL HUARIKE','cuerpo-fuerte',G[900]));SPF(f);f.appendChild(BTN('Reservar','primary',{h:36,pad:12}));SZ(f,375,56);BOTTOM(f);return f;};
+const MBAND=(fill,o)=>{o=o||{};const s=AL('VERTICAL',o.sp===undefined?16:o.sp);s.fills=[P(fill)];PAD(s,o.pt===undefined?32:o.pt,16,o.pb===undefined?32:o.pb,16);s.name=o.name||'sección';SZ(s,375);return s;};
+const MFOOT=()=>{const f=AL('VERTICAL',16);f.fills=[P(G[100])];PAD(f,32,16,16,16);f.name='footer mobile';TOP(f);const lg=AL('HORIZONTAL',10);lg.counterAxisAlignItems='CENTER';lg.appendChild(RECT(24,24,{fill:G[900],radius:4,name:'logo'}));lg.appendChild(T('EL HUARIKE','titulo-m',G[900]));f.appendChild(lg);f.appendChild(T('“La frescura de nuestro mar en un solo lugar”','cuerpo',G[700],343));for(const l of ['Contacto','Navegación','Horarios']){const a=AL('HORIZONTAL',8);a.counterAxisAlignItems='CENTER';a.appendChild(T(l,'cuerpo-fuerte',G[900]));SPF(a);a.appendChild(T('⌄','cuerpo',G[600]));SZ(a,343);f.appendChild(a);f.appendChild(DIV(343));}f.appendChild(T('© 2024 El Huarike · Av. San Borja Norte 401','caption',G[600],343));SZ(f,375);return f;};
+```
+
+Celda mobile: `AL('VERTICAL',16)`, ancho 375 — etiqueta (`wire/cuerpo-fuerte`, ancho 375), frame de la página, `SPEC(375, {...})`. Fila mobile: `AL('HORIZONTAL',48)` con 5 celdas (5×375 + 4×48 = 2067, entra en el lienzo).
+
+Reglas mobile: todo control mide ≥ 44 de alto (botones 48, `MHEAD` usa 36 solo en el botón del header, que lleva el target del header completo); contenido a 343 de ancho; las columnas dobles del desktop se apilan (texto y después foto); las grillas de 3-4 cards pasan a 1 columna o a una fila de 2 cards + link "Ver todas"; los chips de categoría van en dos filas horizontales que quepan (no hay scroll en un wireframe); el footer usa acordeones cerrados.
+
+## 6. Estructura mobile por página
+
+| Frame | Orden de secciones |
+|---|---|
+| `publico-inicio-mobile` | `MTOP` · `MHEAD` · hero 375×420 (`PHOTO(375,420)` de fondo + card G[0] con eyebrow, `wire/titulo-xl`, caption y dos botones) · estado del día · historia apilada · especialidades (2 cards + `btn('Ver la carta completa','secondary')`) · reserva en 3 pasos apilados · promociones (2 cards) · 1 reseña + caption "Ver más reseñas" · ubicación apilada · banda CTA · `MFOOT` |
+| `publico-carta-mobile` | `MTOP` · `MHEAD` · encabezado · buscador · categorías en 2 filas de chips · filtros en 2 filas · 4 platos con divider · especialidades de la casa (2 mini cards) · alergias · reservar · nota legal · `MFOOT` |
+| `publico-promociones-mobile` | `MTOP` · `MHEAD` · encabezado · chips de filtro (2 filas) · promo destacada apilada (foto 343×200, badge, título, condiciones, código punteado, CTA) · 4 promos apiladas · cómo usar (3 pasos) · banda WhatsApp · `MFOOT` |
+| `publico-nosotros-mobile` | `MTOP` · `MHEAD` · hero interno 375×320 · historia apilada · línea de tiempo vertical (4 hitos) · diferenciales (3 cards) · equipo (3 cards con círculo 96) · banda CTA · `MFOOT` |
+| `publico-contacto-mobile` | `MTOP` · `MHEAD` · encabezado · formulario (5 campos + checkbox + CTA) · datos de contacto · horarios · mapa `PHOTO(343,240)` · libro de reclamaciones · `MFOOT` |
