@@ -96,3 +96,37 @@ Reglas mobile: todo control mide ≥ 44 de alto (botones 48, `MHEAD` usa 36 solo
 | `publico-promociones-mobile` | `MTOP` · `MHEAD` · encabezado · chips de filtro (2 filas) · promo destacada apilada (foto 343×200, badge, título, condiciones, código punteado, CTA) · 4 promos apiladas · cómo usar (3 pasos) · banda WhatsApp · `MFOOT` |
 | `publico-nosotros-mobile` | `MTOP` · `MHEAD` · hero interno 375×320 · historia apilada · línea de tiempo vertical (4 hitos) · diferenciales (3 cards) · equipo (3 cards con círculo 96) · banda CTA · `MFOOT` |
 | `publico-contacto-mobile` | `MTOP` · `MHEAD` · encabezado · formulario (5 campos + checkbox + CTA) · datos de contacto · horarios · mapa `PHOTO(343,240)` · libro de reclamaciones · `MFOOT` |
+
+## 7. Mapa de navegación del sitio público (frame nuevo, no tocar el mapa de la app)
+
+No se modifica el mapa existente `2013:2` (ya se reconstruyó una vez por un bug). Se agrega un frame hermano al principio de la sección.
+
+Ubicación: insertar en el lienzo `11:2` **antes** de la cabecera `2025:2`, en este orden:
+
+1. `ROWHEAD('Sitio público · mapa de navegación', 'Las cinco páginas comparten el header; cada CTA «Reservar» entra al flujo de reservas ya wireframeado.')`
+2. Frame `mapa · sitio público` — 4546 × 420, `layoutMode` NONE, fill `G[50]`, borde `G[200]`, radio 12.
+
+Contenido absoluto dentro del frame (sin auto layout, para poder flechar):
+
+| Elemento | Posición | Contenido |
+|---|---|---|
+| Barra de nav | `x=0, y=16, 4546×40`, fill `G[0]`, borde `G[200]`, radio 8 | `wire/cuerpo-fuerte`: "HEADER ·  EL HUARIKE  ·  Inicio · Carta · Promociones · Nosotros · Contacto" + a la derecha `btn('Reservar','primary',{h:32})` |
+| 5 cards de página | `200×72`, `y=120`, x = 1693, 1933, 2173, 2413, 2653; fill `G[0]`, borde `G[200]`, radio 8 | título `wire/cuerpo-fuerte` + caption de 60 caracteres (ver abajo) |
+| Card del flujo de reservas | `1200×72` en `x=1673, y=300`, fill `G[0]`, borde `G[900]` 2 px, radio 8 | `wire/cuerpo-fuerte` "LOGIN · comun-login → disponibilidad → nueva reserva → confirmación" + caption "Flujo ya wireframeado en las filas de arriba" |
+| Etiqueta de borde | `x=1693, y=64` y `x=1693, y=248` | `wire/caption` `G[600]`: "Navegación del header (5 destinos, cualquier orden)" y "CTA «Reservar» presente en header y footer" |
+| Flechas | ver helper | 5 desde la barra de nav al borde superior de cada card; 5 desde el borde inferior de cada card al borde superior de la card de reservas |
+
+Cards: Inicio ("Portada: hero, especialidades, reseñas"), Carta ("Categorías, platos y precios"), Promociones ("Vigentes, códigos y condiciones"), Nosotros ("Historia, equipo y valores"), Contacto ("Formulario, mapa y reclamos").
+
+Helper de flecha (una llamada `use_figma`):
+
+```js
+const ARROW=(parent,x1,y1,x2,y2,id)=>{const w=Math.abs(x2-x1)+20,h=Math.abs(y2-y1)+20;const ox=Math.min(x1,x2)-10,oy=Math.min(y1,y2)-10;const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><defs><marker id="'+id+'" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="#5F5F5F"/></marker></defs><path d="M'+(x1-ox)+','+(y1-oy)+' L'+(x2-ox)+','+(y2-oy)+'" stroke="#5F5F5F" stroke-width="1.5" fill="none" marker-end="url(#'+id+')"/></svg>';const n=figma.createNodeFromSvg(svg);n.name='flecha '+id;parent.appendChild(n);n.x=ox;n.y=oy;return n;};
+```
+
+Cada flecha necesita su propio `id` (`m1`…`m10`) o el `marker-end` se resuelve al primero y todas apuntan igual.
+
+## 8. Cierre de nombres
+
+- `2025:2` quedó nombrada `Frame`: renombrar a `fila Sitio público · desktop · 1`.
+- Cabeceras nuevas: `fila Sitio público · mapa de navegación`, `fila Sitio público · desktop · 2`, `fila Sitio público · desktop · 3`, `fila Sitio público · mobile`.
