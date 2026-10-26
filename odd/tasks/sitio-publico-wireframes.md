@@ -91,14 +91,14 @@ Reutiliza el copy del desktop con estas reglas: header 56 (menú, logo, WhatsApp
 | ID | Spec | Tarea | Ruta | Estado |
 |---|---|---|---|---|
 | T1 | S1,S10 | Rama `feature/sitio-publico-wireframes` + este documento | inline | hecho |
-| T2 | S3,S9 | Inspección del archivo: páginas, lienzo `11:2`, DSL y convención vigente | inline (MCP) | pendiente |
-| T3 | S2,S7 | Shell público (topbar, header, footer) + `publico-inicio-desktop` | inline (MCP) | pendiente |
-| T4 | S7,S8 | `publico-carta-desktop` | inline (MCP) | pendiente |
-| T5 | S8 | `publico-promociones-desktop` | inline (MCP) | pendiente |
-| T6 | S7,S8 | `publico-nosotros-desktop` | inline (MCP) | pendiente |
-| T7 | S7,S8 | `publico-contacto-desktop` | inline (MCP) | pendiente |
-| T8 | S4,S5 | Los 5 frames mobile | inline (MCP) | pendiente |
-| T9 | S6 | Mapa de navegación: sitio público → login → disponibilidad → confirmación | inline (MCP) | pendiente |
+| T2 | S3,S9 | Inspección del archivo: páginas, lienzo `11:2`, DSL y convención vigente | inline (MCP) | hecho |
+| T3 | S2,S7 | Shell público (topbar, header, footer) + `publico-inicio-desktop` | inline (MCP) | hecho |
+| T4 | S7,S8 | `publico-carta-desktop` | worker (MCP) | hecho |
+| T5 | S8 | `publico-promociones-desktop` | worker (MCP) | hecho |
+| T6 | S7,S8 | `publico-nosotros-desktop` | worker (MCP) | hecho |
+| T7 | S7,S8 | `publico-contacto-desktop` | worker (MCP) | hecho |
+| T8 | S4,S5 | Los 5 frames mobile | worker (MCP) | hecho |
+| T9 | S6 | Mapa de navegación: sitio público → login → disponibilidad → confirmación | worker (MCP) | pendiente |
 | T10 | S3 | Verificación visual por fila y correcciones | inline (MCP) | pendiente |
 | T11 | S1,S10 | Cierre: documento, commit en rama, reporte sin push | inline | pendiente |
 
@@ -120,3 +120,7 @@ Reutiliza el copy del desktop con estas reglas: header 56 (menú, logo, WhatsApp
 - **L2.** Contenido del sitio actual extraído (el sitio es una sola página renderizada por JS; se leyó con el fallback de lectura remota y el screenshot `screen-el-huarike.png`, 1920×3163, se revisó en cuatro cortes). Rutas `/carta`, `/promociones`, `/nosotros`, `/contacto` devuelven 404: esas páginas **no existen** hoy, de ahí el pedido.
 - **L3.** Decisiones del usuario a las cuatro preguntas: fidelidad = "Wireframe gris, mismas reglas del archivo"; cobertura = "Desktop 1440 × 5 páginas, Mobile 375 × 5 páginas" (sin frames de estado extra); formato = "Un frame alto por página completa"; relación con reservas = "CTA lleva al flujo existente".
 - **L4.** Rama `feature/sitio-publico-wireframes` creada desde `main` (`053ff0a`). Sin push ni PR por pedido explícito del usuario.
+- **L5.** Inspección del archivo: lienzo `11:2` es un FRAME VERTICAL (spacing 64, padding 96, ancho 4738 fijo, alto AUTO) con 25 filas; 8 estilos `wire/*` en Inter; celdas de 1440 con etiqueta, frame y tarjeta `spec` de 720 (fill `G[50]`, borde `G[200]`, radio 8, padding 16). El DSL documentado se reimplementó en el contrato `sitio-publico-dsl.md`. Bug encontrado: `strokeDashes` no existe en la API de frames; se usa `dashPattern = [4,4]`.
+- **L6.** Construido `publico-inicio-desktop` (`2024:2`, 1440×1596) con topbar, header, hero con carrusel, estado del día, historia y footer; envuelto en la celda `2025:6` dentro de la fila `2025:5` bajo la cabecera `2025:2`. El lienzo pasó a 21 966 px de alto.
+- **L7.** Delegado el resto del desktop a un worker con el contrato del DSL como fuente única. Entregó `publico-carta-desktop` (`2027:2`, 1440×1715), `publico-promociones-desktop` (`2028:2`, 1440×2680), `publico-nosotros-desktop` (`2029:2`, 1440×2580) y `publico-contacto-desktop` (`2030:2`, 1440×2316), con tarjeta spec completa cada uno. Desvíos aceptados: cards a 1248/604 por la columna de 1248, botones `secondary` en bandas `G[800]`, nota R2 de Contacto en línea y retratos de equipo en círculo 96. Spot check propio: lienzo 31 filas, fila `2025:5` en 3000 px con Inicio + Carta, `2024:2` intacto, paleta solo en la rampa de grises.
+- **L8.** Delegados los 5 frames mobile: fila `2033:5` (2067×5530) con `2035:2` Inicio (375×4850), `2036:2` Carta (2220), `2037:2` Promociones (2922), `2038:2` Nosotros (3239) y `2039:2` Contacto (2505). Ajustes aceptados: el chip de categoría se abrevia a "Cebiches" para que las 8 quepan en dos filas y "Ver más reseñas" es botón ghost de 44 para respetar el target táctil.
