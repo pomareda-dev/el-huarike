@@ -126,7 +126,9 @@ const ARROW=(parent,x1,y1,x2,y2,id)=>{const w=Math.abs(x2-x1)+20,h=Math.abs(y2-y
 
 Cada flecha necesita su propio `id` (`m1`…`m10`) o el `marker-end` se resuelve al primero y todas apuntan igual.
 
-## 8. Cierre de nombres
+**Corrección comprobada:** el importador SVG de Figma **descarta `<marker>`**: la flecha entra como línea sin punta. Cada flecha se dibuja como frame de 20 px de ancho con dos hijos: el `VECTOR` de la línea y un triángulo relleno de 9×9 (`punta mN`, `G[600]`) cuyo vértice cae exactamente en el borde del destino. El mapa nuevo tiene 10/10 puntas; el mapa previo de la app (`2013:2`) quedó con 16 flechas sin punta por este motivo y **no se tocó** (fuera del alcance de esta feature).
 
+## 8. Cierre de nombres
 - `2025:2` quedó nombrada `Frame`: renombrar a `fila Sitio público · desktop · 1`.
 - Cabeceras nuevas: `fila Sitio público · mapa de navegación`, `fila Sitio público · desktop · 2`, `fila Sitio público · desktop · 3`, `fila Sitio público · mobile`.
+- Orden final del lienzo `11:2` (35 hijos): 25 cabecera del mapa, 26 `mapa · sitio público`, 27 cabecera desktop 1, 28 fila 1, 29 cabecera desktop 2, 30 fila 2, 31 cabecera desktop 3, 32 fila 3, 33 cabecera mobile, 34 fila mobile.

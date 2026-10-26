@@ -98,9 +98,9 @@ Reutiliza el copy del desktop con estas reglas: header 56 (menú, logo, WhatsApp
 | T6 | S7,S8 | `publico-nosotros-desktop` | worker (MCP) | hecho |
 | T7 | S7,S8 | `publico-contacto-desktop` | worker (MCP) | hecho |
 | T8 | S4,S5 | Los 5 frames mobile | worker (MCP) | hecho |
-| T9 | S6 | Mapa de navegación: sitio público → login → disponibilidad → confirmación | worker (MCP) | pendiente |
-| T10 | S3 | Verificación visual por fila y correcciones | inline (MCP) | pendiente |
-| T11 | S1,S10 | Cierre: documento, commit en rama, reporte sin push | inline | pendiente |
+| T9 | S6 | Mapa de navegación: sitio público → login → disponibilidad → confirmación | worker (MCP) | hecho |
+| T10 | S3 | Verificación visual por fila y correcciones | inline (MCP) | hecho |
+| T11 | S1,S10 | Cierre: documento, commit en rama, reporte sin push | inline | hecho |
 
 ## Log
 
@@ -124,3 +124,6 @@ Reutiliza el copy del desktop con estas reglas: header 56 (menú, logo, WhatsApp
 - **L6.** Construido `publico-inicio-desktop` (`2024:2`, 1440×1596) con topbar, header, hero con carrusel, estado del día, historia y footer; envuelto en la celda `2025:6` dentro de la fila `2025:5` bajo la cabecera `2025:2`. El lienzo pasó a 21 966 px de alto.
 - **L7.** Delegado el resto del desktop a un worker con el contrato del DSL como fuente única. Entregó `publico-carta-desktop` (`2027:2`, 1440×1715), `publico-promociones-desktop` (`2028:2`, 1440×2680), `publico-nosotros-desktop` (`2029:2`, 1440×2580) y `publico-contacto-desktop` (`2030:2`, 1440×2316), con tarjeta spec completa cada uno. Desvíos aceptados: cards a 1248/604 por la columna de 1248, botones `secondary` en bandas `G[800]`, nota R2 de Contacto en línea y retratos de equipo en círculo 96. Spot check propio: lienzo 31 filas, fila `2025:5` en 3000 px con Inicio + Carta, `2024:2` intacto, paleta solo en la rampa de grises.
 - **L8.** Delegados los 5 frames mobile: fila `2033:5` (2067×5530) con `2035:2` Inicio (375×4850), `2036:2` Carta (2220), `2037:2` Promociones (2922), `2038:2` Nosotros (3239) y `2039:2` Contacto (2505). Ajustes aceptados: el chip de categoría se abrevia a "Cebiches" para que las 8 quepan en dos filas y "Ver más reseñas" es botón ghost de 44 para respetar el target táctil.
+- **L9.** Mapa de navegación del sitio público en frame propio (`2045:5`, 4546×420) precedido por la cabecera `2045:2`, insertado al inicio de la sección; `2025:2` renombrada a `fila Sitio público · desktop · 1`. Contiene barra de header, 5 cards de página, card del flujo de reservas y 10 flechas. Causa penalada: el importador SVG de Figma descarta `<marker>`, así que las puntas se dibujan como triángulo explícito de 9×9 (10/10 verificadas). El desplazamiento de las etiquetas de borde (alineadas a la derecha en x=1693) evita cruzar las flechas.
+- **L10.** Verificación final: lienzo `11:2` con 35 hijos en orden correcto (mapa 25–26, desktop 1 27–28, desktop 2 29–30, desktop 3 31–32, mobile 33–34), 34 629 px de alto; las 10 páginas públicas presentes con sus tamaños; paleta reducida a los 11 grises de la rampa; 10/10 puntas de flecha en el mapa nuevo.
+- **L11.** Hallazgo fuera de alcance: el mapa previo de la app (`2013:2`) tiene 16 flechas que son solo línea, sin punta, por el mismo defecto de `<marker>` en el importador SVG. No se modificó: queda como decisión del usuario.
