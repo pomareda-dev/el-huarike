@@ -4,6 +4,7 @@ Hoja de ejecución del cableado. Se aplica cuando los frames de `03 Prototipo` (
 
 ## 0. Reglas técnicas
 
+- **Restricción de destino (medida, no supuesta):** en `NAVIGATE`, Figma solo acepta como destino un **frame de nivel superior de la página** o un **hijo directo de una SECTION**. Un frame anidado a dos niveles de FRAME se rechaza con "destinations must be a different top-level frame on the same page". Por eso las regiones y las celdas del lienzo son `SECTION` y cada pantalla cuelga directo de la sección de su celda. Si alguien vuelve a envolver una pantalla en un frame, todas las reacciones que la apuntan se rompen.
 - API: `await nodo.setReactionsAsync([{ trigger, actions }])`. Reemplaza **todas** las reacciones del nodo: leer `nodo.reactions`, clonar, mutar y volver a escribir cuando se agregue una segunda interacción al mismo nodo.
 - Transición por defecto: `{ type:'SMART_ANIMATE', easing:{ type:'CUSTOM_CUBIC_BEZIER', easingFunctionCubicBezier:{ x1:0.2, y1:0.8, x2:0.2, y2:1 } }, duration:0.24 }`. Duraciones permitidas: 0.15–0.30 s. Overlays y toasts: `0.20`. Cambio de mes: `0.24`. Presión de botón: `0.15`.
 - Triggers disponibles: `ON_CLICK`, `ON_DRAG`, `ON_PRESS`, `ON_HOVER`, `AFTER_TIMEOUT`, `ON_KEY_DOWN`.
@@ -59,10 +60,10 @@ Condicionales obligatorios (uno por variable clave, como pide el entregable 1):
 
 ## 5. Ajustes manuales (T9)
 
-La API no expone estos cuatro puntos; quedan como checklist para el usuario, con instrucciones exactas:
+La API no expone estos puntos; quedan como checklist para el usuario, con instrucciones exactas:
 
 1. **Overlays:** seleccionar el frame del toast/modal → Prototype → Position `Manual`/`Center`, Background `rgba(10,26,38,0.45)`, "Close when clicking outside" activado.
-2. **Beginning point:** seleccionar `cliente-disponibilidad-desktop` → Prototype → Flow starting point (o `Present → Add flow starting point`).
+2. **Beginning point:** seleccionar `cliente-disponibilidad-desktop` → Prototype → Flow starting point (o `Present → Add flow starting point`). Se intentó fijarlo por API (`page.flowStartingPoints`); si la API lo rechazó, este paso es obligatorio a mano.
 3. **Dispositivo de presentación:** `Present` → Desktop para 1440 y `Custom size 375×812` para mobile; verificar que cada flujo arranca en el frame correcto.
 4. **Dev Mode:** activar en el archivo y verificar que `spacing`, `padding`, tokens de color y estilos de texto se leen correctamente en Inspect.
 
