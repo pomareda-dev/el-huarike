@@ -73,8 +73,8 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 | T3 | S2,S5 | Selección de platos del cliente: 2 frames grises y 2 de alta fidelidad (desktop + mobile) | hecho |
 | T4 | S3,S6 | Reportes con KPI: 2 frames grises y 3 de alta fidelidad | hecho |
 | T5 | S9 | Componentes nuevos en `02 UI Kit`: `DishCard`, `CartRow`, `Counter`, `KpiCard`, `BarChart`, `Switch` y dos variants de `Sidebar`; más `Categoria`/`Descripcion` en `DishCard` y `Personas`/`Mesa` en `ReservationRow` | hecho (evidencia `kit-v2.md`) |
-| T6 | S7 | Aplicar hallazgos de R1 y cablear los flujos nuevos en el prototipo | pendiente |
-| T7 | S8 | Verificación: contraste de lo nuevo, targets, estados vacíos, alcanzabilidad | parcial: contraste, targets y estados hechos; alcanzabilidad va con T6 |
+| T6 | S7 | Cablear los flujos nuevos en el prototipo | hecho salvo los cambios que pida R1 (evidencia `cableado-v2.md`) |
+| T7 | S8 | Verificación: contraste de lo nuevo, targets, estados vacíos, alcanzabilidad | hecho: 13/13 alcanzables tras el cableado |
 
 ## Log
 
@@ -95,3 +95,5 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 - **L15.** Huecos de kit detectados y dejados como pendientes explícitos: `DishCard` sin `Descripcion`/`Categoria` y `ReservationRow` sin personas/mesa/fecha, `BarChart` sin variant compacta para mobile. Son componentes de v1 y no se modificaron en esta rama.
 - **L16.** Corte de rebanada: los commits `4326abb`, `58c4eaf`, `2437364`, `f5289a8` y `8afef0e` forman la primera rebanada de la rama (401 líneas autoradas). La siguiente unidad abre rebanada nueva, y arranca por el cableado de T6 cuando R1 cierre.
 - **L17.** Huecos de copy del kit cerrados al nivel del set (no de la variant): `addComponentProperty` solo se puede llamar en el `COMPONENT_SET`, y desde ahí se bindea el texto de cada variant. `DishCard` ganó `Categoria` y `Descripcion` en las 4 variants `tarjeta`; `ReservationRow` ganó `Personas` y `Mesa` en sus 3 variants. Los defaults son los textos previos, así que las pantallas de v1 no cambian. Se corrigió además el wrap de nombre y descripción de la tarjeta, que en la grilla de tres columnas recortaba el copy.
+- **L18.** T6 cableado: 40 aristas entre pantallas, 204 nodos con reacciones (157 de v1 intactas) y 10 beginning points, cinco de ellos nuevos. Auditoría de alcanzabilidad: 13/13 pantallas nuevas alcanzables, los dos estados a dos saltos y ninguna sin salida. Detalle, formato de reacción (`actions`, no `action`) y el defecto de los botones ocultos en `odd/tasks/evidencia/cableado-v2.md`.
+- **L19.** Queda sin aplicar lo que R1 haya marcado sobre las cuatro pantallas compartidas: no hay registro de hallazgos en el repo, y no se inventan. Cuando exista, entra como unidad nueva sobre esta misma rama.
