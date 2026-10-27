@@ -69,9 +69,9 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 | ID | Spec | Tarea | Estado |
 | --- | --- | --- | --- |
 | T1 | S7 | Correr R1 sobre v1 y registrar hallazgos | bloqueado por el usuario |
-| T2 | S1,S5 | Wireframes de carta editable (4 frames) | pendiente |
-| T3 | S2,S5 | Wireframes de selección de platos (2 frames) | pendiente |
-| T4 | S3,S6 | Wireframes de reportes (2 frames) | pendiente |
+| T2 | S1,S5 | Wireframes de carta editable (4 frames) | fase 0 hecha (4 frames grises, evidencia `wireframes-v2.md`) · alta fidelidad pendiente |
+| T3 | S2,S5 | Wireframes de selección de platos (2 frames) | fase 0 hecha en desktop · mobile va directo a la fase 1 |
+| T4 | S3,S6 | Wireframes de reportes (2 frames) | fase 0 hecha en desktop y mobile · el vacío va en la fase 1 |
 | T5 | S9 | Componentes nuevos en `02 UI Kit`: `DishCard`, `CartRow`, `Counter`, `KpiCard`, `BarChart`, `Switch` y dos variants de `Sidebar` | pendiente |
 | T6 | S7 | Aplicar hallazgos de R1 y cablear los flujos nuevos en el prototipo | pendiente |
 | T7 | S8 | Verificación: contraste de lo nuevo, targets, estados vacíos, alcanzabilidad | pendiente |
@@ -86,3 +86,6 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 - **L6.** Contrato de construcción escrito en `carta-platos-reportes-dsl.md`: regiones nuevas E (`x=6400`), F (`x=8000`) y G (`x=9600`) como `SECTION` para no romper la restricción de `NAVIGATE` medida en v1; 13 frames (8 principales + 5 de estado vacío/cargando/validación); 6 componentes nuevos y 2 variants de `Sidebar`. La v2 crece en alta fidelidad dentro de `03 Prototipo`: `01 Wireframes` es evidencia cerrada de C1 y la v1 decidió no modificarla (S8 de `prototipo-alta-fidelidad.md`), así que repetir gris lo que ya está resuelto en el kit no agrega evidencia y sí trabajo.
 - **L7.** T5 incluye `Switch` y `Counter` además de los cuatro componentes del inventario inicial: el `Switch` es el control que el requerimiento pide para disponibilidad ("toggle"), y el `Counter` es la pieza que hace visible la cantidad elegida sin depender del color ni de un badge.
 - **L8.** Decisión del usuario sobre la fidelidad: **grises primero en una página nueva y alta fidelidad después**. Fase 0 = 8 wireframes grises en `05 Wireframes v2` (el archivo ya no tiene el tope de 3 páginas desde la migración a Education), sin frames de estado: los estados se declaran en la tarjeta de especificación y se dibujan en alta fidelidad. Fase 1 = los 13 frames de alta fidelidad en las regiones E/F/G de `03 Prototipo`. Ambas fases detalladas en `carta-platos-reportes-dsl.md` §10 y §2–§5.
+- **L9.** Fase 0 cerrada: página `05 Wireframes v2` (`2080:2`), lienzo `2080:3` (3655 × 6902) y las 8 pantallas nuevas en gris con su tarjeta de especificación. Evidencia completa, medidas por lectura del canvas y defectos corregidos en `odd/tasks/evidencia/wireframes-v2.md`. La v1 quedó intacta (35 hijos y 4738 × 34 629 en `01 Wireframes`).
+- **L10.** La delegación no fue utilizable en este turno: los tres workers fallaron al arrancar («assistant reported an error», cero llamadas de herramienta) y las seis celdas restantes se hicieron inline. Se registra como desvío en la evidencia; no se reintentó porque el fallo fue del modelo del subagente.
+- **L11.** Dos convenciones nuevas fijadas en el contrato a raíz de lo medido: (1) las anotaciones van en la celda, debajo del frame, con borde discontinuo y prefijo «Anotación · », nunca absolutamente encima del contenido; (2) toda fila apilada dentro de una card de ancho fijo debe ser `FILL` después del `appendChild`, porque si no, colapsa a cero de ancho. La segunda fue la causa de cuatro defectos en esta fase.
