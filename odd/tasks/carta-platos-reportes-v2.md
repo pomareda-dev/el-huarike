@@ -72,7 +72,7 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 | T2 | S1,S5 | Wireframes de carta editable (4 frames) | fase 0 hecha (4 frames grises, evidencia `wireframes-v2.md`) · alta fidelidad pendiente |
 | T3 | S2,S5 | Wireframes de selección de platos (2 frames) | fase 0 hecha en desktop · mobile va directo a la fase 1 |
 | T4 | S3,S6 | Wireframes de reportes (2 frames) | fase 0 hecha en desktop y mobile · el vacío va en la fase 1 |
-| T5 | S9 | Componentes nuevos en `02 UI Kit`: `DishCard`, `CartRow`, `Counter`, `KpiCard`, `BarChart`, `Switch` y dos variants de `Sidebar` | pendiente |
+| T5 | S9 | Componentes nuevos en `02 UI Kit`: `DishCard`, `CartRow`, `Counter`, `KpiCard`, `BarChart`, `Switch` y dos variants de `Sidebar` | hecho (evidencia `kit-v2.md`) |
 | T6 | S7 | Aplicar hallazgos de R1 y cablear los flujos nuevos en el prototipo | pendiente |
 | T7 | S8 | Verificación: contraste de lo nuevo, targets, estados vacíos, alcanzabilidad | pendiente |
 
@@ -89,3 +89,4 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 - **L9.** Fase 0 cerrada: página `05 Wireframes v2` (`2080:2`), lienzo `2080:3` (3655 × 6902) y las 8 pantallas nuevas en gris con su tarjeta de especificación. Evidencia completa, medidas por lectura del canvas y defectos corregidos en `odd/tasks/evidencia/wireframes-v2.md`. La v1 quedó intacta (35 hijos y 4738 × 34 629 en `01 Wireframes`).
 - **L10.** La delegación no fue utilizable en este turno: los tres workers fallaron al arrancar («assistant reported an error», cero llamadas de herramienta) y las seis celdas restantes se hicieron inline. Se registra como desvío en la evidencia; no se reintentó porque el fallo fue del modelo del subagente.
 - **L11.** Dos convenciones nuevas fijadas en el contrato a raíz de lo medido: (1) las anotaciones van en la celda, debajo del frame, con borde discontinuo y prefijo «Anotación · », nunca absolutamente encima del contenido; (2) toda fila apilada dentro de una card de ancho fijo debe ser `FILL` después del `appendChild`, porque si no, colapsa a cero de ancho. La segunda fue la causa de cuatro defectos en esta fase.
+- **L12.** T5 cerrado: bloque `03 · Carta y reportes` (`2091:202`) con `Counter`, `Switch`, `DishCard` (8 variants), `CartRow`, `KpiCard`, `BarChart`, más `activo=carta` y `activo=reportes` en el `Sidebar` existente. Las cuatro variants de v1 del sidebar y el resto del kit quedaron intactos, así que ninguna pantalla de v1 cambia. Evidencia y seis defectos corregidos en `odd/tasks/evidencia/kit-v2.md`.
