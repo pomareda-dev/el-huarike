@@ -72,7 +72,7 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 | T2 | S1,S5 | Wireframes de carta editable (4 frames) | pendiente |
 | T3 | S2,S5 | Wireframes de selección de platos (2 frames) | pendiente |
 | T4 | S3,S6 | Wireframes de reportes (2 frames) | pendiente |
-| T5 | S9 | Componentes nuevos en `02 UI Kit`: `DishCard`, `CartRow`, `KpiCard`, `BarChart` | pendiente |
+| T5 | S9 | Componentes nuevos en `02 UI Kit`: `DishCard`, `CartRow`, `Counter`, `KpiCard`, `BarChart`, `Switch` y dos variants de `Sidebar` | pendiente |
 | T6 | S7 | Aplicar hallazgos de R1 y cablear los flujos nuevos en el prototipo | pendiente |
 | T7 | S8 | Verificación: contraste de lo nuevo, targets, estados vacíos, alcanzabilidad | pendiente |
 
@@ -82,3 +82,6 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 - **L2.** Decisiones del usuario a las cuatro preguntas: orden (push+PR → R1 → v2 → R2 → informe), alcance (solo Figma), modelo de plato simple y reportes mínimos de 4 KPI.
 - **L3.** PR #6 de v1 abierto y rama publicada antes de empezar v2, para dejar v1 congelada como base de R1.
 - **L4.** Este documento se escribe antes de cualquier escritura en Figma de la v2, y las 4 pantallas compartidas con v1 quedan explícitamente bloqueadas hasta que R1 termine.
+- **L5.** PR #6 mergeado a `main` el 2026-10-27T01:20:50Z (`6235324`). Rama `feature/carta-platos-reportes` creada desde ese `main` limpio, sin arrastrar los commits de v1.
+- **L6.** Contrato de construcción escrito en `carta-platos-reportes-dsl.md`: regiones nuevas E (`x=6400`), F (`x=8000`) y G (`x=9600`) como `SECTION` para no romper la restricción de `NAVIGATE` medida en v1; 13 frames (8 principales + 5 de estado vacío/cargando/validación); 6 componentes nuevos y 2 variants de `Sidebar`. La v2 crece en alta fidelidad dentro de `03 Prototipo`: `01 Wireframes` es evidencia cerrada de C1 y la v1 decidió no modificarla (S8 de `prototipo-alta-fidelidad.md`), así que repetir gris lo que ya está resuelto en el kit no agrega evidencia y sí trabajo.
+- **L7.** T5 incluye `Switch` y `Counter` además de los cuatro componentes del inventario inicial: el `Switch` es el control que el requerimiento pide para disponibilidad ("toggle"), y el `Counter` es la pieza que hace visible la cantidad elegida sin depender del color ni de un badge.
