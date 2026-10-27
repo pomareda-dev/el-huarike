@@ -72,7 +72,7 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 | T2 | S1,S5 | Carta editable: 4 frames grises y 4 de alta fidelidad | hecho |
 | T3 | S2,S5 | Selección de platos del cliente: 2 frames grises y 2 de alta fidelidad (desktop + mobile) | hecho |
 | T4 | S3,S6 | Reportes con KPI: 2 frames grises y 3 de alta fidelidad | hecho |
-| T5 | S9 | Componentes nuevos en `02 UI Kit`: `DishCard`, `CartRow`, `Counter`, `KpiCard`, `BarChart`, `Switch` y dos variants de `Sidebar` | hecho (evidencia `kit-v2.md`) |
+| T5 | S9 | Componentes nuevos en `02 UI Kit`: `DishCard`, `CartRow`, `Counter`, `KpiCard`, `BarChart`, `Switch` y dos variants de `Sidebar`; más `Categoria`/`Descripcion` en `DishCard` y `Personas`/`Mesa` en `ReservationRow` | hecho (evidencia `kit-v2.md`) |
 | T6 | S7 | Aplicar hallazgos de R1 y cablear los flujos nuevos en el prototipo | pendiente |
 | T7 | S8 | Verificación: contraste de lo nuevo, targets, estados vacíos, alcanzabilidad | parcial: contraste, targets y estados hechos; alcanzabilidad va con T6 |
 
@@ -94,3 +94,4 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 - **L14.** T7 queda parcial a propósito: contraste, targets y estados verificados; la alcanzabilidad exige el cableado de T6, que depende de R1. No se declara verificado lo que no se midió.
 - **L15.** Huecos de kit detectados y dejados como pendientes explícitos: `DishCard` sin `Descripcion`/`Categoria` y `ReservationRow` sin personas/mesa/fecha, `BarChart` sin variant compacta para mobile. Son componentes de v1 y no se modificaron en esta rama.
 - **L16.** Corte de rebanada: los commits `4326abb`, `58c4eaf`, `2437364`, `f5289a8` y `8afef0e` forman la primera rebanada de la rama (401 líneas autoradas). La siguiente unidad abre rebanada nueva, y arranca por el cableado de T6 cuando R1 cierre.
+- **L17.** Huecos de copy del kit cerrados al nivel del set (no de la variant): `addComponentProperty` solo se puede llamar en el `COMPONENT_SET`, y desde ahí se bindea el texto de cada variant. `DishCard` ganó `Categoria` y `Descripcion` en las 4 variants `tarjeta`; `ReservationRow` ganó `Personas` y `Mesa` en sus 3 variants. Los defaults son los textos previos, así que las pantallas de v1 no cambian. Se corrigió además el wrap de nombre y descripción de la tarjeta, que en la grilla de tres columnas recortaba el copy.
