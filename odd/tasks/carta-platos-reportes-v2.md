@@ -69,12 +69,12 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 | ID | Spec | Tarea | Estado |
 | --- | --- | --- | --- |
 | T1 | S7 | Correr R1 sobre v1 y registrar hallazgos | bloqueado por el usuario |
-| T2 | S1,S5 | Wireframes de carta editable (4 frames) | fase 0 hecha (4 frames grises, evidencia `wireframes-v2.md`) · alta fidelidad pendiente |
-| T3 | S2,S5 | Wireframes de selección de platos (2 frames) | fase 0 hecha en desktop · mobile va directo a la fase 1 |
-| T4 | S3,S6 | Wireframes de reportes (2 frames) | fase 0 hecha en desktop y mobile · el vacío va en la fase 1 |
+| T2 | S1,S5 | Carta editable: 4 frames grises y 4 de alta fidelidad | hecho |
+| T3 | S2,S5 | Selección de platos del cliente: 2 frames grises y 2 de alta fidelidad (desktop + mobile) | hecho |
+| T4 | S3,S6 | Reportes con KPI: 2 frames grises y 3 de alta fidelidad | hecho |
 | T5 | S9 | Componentes nuevos en `02 UI Kit`: `DishCard`, `CartRow`, `Counter`, `KpiCard`, `BarChart`, `Switch` y dos variants de `Sidebar` | hecho (evidencia `kit-v2.md`) |
 | T6 | S7 | Aplicar hallazgos de R1 y cablear los flujos nuevos en el prototipo | pendiente |
-| T7 | S8 | Verificación: contraste de lo nuevo, targets, estados vacíos, alcanzabilidad | pendiente |
+| T7 | S8 | Verificación: contraste de lo nuevo, targets, estados vacíos, alcanzabilidad | parcial: contraste, targets y estados hechos; alcanzabilidad va con T6 |
 
 ## Log
 
@@ -90,3 +90,6 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 - **L10.** La delegación no fue utilizable en este turno: los tres workers fallaron al arrancar («assistant reported an error», cero llamadas de herramienta) y las seis celdas restantes se hicieron inline. Se registra como desvío en la evidencia; no se reintentó porque el fallo fue del modelo del subagente.
 - **L11.** Dos convenciones nuevas fijadas en el contrato a raíz de lo medido: (1) las anotaciones van en la celda, debajo del frame, con borde discontinuo y prefijo «Anotación · », nunca absolutamente encima del contenido; (2) toda fila apilada dentro de una card de ancho fijo debe ser `FILL` después del `appendChild`, porque si no, colapsa a cero de ancho. La segunda fue la causa de cuatro defectos en esta fase.
 - **L12.** T5 cerrado: bloque `03 · Carta y reportes` (`2091:202`) con `Counter`, `Switch`, `DishCard` (8 variants), `CartRow`, `KpiCard`, `BarChart`, más `activo=carta` y `activo=reportes` en el `Sidebar` existente. Las cuatro variants de v1 del sidebar y el resto del kit quedaron intactos, así que ninguna pantalla de v1 cambia. Evidencia y seis defectos corregidos en `odd/tasks/evidencia/kit-v2.md`.
+- **L13.** Fase 1 cerrada en lo construible sin R1: 13 frames de alta fidelidad en las regiones E (`2096:1110`), F y G de `03 Prototipo`, todos con instancias del kit y tarjeta de especificación, y los 5 estados vacío/cargando/validación. Evidencia, siete clases de defecto y límites en `odd/tasks/evidencia/alta-fidelidad-v2.md`. Las regiones de v1 no se tocaron.
+- **L14.** T7 queda parcial a propósito: contraste, targets y estados verificados; la alcanzabilidad exige el cableado de T6, que depende de R1. No se declara verificado lo que no se midió.
+- **L15.** Huecos de kit detectados y dejados como pendientes explícitos: `DishCard` sin `Descripcion`/`Categoria` y `ReservationRow` sin personas/mesa/fecha, `BarChart` sin variant compacta para mobile. Son componentes de v1 y no se modificaron en esta rama.
