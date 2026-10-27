@@ -1,0 +1,84 @@
+# Feature v2 — Carta editable, selección de platos y reportes con KPI
+
+Rama a crear: `feature/carta-platos-reportes`. Alcance de esta etapa: **solo Figma** (wireframes y prototipo). El código React se alinea después del informe de usabilidad. Archivo `Hyig90ji56hAW0vmwhYuD5`.
+
+## Specs
+
+- **S1.** "Necesito agregar una sección en el panel de administración que permita modificar la carta"
+- **S2.** "Necesito que el cliente pueda seleccionar sus platos dentro de la reserva de su mesa."
+- **S3.** "Hay que definir los 'Reportes' que se van a mostrar en el panel de administración con Cards de KPI pero no tengo idea de qué infomación puede ser relevante para estos reportes, ayúdame en eso"
+- **S4.** Decisión de etapa: "Solo Figma en esta etapa" — wireframes de las pantallas nuevas y prototipo v1.1 cableado; nada de React.
+- **S5.** Decisión de modelo: "Simple: plato, categoría, precio, disponibilidad" — nombre, categoría, precio, descripción, disponible sí/no y foto. Sin variantes, sin modificadores, sin costos.
+- **S6.** Decisión de reportes: "Versión mínima: 4 KPIs de hoy" más el listado de reservas del día. Los 10 KPI propuestos quedan como evolución posterior.
+- **S7.** Secuencia acordada: la **pantalla de reserva no se modifica antes de R1**. R1 se corre sobre v1; v2 aplica los hallazgos y suma los flujos nuevos.
+- **S8.** Copy en español peruano neutro, sin voseo, y datos de prueba plausibles y consistentes con v1 (fecha `24/10/2024`, turno `20:00`, mesa `Mesa 4 · 4 personas · Salón`).
+- **S9.** Reutilizar sin excepción las fundaciones (`marca`, `estado`, `prototipo`), los estilos de texto y el UI Kit existentes. Si aparece un patrón nuevo, primero se crea como componente en `02 UI Kit`, después se usa.
+
+## Pantallas nuevas (8)
+
+| Frame | Rol | Contenido clave | Estados |
+| --- | --- | --- | --- |
+| `admin-carta-desktop` | Admin | Lista de platos por categoría, buscador, filtro disponible/agotado, precio, acciones editar/duplicar/desactivar, paginación | vacío, cargando, error |
+| `admin-plato-editar-desktop` | Admin | Formulario: nombre, categoría, precio, descripción, disponible, placeholder de foto; guardar/cancelar | validación, error, guardado |
+| `admin-categoria-desktop` | Admin | Categorías con orden y cantidad de platos; crear y renombrar | vacío, error |
+| `admin-carta-mobile` | Admin | Lista compacta con toggle de disponibilidad y acceso al formulario | vacío |
+| `cliente-seleccion-platos-desktop` | Cliente | Carta por categorías con búsqueda, agregar/quitar platos con contador, resumen lateral con subtotal y "Continuar" | vacío, alta demanda, error |
+| `cliente-seleccion-platos-mobile` | Cliente | Misma tarea en 375 con barra inferior fija de subtotal y acción | vacío, error |
+| `admin-reportes-desktop` | Admin | Fila de 4 KPI cards del día, selector de fecha, gráfico de ocupación por turno y listado de reservas del día | vacío, cargando, error |
+| `admin-reportes-mobile` | Admin | KPI cards en 2 columnas y listado del día | vacío |
+
+## Pantallas que se modifican (4)
+
+| Frame | Cambio |
+| --- | --- |
+| `cliente-reserva-nueva-desktop` / `-mobile` | Suma el paso de selección de platos y el subtotal en el resumen |
+| `cliente-confirmacion-desktop` / `-mobile` | Muestra el detalle de platos preordenados junto al folio |
+| `admin-reserva-detalle-desktop` | Bloque de preorden visible para el salón y la cocina |
+| Sidebar admin | Ítem nuevo "Carta" y "Reportes" |
+
+Estas cuatro se tocan **después** de R1, nunca antes.
+
+## Los 4 KPI del día (S6)
+
+| KPI | Card | Decisión que habilita | De dónde sale el dato |
+| --- | --- | --- | --- |
+| Reservas de hoy | `24` con delta vs ayer | Cuánto personal y mise en place preparar | Conteo de reservas del día |
+| Comensales esperados | `86` personas | Compras del día: no es lo mismo 24 reservas de 2 que de 6 | Suma de `personas` |
+| Ocupación por turno | Almuerzo 41 % · Cena 78 % | Dónde empujar una promo: el turno flojo | Reservas por franja sobre capacidad |
+| No-show y cancelaciones | `3` de 24 (12 %) | Si conviene pedir seña o confirmar por WhatsApp | Estado de la reserva |
+
+Debajo de las cards, el listado de reservas del día con hora, cliente, personas, mesa y estado. Cada card tiene su estado vacío: un panel de reportes sin historial arranca en cero y eso hay que diseñarlo, no suponerlo.
+
+## Supuestos declarados (corregir si no van)
+
+1. La selección de platos es una **preorden opcional**: se puede reservar sin elegir platos. No se cobra seña ni se paga en el prototipo.
+2. La preorden se puede editar hasta **2 horas antes** del turno; después queda bloqueada.
+3. **No se agregan roles nuevos**: la carta y los reportes los ve el mismo administrador que hoy gestiona reservas y mesas.
+4. El plato agotado **no desaparece** de la carta: se muestra como no disponible (evita el "¿por qué no está el cebiche?").
+5. Los precios son en soles con IGV incluido, como ya declara la carta del sitio.
+
+## Decisiones abiertas para más adelante
+
+- Variantes de plato (personal/familiar) y modificadores ("sin picante", "extra chicha"): fuera de esta etapa por S5.
+- Costo por plato para margen: fuera de esta etapa; habilitaría el KPI de rentabilidad.
+- Pago de seña o prepago de la preorden: no se diseña ahora.
+- Los 6 KPI restantes de la propuesta (ticket promedio, top y bottom de platos, ingresos por categoría, preorden por turno, clientes recurrentes): evolución posterior a la entrega.
+
+## Tasks
+
+| ID | Spec | Tarea | Estado |
+| --- | --- | --- | --- |
+| T1 | S7 | Correr R1 sobre v1 y registrar hallazgos | bloqueado por el usuario |
+| T2 | S1,S5 | Wireframes de carta editable (4 frames) | pendiente |
+| T3 | S2,S5 | Wireframes de selección de platos (2 frames) | pendiente |
+| T4 | S3,S6 | Wireframes de reportes (2 frames) | pendiente |
+| T5 | S9 | Componentes nuevos en `02 UI Kit`: `DishCard`, `CartRow`, `KpiCard`, `BarChart` | pendiente |
+| T6 | S7 | Aplicar hallazgos de R1 y cablear los flujos nuevos en el prototipo | pendiente |
+| T7 | S8 | Verificación: contraste de lo nuevo, targets, estados vacíos, alcanzabilidad | pendiente |
+
+## Log
+
+- **L1.** Pedido del usuario, verbatim en S1–S3, más la pregunta de secuencia. Respuesta de arquitectura: el entregable 2 exige dos rondas con ≥5 participantes y R1 sobre v1, así que R1 va antes de tocar la pantalla de reserva.
+- **L2.** Decisiones del usuario a las cuatro preguntas: orden (push+PR → R1 → v2 → R2 → informe), alcance (solo Figma), modelo de plato simple y reportes mínimos de 4 KPI.
+- **L3.** PR #6 de v1 abierto y rama publicada antes de empezar v2, para dejar v1 congelada como base de R1.
+- **L4.** Este documento se escribe antes de cualquier escritura en Figma de la v2, y las 4 pantallas compartidas con v1 quedan explícitamente bloqueadas hasta que R1 termine.
