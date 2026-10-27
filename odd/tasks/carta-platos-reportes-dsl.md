@@ -39,6 +39,8 @@ Component sets nuevos creados en esta etapa (el resto se instancia del kit): ver
 
 ## 2. Regiones nuevas del lienzo
 
+> **Fase 0 primero.** Las 8 pantallas nuevas se dibujan antes en gris en la página `05 Wireframes v2` (§10), como evidencia de C1. Las regiones de abajo son la fase de alta fidelidad y se construyen después de que la fase 0 esté verificada. El contenido, el copy y los estados son los de §3–§7 en ambas fases; en gris solo cambian los materiales.
+
 Cada pantalla es una **celda** con el mismo molde de la v1: (1) etiqueta `ui/etiqueta` con el nombre del frame, (2) el frame de pantalla, (3) tarjeta de especificación de 720 (`superficie`, `elevacion/1`, radio 14) con objetivo, rol, estados cubiertos, decisión de usabilidad y reglas marcadas.
 
 | Región | x | Ancho de celda | Contenido |
@@ -172,3 +174,35 @@ No se ejecuta en esta etapa, pero las regiones se crean con la estructura que el
 Cada llamada devuelve `{ regiones, frames: [{ nombre, frameId, w, h }], componentes: [{ nombre, id, variants }], instancias, anotaciones }`. Una captura (`await celda.screenshot({ scale: 0.35 })`) por región al cerrarla, para ver texto recortado, solapes o botones vacíos; corrección puntual, sin reconstruir.
 
 Cierre de T7, con evidencia en `odd/tasks/evidencia/carta-reportes.md`: contraste de los 6 componentes nuevos, targets ≥ 44 medidos, los 5 estados vacíos/cargando alcanzables, cero paints nuevos sin variable, cero texto recortado en las 13 capturas, y que la v1 (regiones A–D, 27 frames, 160 reacciones) no cambió.
+
+## 10. Fase 0 · wireframes grises (página `05 Wireframes v2`)
+
+Decisión del usuario: la v2 entrega primero el wireframe gris de las 8 pantallas nuevas y después la alta fidelidad. Motivo: `01 Wireframes` es la evidencia cerrada de C1 y no se modifica, así que la evidencia gris de la v2 va a una página propia.
+
+**Convenciones**: se replican las de `wireframes-el-huarike-pantallas.md` §0 — paleta `G` de 11 grises y ningún otro color, estilos `wire/*` ya existentes, helpers `T AL hugV W RECT frame pad bottomBorder rightBorder icon spacer btn field badge card skel annotate specCard cell`, desktop 1440 con grid de 12 columnas, mobile 375 × 812 con grid de 4. Las seis reglas de API documentadas ahí siguen vigentes (restaurar hug después de `resize()`, `layoutSizingHorizontal='FILL'` después de `appendChild`, `findOne`/`findAll` con `indexOf` porque `query()` no acepta acentos, rollback completo al fallar la llamada).
+
+**Página nueva**: `05 Wireframes v2` en el mismo archivo, después de `04 Pruebas`. Lienzo `lienzo Wireframes v2` (3440 × hug) con tres columnas: `col Admin desktop v2` (4 celdas), `col Cliente desktop v2` (1 celda), `col Mobile v2` (3 celdas). Cada celda: etiqueta con el nombre del frame, frame gris y tarjeta de especificación de 720 con objetivo, rol, estados declarados, decisión de usabilidad y reglas marcadas — el mismo molde de v1.
+
+**Frames (8)**: `admin-carta-desktop`, `admin-plato-editar-desktop`, `admin-categoria-desktop`, `admin-reportes-desktop`, `cliente-seleccion-platos-desktop`, `admin-carta-mobile`, `cliente-seleccion-platos-mobile`, `admin-reportes-mobile`.
+
+**Sin frames de estado en gris**: los estados (vacío, cargando, validación) se declaran en la tarjeta de especificación y se dibujan en la fase de alta fidelidad (§3). Es la misma decisión que el sitio público tomó en su momento: en gris se prueba estructura, no estados.
+
+**Materiales grises** (sustituyen a los componentes del kit; no se instancia nada del kit en esta página):
+
+| Pieza de la v2 | En gris |
+| --- | --- |
+| `DishCard` | card `G[0]`, borde `G[200]`, bloque de foto `G[100]` con `caption` "Foto · <plato>", textos en `wire/cuerpo-fuerte` y `wire/caption`, precio en `wire/titulo-m`, acción `btn('Agregar','secondary')` |
+| `DishCard` agotado | foto `G[200]`, `badge('Agotado','outline')`, `btn('No disponible','disabled')` y caption "Vuelve a intentarlo mañana" |
+| `Counter` | píldora con borde `G[300]`, `−` / cifra / `+` en tres celdas de 44 |
+| `CartRow` | dos columnas texto + contador fantasma `− 1 +` |
+| `KpiCard` | card `G[0]` borde `G[200]`, `wire/etiqueta` arriba, cifra en `wire/titulo-xl`, delta en `wire/caption` |
+| `BarChart` | eje y línea base `G[300]`, dos barras `G[400]` y `G[600]` con su cifra encima y su etiqueta debajo |
+| `Switch` | riel 52 × 32 en `G[300]` con perilla `G[0]`, etiqueta visible al lado |
+| Sidebar admin v2 | el `sidebar(active)` del DSL v1 con el ítem extra "Carta" / "Reportes" en `G[900]` |
+| Estados vacío / cargando | `skel(w,h)` del DSL v1 y card con borde discontinuo y `wire/cuerpo` centrado |
+
+**Copy y datos**: los de §6, sin cambios. Fecha `24/10/2024`, precio `S/ 45`, `Lucía Ramírez`, `Mesa 4 · 4 personas · Salón`, KPI `24` / `86` / `41 % · 78 %` / `3 de 24`.
+
+**Anotaciones obligatorias por pantalla** (borde discontinuo, `annotate`): la que explica la decisión de usabilidad nueva — (1) en `admin-carta-desktop` sobre el filtro de disponibilidad, "El plato agotado no se borra: se muestra como no disponible"; (2) en `admin-plato-editar-desktop` sobre el `Switch`, "Apagar la disponibilidad no elimina el plato de la carta"; (3) en `admin-reportes-desktop` sobre la card de no-show, "La cifra se lee sin depender del color"; (4) en `cliente-seleccion-platos-desktop` sobre el resumen, "La preorden es opcional: se puede reservar sin platos"; (5) en `admin-carta-mobile` sobre el `Switch`, "El área táctil es la fila completa, 72 de alto"; (6) en `cliente-seleccion-platos-mobile` sobre la barra inferior, "El subtotal y la acción quedan siempre visibles".
+
+**Verificación de la fase 0**: una captura por columna a escala 0.5, cero texto recortado, cero botones vacíos, paleta reducida a la rampa `G`, y confirmación de que `01 Wireframes` no cambió (mismos hijos y mismo alto del lienzo `11:2`). Evidencia en `odd/tasks/evidencia/wireframes-v2.md`.
