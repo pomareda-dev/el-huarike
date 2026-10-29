@@ -69,12 +69,12 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 | ID | Spec | Tarea | Estado |
 | --- | --- | --- | --- |
 | T1 | S7 | Correr R1 sobre v1 y registrar hallazgos | bloqueado por el usuario |
-| T2 | S1,S5 | Wireframes de carta editable (4 frames) | pendiente |
-| T3 | S2,S5 | Wireframes de selección de platos (2 frames) | pendiente |
-| T4 | S3,S6 | Wireframes de reportes (2 frames) | pendiente |
-| T5 | S9 | Componentes nuevos en `02 UI Kit`: `DishCard`, `CartRow`, `KpiCard`, `BarChart` | pendiente |
-| T6 | S7 | Aplicar hallazgos de R1 y cablear los flujos nuevos en el prototipo | pendiente |
-| T7 | S8 | Verificación: contraste de lo nuevo, targets, estados vacíos, alcanzabilidad | pendiente |
+| T2 | S1,S5 | Carta editable: 4 frames grises y 4 de alta fidelidad | hecho |
+| T3 | S2,S5 | Selección de platos del cliente: 2 frames grises y 2 de alta fidelidad (desktop + mobile) | hecho |
+| T4 | S3,S6 | Reportes con KPI: 2 frames grises y 3 de alta fidelidad | hecho |
+| T5 | S9 | Componentes nuevos en `02 UI Kit`: `DishCard`, `CartRow`, `Counter`, `KpiCard`, `BarChart`, `Switch` y dos variants de `Sidebar`; más `Categoria`/`Descripcion` en `DishCard` y `Personas`/`Mesa` en `ReservationRow` | hecho (evidencia `kit-v2.md`) |
+| T6 | S7 | Cablear los flujos nuevos en el prototipo | hecho salvo los cambios que pida R1 (evidencia `cableado-v2.md`) |
+| T7 | S8 | Verificación: contraste de lo nuevo, targets, estados vacíos, alcanzabilidad | hecho: 13/13 alcanzables tras el cableado |
 
 ## Log
 
@@ -82,3 +82,25 @@ Debajo de las cards, el listado de reservas del día con hora, cliente, personas
 - **L2.** Decisiones del usuario a las cuatro preguntas: orden (push+PR → R1 → v2 → R2 → informe), alcance (solo Figma), modelo de plato simple y reportes mínimos de 4 KPI.
 - **L3.** PR #6 de v1 abierto y rama publicada antes de empezar v2, para dejar v1 congelada como base de R1.
 - **L4.** Este documento se escribe antes de cualquier escritura en Figma de la v2, y las 4 pantallas compartidas con v1 quedan explícitamente bloqueadas hasta que R1 termine.
+- **L5.** PR #6 mergeado a `main` el 2026-10-27T01:20:50Z (`6235324`). Rama `feature/carta-platos-reportes` creada desde ese `main` limpio, sin arrastrar los commits de v1.
+- **L6.** Contrato de construcción escrito en `carta-platos-reportes-dsl.md`: regiones nuevas E (`x=6400`), F (`x=8000`) y G (`x=9600`) como `SECTION` para no romper la restricción de `NAVIGATE` medida en v1; 13 frames (8 principales + 5 de estado vacío/cargando/validación); 6 componentes nuevos y 2 variants de `Sidebar`. La v2 crece en alta fidelidad dentro de `03 Prototipo`: `01 Wireframes` es evidencia cerrada de C1 y la v1 decidió no modificarla (S8 de `prototipo-alta-fidelidad.md`), así que repetir gris lo que ya está resuelto en el kit no agrega evidencia y sí trabajo.
+- **L7.** T5 incluye `Switch` y `Counter` además de los cuatro componentes del inventario inicial: el `Switch` es el control que el requerimiento pide para disponibilidad ("toggle"), y el `Counter` es la pieza que hace visible la cantidad elegida sin depender del color ni de un badge.
+- **L8.** Decisión del usuario sobre la fidelidad: **grises primero en una página nueva y alta fidelidad después**. Fase 0 = 8 wireframes grises en `05 Wireframes v2` (el archivo ya no tiene el tope de 3 páginas desde la migración a Education), sin frames de estado: los estados se declaran en la tarjeta de especificación y se dibujan en alta fidelidad. Fase 1 = los 13 frames de alta fidelidad en las regiones E/F/G de `03 Prototipo`. Ambas fases detalladas en `carta-platos-reportes-dsl.md` §10 y §2–§5.
+- **L9.** Fase 0 cerrada: página `05 Wireframes v2` (`2080:2`), lienzo `2080:3` (3655 × 6902) y las 8 pantallas nuevas en gris con su tarjeta de especificación. Evidencia completa, medidas por lectura del canvas y defectos corregidos en `odd/tasks/evidencia/wireframes-v2.md`. La v1 quedó intacta (35 hijos y 4738 × 34 629 en `01 Wireframes`).
+- **L10.** La delegación no fue utilizable en este turno: los tres workers fallaron al arrancar («assistant reported an error», cero llamadas de herramienta) y las seis celdas restantes se hicieron inline. Se registra como desvío en la evidencia; no se reintentó porque el fallo fue del modelo del subagente.
+- **L11.** Dos convenciones nuevas fijadas en el contrato a raíz de lo medido: (1) las anotaciones van en la celda, debajo del frame, con borde discontinuo y prefijo «Anotación · », nunca absolutamente encima del contenido; (2) toda fila apilada dentro de una card de ancho fijo debe ser `FILL` después del `appendChild`, porque si no, colapsa a cero de ancho. La segunda fue la causa de cuatro defectos en esta fase.
+- **L12.** T5 cerrado: bloque `03 · Carta y reportes` (`2091:202`) con `Counter`, `Switch`, `DishCard` (8 variants), `CartRow`, `KpiCard`, `BarChart`, más `activo=carta` y `activo=reportes` en el `Sidebar` existente. Las cuatro variants de v1 del sidebar y el resto del kit quedaron intactos, así que ninguna pantalla de v1 cambia. Evidencia y seis defectos corregidos en `odd/tasks/evidencia/kit-v2.md`.
+- **L13.** Fase 1 cerrada en lo construible sin R1: 13 frames de alta fidelidad en las regiones E (`2096:1110`), F y G de `03 Prototipo`, todos con instancias del kit y tarjeta de especificación, y los 5 estados vacío/cargando/validación. Evidencia, siete clases de defecto y límites en `odd/tasks/evidencia/alta-fidelidad-v2.md`. Las regiones de v1 no se tocaron.
+- **L14.** T7 queda parcial a propósito: contraste, targets y estados verificados; la alcanzabilidad exige el cableado de T6, que depende de R1. No se declara verificado lo que no se midió.
+- **L15.** Huecos de kit detectados y dejados como pendientes explícitos: `DishCard` sin `Descripcion`/`Categoria` y `ReservationRow` sin personas/mesa/fecha, `BarChart` sin variant compacta para mobile. Son componentes de v1 y no se modificaron en esta rama.
+- **L16.** Corte de rebanada: los commits `4326abb`, `58c4eaf`, `2437364`, `f5289a8` y `8afef0e` forman la primera rebanada de la rama (401 líneas autoradas). La siguiente unidad abre rebanada nueva, y arranca por el cableado de T6 cuando R1 cierre.
+- **L17.** Huecos de copy del kit cerrados al nivel del set (no de la variant): `addComponentProperty` solo se puede llamar en el `COMPONENT_SET`, y desde ahí se bindea el texto de cada variant. `DishCard` ganó `Categoria` y `Descripcion` en las 4 variants `tarjeta`; `ReservationRow` ganó `Personas` y `Mesa` en sus 3 variants. Los defaults son los textos previos, así que las pantallas de v1 no cambian. Se corrigió además el wrap de nombre y descripción de la tarjeta, que en la grilla de tres columnas recortaba el copy.
+- **L18.** T6 cableado: 40 aristas entre pantallas, 204 nodos con reacciones (157 de v1 intactas) y 10 beginning points, cinco de ellos nuevos. Auditoría de alcanzabilidad: 13/13 pantallas nuevas alcanzables, los dos estados a dos saltos y ninguna sin salida. Detalle, formato de reacción (`actions`, no `action`) y el defecto de los botones ocultos en `odd/tasks/evidencia/cableado-v2.md`.
+- **L19.** Queda sin aplicar lo que R1 haya marcado sobre las cuatro pantallas compartidas: no hay registro de hallazgos en el repo, y no se inventan. Cuando exista, entra como unidad nueva sobre esta misma rama.
+- **L20.** Corte de la segunda rebanada: `0cd1cec` y `ea57ab8` (468 líneas autoradas acumuladas). La próxima unidad —lo que R1 marque sobre las cuatro pantallas compartidas— abre rebanada nueva.
+- **L21.** Cierre de la sesión por cambio de requerimientos: el usuario recibió entregables nuevos y abre una sesión aparte para evaluar qué hay y qué falta contra esa nueva solicitud. Estado al cerrar: rama `feature/carta-platos-reportes` con 9 commits de trabajo (contrato, fase 0 gris, kit, 13 frames de alta fidelidad, cableado) más el registro parcial de R1; 13/13 pantallas alcanzables, 204 nodos con reacciones, 10 beginning points. R1 tiene 1 de 5 participantes (P1: 6/6 tareas, SEQ 6-7, SUS 97.5) y la matriz de hallazgos vacía, así que **no se aplicó ningún cambio sobre las cuatro pantallas compartidas con v1**. Pendientes que hereda la próxima sesión: completar R1 o documentarlo como piloto, aplicar hallazgos si existen, y publicar la rama con su PR.
+- **L22.** Tercer corte de rebanada: `1dae7bb` y este cierre (561 líneas autoradas acumuladas). Lo que pida la nueva solicitud abre rebanada nueva.
+
+## Para retomar en otra sesión
+
+Leer en este orden: `carta-platos-reportes-v2.md` (specs, tasks y log), `carta-platos-reportes-dsl.md` (contrato de construcción y convenciones de Figma) y las cuatro evidencias: `wireframes-v2.md`, `kit-v2.md`, `alta-fidelidad-v2.md`, `cableado-v2.md`. El archivo Figma es `Hyig90ji56hAW0vmwhYuD5`: la v2 vive en `05 Wireframes v2` (`2080:2`) y en las regiones E (`2096:1110`), F y G de `03 Prototipo`; las regiones A, B y C son de v1 y no se tocan sin un hallazgo que lo justifique.
