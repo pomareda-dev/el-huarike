@@ -139,3 +139,26 @@ Archivo Figma `Hyig90ji56hAW0vmwhYuD5` · página `01 Wireframes` (`7:4`). Fase:
 | `publico-carta-mobile` | `2166:1989` | 375 × 2424 |
 
 Quedan como pendientes menores: reemplazar los bloques de foto por imágenes reales, los enlaces del nav público entre páginas y las páginas `Promociones`, `Nosotros` y `Contacto`, que hoy sólo existen como wireframe.
+
+### Cuarta ronda: Promociones, Nosotros y Contacto
+
+| Pantalla | Nodo | Medida |
+| --- | --- | --- |
+| `publico-promociones-desktop` | `2170:2002` | 1440 × 1925 |
+| `publico-nosotros-desktop` | `2170:2240` | 1440 × 1629 |
+| `publico-contacto-desktop` | `2170:2447` | 1440 × 1649 |
+| `publico-promociones-mobile` | `2173:2002` | 375 × 1876 |
+| `publico-nosotros-mobile` | `2173:2090` | 375 × 1930 |
+| `publico-contacto-mobile` | `2173:2163` | 375 × 1554 |
+
+Las tres desktop se construyeron clonando el shell de `publico-carta-desktop` (topbar, header, encabezado y footer) y reemplazando el cuerpo; las tres mobile arman el mismo shell desde cero con helper propio. Contenido: promoción destacada con vigencia, código y bullets más cuatro promos con precio; historia con foto, línea de tiempo de cuatro hitos, tres valores y equipo; formulario de contacto con cinco campos, tres bloques de información, mapa y libro de reclamaciones.
+
+**Cableado**: 15 reacciones nuevas de `Reservar` / `Reservar con esta promo` / `Reservar mesa` hacia el login único (`2056:1686` desktop, `2056:438` mobile). Beginning points propios para las seis páginas. **47 de 47 pantallas alcanzables**, 25 beginning points.
+
+**Defectos corregidos**: el CTA heredado del shell (`Descargar carta (PDF)`) se reemplazó en Promociones y se ocultó en Nosotros y Contacto; el ítem de nav activo se movió a la página correspondiente en cada clon; los inputs del formulario de contacto tenían alto colapsado y pasaron a 44 px (96 el área de mensaje). El enum de alineación cruzada es `MIN`, no `TOP`, y `figma.getNodeById` exige el id como string, no un objeto.
+
+## Estado del prototipo
+
+- 47 pantallas, todas alcanzables desde alguno de los 25 beginning points.
+- Público completo: portada, carta, promociones, nosotros y contacto, en desktop y mobile.
+- Flujos de cliente y administración con login único, registro y administración de usuarios.
