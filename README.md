@@ -19,6 +19,8 @@ Su objetivo es convertir cada criterio de la rúbrica en requisitos operativos y
 | 4 | Sustentación técnica (documento PDF) + defensa oral en clase | PDF subido a EVA + presentación | transversal (los 5) | — | [entregable-4-sustentacion-tecnica.md](./docs/entregable-4-sustentacion-tecnica.md) |
 
 > Los entregables 1–3 forman el **Producto** exigido por la rúbrica. El entregable 4 es la **sustentación técnica** adicional que la rúbrica pide explícitamente.
+>
+> El **documento que se exporta a PDF y se sube a EVA** es [informe-examen-parcial.md](./docs/informe-examen-parcial.md): sigue la plantilla oficial del curso y reúne la evidencia de los cinco criterios. Los `entregable-*.md` son las guías de trabajo que lo alimentan.
 
 ---
 
@@ -115,6 +117,10 @@ Cada `entregable-*.md` tiene la misma estructura:
 ├── README.md                          # este índice: entregables, mapeo, cronograma, checklist EVA
 ├── docs/
 │   ├── rubrica-parcial-interfaces-2.md            # rúbrica oficial (fuente de verdad, no se modifica)
+│   ├── plantilla-entregable-examen-parcial.md     # plantilla oficial del entregable
+│   ├── informe-examen-parcial.md                  # entregable: se exporta a PDF y se sube a EVA
+│   ├── borrador-examen-parcial.md                 # borrador de partida del informe
+│   ├── r1-kit-pruebas-usabilidad.md               # instrumentos de la ronda 1 de pruebas
 │   ├── entregable-1-wireframes-y-prototipos-figma.md
 │   ├── entregable-2-informe-pruebas-usabilidad.md
 │   ├── entregable-3-repositorio-react-y-readme.md
@@ -124,7 +130,7 @@ Cada `entregable-*.md` tiene la misma estructura:
         └── entregables-parcial-interfaces-2.md     # seguimiento de tareas de esta documentación
 ```
 
-> Este repositorio contiene la **planificación y las guías** del parcial. La aplicación React del entregable 3 va en **su propio repositorio**, y es ahí donde el README debe documentar la instalación, ejecución y pruebas del entorno.
+> Este repositorio contiene la **planificación y las guías** del parcial **y** la aplicación React (`src/`, Vite + React + React Router). Como la aplicación vive acá, este `README.md` es el que la rúbrica exige para el entregable 3: además de la guía de trabajo, debe documentar los pasos para **instalar, ejecutar y probar** la aplicación.
 
 ---
 
