@@ -111,3 +111,31 @@ Archivo Figma `Hyig90ji56hAW0vmwhYuD5` · página `01 Wireframes` (`7:4`). Fase:
 - `publico-carta-desktop` y las versiones mobile de portada y carta (S7, segunda pasada).
 - `admin-usuarios-mobile`.
 - Reemplazar los bloques de foto por imágenes reales cuando estén disponibles.
+
+### Tercera ronda del prototipo
+
+- **`publico-carta-desktop`** (`2164:1989`, 1440 × 1715): clonado el shell de la portada y reemplazados los bloques centrales por encabezado con breadcrumb y `Descargar carta (PDF)`, barra de categorías con ocho chips, filtros con buscador y cuatro chips, grilla de 6 platos en dos columnas con foto, descripción, precio y `Ver detalle`, y nota legal.
+- **`publico-inicio-mobile`** (`2165:1989`, 375 × 3788): doce bloques apilados — topbar, header con `Reservar`, hero con foto, estado del día, historia, especialidades, reserva en 3 pasos, promociones, reseñas, ubicación y horarios, banda CTA y footer.
+- **`publico-carta-mobile`** (`2166:1989`, 375 × 2424): encabezado, buscador, categorías en dos filas con wrap, filtros, seis platos con foto y precio, especialidades, alergias, banda de reserva, nota legal y footer.
+- **`admin-usuarios-mobile`** (`2166:2132`): buscador, resumen `48 cuentas · 3 administradores`, cuatro cuentas con badge de rol, badge de estado y acción alineada a la derecha, contador, y tab bar con `Más` activo.
+- **Cableado de las páginas públicas**: `Reservar` del header, `Reservar mesa` del hero y de la banda navegan al login único (`2056:1686` desktop, `2056:438` mobile); `Ver la carta` lleva a `publico-carta-desktop` y `publico-carta-mobile`.
+- **Alcance**: 44 de 44 pantallas alcanzables, 19 beginning points.
+
+#### Defectos y correcciones de esta ronda
+
+1. **Espaciadores de 100 × 100**: un frame `spacer` creado sin `resize` conserva el tamaño por defecto y estira su barra (topbar 12 → 30 y header 22 → 66 en el home mobile). Regla: todo spacer se crea con `resize(10, 0)` y luego `layoutSizingHorizontal = 'FILL'`.
+2. **Secciones colapsadas**: crear el frame con `resize(ancho, 1)` y confiar en `primaryAxisSizingMode = 'AUTO'` antes de tener hijos deja alturas falsas (los platos de la carta mobile medían 40). Se corrige con una pasada final de `layoutSizingVertical = 'HUG'` sobre todos los frames cuyo padre tiene auto layout.
+3. **Filas de chips sin wrap**: cuatro chips de 375 px se recortaban en el borde. Se resolvió con `layoutWrap = 'WRAP'` y `counterAxisSizingMode = 'AUTO'`.
+4. **Spacer `FILL` antes de un badge**: se comía el badge de rol y la acción en las filas mobile. Se quitó el spacer y se usó `primaryAxisAlignItems = 'SPACE_BETWEEN'` con el nombre en `FILL`.
+5. **Destino rechazado en nodos de texto anidados**: Figma rechazó asignar `NAVIGATE` sobre los textos del nav y sobre `Descargar carta (PDF)` cuando el destino coincide con la propia pantalla. Los enlaces de nav entre páginas públicas quedaron sin reacción; el pedido (S7) se cumple por los botones `Reservar`.
+
+#### Estado del prototipo
+
+| Pantalla pública | Nodo | Medida |
+| --- | --- | --- |
+| `publico-inicio-desktop` | `2160:1990` | 1440 × 1596 |
+| `publico-carta-desktop` | `2164:1989` | 1440 × 1715 |
+| `publico-inicio-mobile` | `2165:1989` | 375 × 3788 |
+| `publico-carta-mobile` | `2166:1989` | 375 × 2424 |
+
+Quedan como pendientes menores: reemplazar los bloques de foto por imágenes reales, los enlaces del nav público entre páginas y las páginas `Promociones`, `Nosotros` y `Contacto`, que hoy sólo existen como wireframe.
