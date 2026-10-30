@@ -90,3 +90,24 @@ Archivo Figma `Hyig90ji56hAW0vmwhYuD5` · página `01 Wireframes` (`7:4`). Fase:
 - **L16.** Auditoría inicial: 204 nodos con reacciones, 183 acciones `NODE`, 0 destinos inexistentes, 0 auto-navegaciones. Las fallas reales no eran enlaces rotos sino navegación ausente: los sidebar del alta fidelidad no tenían reacciones en sus ítems, `Crear cuenta` no tenía destino y existían dos logins distintos (`admin-login-desktop` con copy de recepción y `cliente-login-desktop` con copy de cliente).
 - **L17.** El login único ya resuelve el rol con una acción `CONDITIONAL` sobre el botón `Ingresar`: setea la variable de rol y navega a `2056:2941`. No se tocó esa lógica.
 - **L18.** Decisión tomada sin consultar por ser consecuencia directa de S1: todo enlace que apuntaba al login legacy se repunta al login único, incluido el bloque de usuario de las pantallas de administración.
+
+### Segunda ronda del prototipo
+
+- **Portada pública hi-fi** `publico-inicio-desktop` (`2160:1990`), en la sección nueva `H · Público` (`2160:1989`), 1440 × 1596 con seis bloques: topbar 40, header 88, hero 560, estado del día 72, historia 464 y footer 372. Paleta tomada de las variables de marca (`primario #0B2E4F`, `acento #E9B10B`, `accion #1668A8`, `fondo #F7F9FB`, `texto #0A1A26`, `texto-secundario #52646F`, `borde #D7DEE4`, `exito #1B6B3A`) y estilos `display/hero`, `display/titulo-seccion`, `ui/*`.
+- **Reservar cableado** (S7): `botón Reservar` (header), `botón Reservar mesa` (hero) y `botón Ver horarios` (estado del día) navegan al login único `2056:1686`.
+- **Beginning point** `00 · Público · inicio desktop` agregado; la página queda con 15 flujos.
+- **Componente `Sidebar` actualizado** (`2056:914`): las seis variantes recibieron el ítem `Usuarios` antes de `Configuración` y se creó la variante `activo=usuarios` (`2159:2136`), que clona `activo=carta` y mueve el estado activo. Variantes: 240 × 338 (cinco ítems) y 240 × 434 (siete ítems).
+- **Alcance**: 40 de 40 pantallas alcanzables, 0 destinos inexistentes.
+- **Login legacy eliminado**: `admin-login-desktop` (`2056:291`) borrado tras verificar 0 enlaces entrantes, con autorización del usuario.
+
+#### Defectos y correcciones de esta ronda
+
+1. **Reacciones dentro de componentes no admiten destinos de otra página**: `set_reactions` rechaza `NAVIGATE` si el destino vive en otra página ("destinations must be a different top-level frame on the same page"). El `Sidebar` del kit se actualizó sin reacciones y el cableado se hizo por instancia en `03 Prototipo` (46 enlaces, 0 fallos).
+2. **`transition` inválido**: `{type: 'DISSOLVE'}` y la omisión del campo son rechazadas por el esquema; la forma válida es `{type: 'SMART_ANIMATE', easing: {type: 'CUSTOM_CUBIC_BEZIER', easingFunctionCubicBezier: {...}}, duration: 0.24}`.
+3. **Frames colapsados a 100 px**: los contenedores creados con `resize(ancho, 0)` y luego `primaryAxisSizingMode = 'AUTO'` quedaron en 100 de ancho y recortaban el texto del hero, la historia y el footer. Se corrigió con `resize(ancho, alto)` seguido de `primaryAxisSizingMode = 'AUTO'` y `counterAxisSizingMode = 'FIXED'`. Queda como regla: nunca crear un frame de contenido con alto 0.
+
+#### Pendiente
+
+- `publico-carta-desktop` y las versiones mobile de portada y carta (S7, segunda pasada).
+- `admin-usuarios-mobile`.
+- Reemplazar los bloques de foto por imágenes reales cuando estén disponibles.
