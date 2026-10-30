@@ -9,6 +9,10 @@ Archivo Figma `Hyig90ji56hAW0vmwhYuD5` · página `01 Wireframes` (`7:4`). Fase:
 - **S3.** "Recuerda que tienes que agregar a todos los sidebar un item más para la página de "Usuarios"."
 - **S4.** "La parte de prototipos no la toques aún porque también la voy a ordenar y editar luego, primero quiero dejar bien definido el wireframe."
 - **S5.** "Crea una nueva rama para hacer las correcciones y mejoras al contenido de Figma, Wireframes y Prototipos. Te iré pidiendo correcciones poco a poco mientras reviso el diseño."
+- **S6.** "La tab bar de mobile se queda con el "Más"."
+- **S7.** "Agrega las páginas públicas, donde los botones "Reservar" deben llevar al login único."
+- **S8.** "Agrega las vistas de creación de cuenta, y la vista de admin de los usuarios."
+- **S9.** "Corrige las interacciones que estén fallando para luego yo revisarlo manualmente."
 
 ## Tasks
 
@@ -49,3 +53,40 @@ Archivo Figma `Hyig90ji56hAW0vmwhYuD5` · página `01 Wireframes` (`7:4`). Fase:
 - **L11.** Bug corregido: el ítem activo del sidebar y de la tab bar se hereda del clon, así que en `admin-usuarios-desktop` el activo seguía siendo `Reservas` y en `admin-usuarios-mobile` seguía siendo `Reservas`. Se movió el activo a `Usuarios` (sidebar) y a `Más` (tab bar, porque la pantalla se alcanza desde `Más` mientras la tab bar no tenga un quinto ítem).
 - **L12.** Decisión pendiente del usuario: la tab bar mobile de administración tiene 4 ítems (`Reservas`, `Calendario`, `Mesas`, `Más`). No se agregó un quinto ítem `Usuarios` para no alterar 9 pantallas mobile existentes sin confirmación (T7).
 - **L13.** Verificación visual por captura: `cliente-registro-desktop`, `cliente-registro-desktop-error`, `cliente-registro-mobile-error`, `admin-usuarios-desktop` y `admin-usuarios-mobile`. Sin texto recortado, sin columnas en cero, sin desborde de frame y con el ítem activo correcto.
+
+## Prototipo (`03 Prototipo`, `2048:2`)
+
+### Evidencia de esta ronda
+
+- **`cliente-registro-desktop`** (`2151:1802`): clon del login único hi-fi, tarjeta de 420 × 702 con nombre, correo, contraseña, `Crear cuenta`, `Continuar con Google` y pie `¿Ya tienes una cuenta? · Ingresar`. `Crear cuenta` → `2056:2941`; `Ingresar` → `2056:1686`.
+- **`cliente-registro-mobile`** (`2151:1862`): mismo flujo en 375 × 812; `Crear cuenta` → `2056:521`; `Ya tengo cuenta` → `2056:438`.
+- **`admin-usuarios-desktop`** (`2152:1847`): tabla de 6 cuentas en columnas ALTA · USUARIO · ROL · CORREO · ESTADO · ACCIONES, filtros de búsqueda y rol, chips Activas/Inactivas/Administradores, badges `Activa` (éxito) e `Inactiva` (neutral), acciones `Hacer admin` / `Desactivar` por fila, pie `48 cuentas · 3 administradores · 6 inactivas`. Sidebar con `Usuarios` activo entre `Mesas` y `Configuración`.
+- **Login único cableado**: 8 reacciones que apuntaban a `admin-login-desktop` (`2056:291`) fueron repuntadas a `cliente-login-desktop` (`2056:1686`): los bloques de usuario de las 7 pantallas de administración y el propio sidebar de Usuarios.
+- **Crear cuenta cableado**: el pie del login desktop (`2056:1686`) y el botón secundario del login mobile (`2056:438`) navegan al registro correspondiente.
+- **Nav de administración**: ítem `Usuarios` agregado a los 7 sidebar v1 y enlaces por etiqueta en 30+ ítems de nav y CTA; `Más` de las tab bars mobile de administración → `admin-reportes-mobile` (`2102:1902`).
+- **Beginning points**: 14 flujos nombrados (login único, registro, disponibilidad, admin reservas, admin usuarios, carta editable, mobile equivalente y los estados demo).
+- **Alcance verificado**: 40 de 41 pantallas alcanzables. La única inalcanzable es `admin-login-desktop` (`2056:291`), el login legacy que quedó fuera de flujo por el login único.
+
+### Defectos y correcciones
+
+1. **Medición de alcance inválida**: mi primera auditoría resolvía la pantalla dueña de cada reacción subiendo hasta el primer `FRAME`, que es el contenedor interno (sidebar, tabla), no la pantalla. Reportaba 29 inalcanzables; con la resolución correcta (subir hasta el hijo directo de la `SECTION`) son 6, y tras cablear queda 1.
+2. **Subtítulo del registro recortado**: el texto heredado medía 406 px dentro de una tarjeta de 420 con padding; se redimensionó a 356 con `textAutoResize = 'HEIGHT'`.
+3. **Encabezado de tabla duplicado**: al agregar `ACCIONES` se sumó al frame existente de la columna; se vació el frame y se clonó el estilo del encabezado.
+4. **Botones de acción recortados**: `Quitar admin` y `Desactivar` no entraban en las columnas heredadas; se reasignaron anchos (96/280/108/190/130/284) y se pasó el texto interno a `WIDTH_AND_HEIGHT` con `HUG` en la instancia.
+5. **Estado activo heredado**: el clon de la lista dejaba `Reservas` activo en el sidebar de Usuarios; se movió el activo a `Usuarios` clonando el ítem activo y se rehizo `Reservas` desde un ítem inactivo.
+6. **Badge de cuenta inactiva en rojo**: `Inactiva` usaba tono `error`; pasó a `neutral` para no leerse como falla del sistema.
+
+### Pendiente del prototipo
+
+- **Páginas públicas** (S7): no existen en alta fidelidad; sólo están como wireframe gris en `01 · Wireframe público`. Bloqueado por decisión del usuario.
+- **`admin-usuarios-mobile`**: falta la pantalla mobile equivalente.
+- **Componente `Sidebar` de `02 UI Kit`** (`2056:914`, variantes `activo=reservas|calendario|mesas|configuracion|carta|reportes`): no tiene ítem ni variante `usuarios`, por eso las pantallas v2 muestran 6 ítems sin `Usuarios`.
+- **`admin-login-desktop`** (`2056:291`): retirado del flujo por el login único; queda la decisión de eliminarlo o archivarlo.
+
+## Log (continuación)
+
+- **L14.** Decisión del usuario: "La tab bar de mobile se queda con el "Más"." Se descarta T7 y `Usuarios` se alcanza desde `Más`.
+- **L15.** Pedido del usuario, verbatim: "Ahora seguimos corrigiendo el prototipo: - Agrega las páginas públicas, donde los botones "Reservar" deben llevar al login único - Agrega las vistas de creación de cuenta, y la vista de admin de los usuarios - Corrige las interacciones que estén fallando para luego yo revisarlo manualmente".
+- **L16.** Auditoría inicial: 204 nodos con reacciones, 183 acciones `NODE`, 0 destinos inexistentes, 0 auto-navegaciones. Las fallas reales no eran enlaces rotos sino navegación ausente: los sidebar del alta fidelidad no tenían reacciones en sus ítems, `Crear cuenta` no tenía destino y existían dos logins distintos (`admin-login-desktop` con copy de recepción y `cliente-login-desktop` con copy de cliente).
+- **L17.** El login único ya resuelve el rol con una acción `CONDITIONAL` sobre el botón `Ingresar`: setea la variable de rol y navega a `2056:2941`. No se tocó esa lógica.
+- **L18.** Decisión tomada sin consultar por ser consecuencia directa de S1: todo enlace que apuntaba al login legacy se repunta al login único, incluido el bloque de usuario de las pantallas de administración.
