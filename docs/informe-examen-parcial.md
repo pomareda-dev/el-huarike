@@ -28,7 +28,7 @@
 
 | Integrante | Responsabilidad principal | Criterios que sustenta | Artefactos a su cargo |
 | --- | --- | --- | --- |
-| Maycol Jhonatan Esthiben Puchuri Mezaraime | Diseño de wireframes | C1 Diseño de wireframes | Páginas `01 Wireframes` y `05 Wireframes v2` de Figma |
+| Maycol Jhonatan Esthiben Puchuri Mezaraime | Diseño de wireframes | C1 Diseño de wireframes | Página `01 Wireframes` de Figma |
 | Emenzin Americo Reyes Santiago | Diseño de prototipos interactivos y pruebas de usabilidad | C2 Prototipos interactivos, C3 Usabilidad y experiencia de usuario | Página `03 Prototipo` de Figma, `02 UI Kit`, ejecución de R1 y R2 |
 | Alexander Andres Pomareda Castro | Implementación en React y configuración del entorno | C5 Entorno de desarrollo, C4 Interacciones avanzadas en la aplicación | Repositorio, `src/`, README de configuración del entorno |
 
@@ -154,14 +154,15 @@ Además de los reportes, el administrador necesita: calendario con la ocupación
 
 ### 3.1 Organización del archivo de Figma
 
-| Página | Contenido | Estado |
-| --- | --- | --- |
-| `00 Fundaciones` | Variables de color y estado, estilos de texto, escala de espaciado, radios, grids | Construida |
-| `01 Wireframes` | Wireframes v1 en escala de grises: cliente y administrador, desktop y mobile | Construida (35 frames) |
-| `02 UI Kit` | Componentes con auto layout y variants, instancias del prototipo | Construida |
-| `03 Prototipo` | Flujos navegables, estados, microinteracciones | Construida |
-| `04 Pruebas` | Registro de R1 y R2, hallazgos y antes/después | <!-- COMPLETAR: subir evidencia de R1 y R2 --> |
-| `05 Wireframes v2` | Wireframes de la segunda iteración: carta, edición de plato, categorías, reportes y selección de platos | Construida (8 celdas) |
+| Página | Nodo | Contenido | Estado |
+| --- | --- | --- | --- |
+| `00 Fundaciones` | `0:1` | Variables de color y estado, estilos de texto, escala de espaciado, radios, grids | Construida |
+| `01 Wireframes` | `7:4` | Wireframes en escala de grises, organizados en tres grupos de flujo: público, cliente y admin | Construida (3 grupos · 20 + 8 + 4 filas · 66 celdas con variantes de estado) |
+| `02 UI Kit` | `7:5` | Componentes con auto layout y variants, instancias del prototipo | Construida |
+| `03 Prototipo` | `2048:2` | Flujos navegables en seis secciones —A público desktop, B público mobile, C cliente desktop, D admin desktop, E cliente mobile, F admin mobile— más dos overlays | Construida (47 pantallas) |
+| `04 Pruebas` | `2048:3` | Registro de R1 y R2, hallazgos y antes/después | <!-- COMPLETAR: subir evidencia de R1 y R2 --> |
+
+La página `05 Wireframes v2` que figuraba en versiones anteriores de este informe ya no existe en el archivo de trabajo: su contenido se consolidó dentro de `01 Wireframes`.
 
 Convención de nombres de frame: `<rol>-<pantalla>-<variante>`, por ejemplo `cliente-reserva-nueva-desktop` o `admin-reportes-mobile`. La misma convención se usa en el código, para que el diseño y la implementación se puedan rastrear de a un nombre.
 
@@ -207,8 +208,11 @@ Los wireframes no solo muestran estructura: cada decisión está marcada sobre e
 
 ### 3.5 Enlace del diseño
 
-- Wireframes (permiso de lectura): https://www.figma.com/design/nWFc4HQymabI4U34OmxCKz/El-Huarike-Wireframe?node-id=7-4
-- Wireframes v2 y prototipo de alta fidelidad: viven en un segundo archivo de Figma. <!-- COMPLETAR: enlace del archivo v2 con permiso de lectura; ver nota en §4.6 -->
+- Archivo de Figma con permiso de lectura, página `01 Wireframes`: https://www.figma.com/design/Hyig90ji56hAW0vmwhYuD5?node-id=7-4
+- UI Kit, página `02 UI Kit`: https://www.figma.com/design/Hyig90ji56hAW0vmwhYuD5?node-id=7-5
+- Prototipo interactivo, página `03 Prototipo`: https://www.figma.com/design/Hyig90ji56hAW0vmwhYuD5?node-id=2048-2
+
+Los enlaces usan la forma `?node-id=` sin el nombre del archivo, de modo que un cambio de nombre no los rompe. Existe un segundo archivo, `El-Huarike-Wireframe` (`nWFc4HQymabI4U34OmxCKz`), con las páginas `01 Wireframes` y `02 Prototipo`: su contenido de wireframes y prototipo es equivalente a este, pero no incluye `00 Fundaciones`, `02 UI Kit` ni `04 Pruebas`. Los enlaces de este informe apuntan al archivo con las cinco páginas.
 
 ---
 
@@ -216,8 +220,9 @@ Los wireframes no solo muestran estructura: cada decisión está marcada sobre e
 
 ### 4.1 Flujos y puntos de inicio
 
-El archivo declara **10 puntos de inicio**, cinco de la primera versión y cinco de la segunda. Los flujos con
-pantallas documentadas en el repositorio son nueve:
+> **No re-verificado en esta ronda.** La cifra de **10 puntos de inicio** proviene de la revisión anterior; al reorganizarse el prototipo en seis secciones de flujo, debe confirmarse en la página `03 Prototipo` antes de entregar. Tampoco se re-verificó el número de reacciones.
+
+Los flujos con pantallas documentadas en el repositorio son nueve:
 
 | # | Flujo | Beginning point | Pantallas |
 | --- | --- | --- | --- |
@@ -269,9 +274,10 @@ Cinco frames de estado construidos sobre el mismo UI Kit: carta vacía, carta ca
 
 ### 4.6 Enlace del prototipo interactivo
 
-- <!-- COMPLETAR: enlace directo a la página `03 Prototipo` del archivo v2, con permiso de lectura y con "Presentar" apuntando al flujo 1. -->
+- Enlace directo con permiso de lectura: https://www.figma.com/design/Hyig90ji56hAW0vmwhYuD5?node-id=2048-2
+- El prototipo está organizado en seis secciones de flujo —`A - Público desktop`, `B - Público mobile`, `C - Cliente desktop`, `D - Admin desktop`, `E - Cliente mobile`, `F - Admin mobile`— más dos overlays (`overlay-modal-cancelar`, `overlay-toast-exito`). "Presentar" debe apuntar al beginning point del flujo 1.
 - Verificación obligatoria antes de entregar: abrir el enlace en **ventana privada**, sin sesión y sin permiso de edición, y recorrer un flujo completo.
-- **Nota de coherencia**: el borrador apuntaba al archivo de wireframes v1 (`nWFc4HQymabI4U34OmxCKz`). El prototipo navegable, la carta, los reportes y las microinteracciones están en el archivo v2. El informe debe enlazar **el archivo v2 como prototipo** y dejar el v1 como enlace de wireframes; si se entrega un solo enlace, debe ser el v2.
+- **Nota de coherencia**: existen dos archivos de Figma con wireframes y prototipo equivalentes, `nWFc4HQymabI4U34OmxCKz` (`El-Huarike-Wireframe`, dos páginas) y `Hyig90ji56hAW0vmwhYuD5` (cinco páginas). Este informe enlaza **el archivo de cinco páginas para todo** —wireframes, UI Kit y prototipo— porque un solo enlace cubre las cinco páginas y no obliga a saltar entre archivos; el duplicado queda anotado como pendiente en `odd/tasks/wireframes-registro-y-usuarios.md` § Hallazgos pendientes.
 
 ---
 

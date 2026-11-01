@@ -25,8 +25,8 @@ Archivo Figma `Hyig90ji56hAW0vmwhYuD5` · página `01 Wireframes` (`7:4`). Fase:
 | T4 | S2 | `admin-usuarios-mobile` | MCP Figma | hecho |
 | T5 | S3 | Ítem `Usuarios` en los 21 sidebar de administración | MCP Figma | hecho |
 | T6 | S4 | Verificar que `03 Prototipo` queda intacta | MCP Figma | hecho |
-| T7 | S3 | Quinto ítem `Usuarios` en las tab bars mobile de administración | MCP Figma | pendiente (decisión del usuario, L12) |
-| T8 | S2 | Estados faltantes de `Usuarios`: vacío por búsqueda y error de carga | MCP Figma | pendiente |
+| T7 | S3 | Quinto ítem `Usuarios` en las tab bars mobile de administración | MCP Figma | descartada (decisión del usuario: la tab bar se queda con `Más`, L15) |
+| T8 | S2 | Estados faltantes de `Usuarios`: vacío por búsqueda y error de carga | MCP Figma | diferida (no se autorizó edición en Figma en esta ronda, L16) |
 
 ## Evidencia
 
@@ -53,6 +53,11 @@ Archivo Figma `Hyig90ji56hAW0vmwhYuD5` · página `01 Wireframes` (`7:4`). Fase:
 - **L11.** Bug corregido: el ítem activo del sidebar y de la tab bar se hereda del clon, así que en `admin-usuarios-desktop` el activo seguía siendo `Reservas` y en `admin-usuarios-mobile` seguía siendo `Reservas`. Se movió el activo a `Usuarios` (sidebar) y a `Más` (tab bar, porque la pantalla se alcanza desde `Más` mientras la tab bar no tenga un quinto ítem).
 - **L12.** Decisión pendiente del usuario: la tab bar mobile de administración tiene 4 ítems (`Reservas`, `Calendario`, `Mesas`, `Más`). No se agregó un quinto ítem `Usuarios` para no alterar 9 pantallas mobile existentes sin confirmación (T7).
 - **L13.** Verificación visual por captura: `cliente-registro-desktop`, `cliente-registro-desktop-error`, `cliente-registro-mobile-error`, `admin-usuarios-desktop` y `admin-usuarios-mobile`. Sin texto recortado, sin columnas en cero, sin desborde de frame y con el ítem activo correcto.
+- **L14.** Pedido del usuario, verbatim: "Revisa la conexión con Figma y si no hay conexión vuelve a conectarlo con pi-figma-remote. Luego actualiza el repositorio con los cambios que yo he hecho en el Wiraframe y Prototipo de Figma ya que eso será lo que voy a presentar en el examen parcial. Finaliza las tareas para cerrar esta branch y proceder a la generación del código en React en una nueva rama. Si tienes preguntas puedes hacer las que sean necesarias."
+- **L15.** Respuesta del usuario sobre T7: "Dejar 'Más' como está y cerrar T7 sin cambios". La tab bar mobile de administración conserva sus 4 ítems y la página `Usuarios` sigue alcanzándose desde `Más`.
+- **L16.** Respuesta del usuario sobre el alcance en Figma: "Nada más en Figma; solo documentá". No se edita el archivo; T8 queda diferida y documentada como hueco conocido.
+- **L17.** Incidente de conexión: el token OAuth del MCP de Figma había vencido y el adapter servía un pedido de autorización cacheado con un `state` ya inválido (`pi-mcp-adapter/mcp-auth-flow.ts:512-516` devuelve `existingPendingAuth.authorizationUrl` sin regenerarlo). El síntoma fue "Invalid or expired state parameter" en el navegador. Se descartó el pendiente forzando un `auth-complete` con `iss` incorrecto y se reautorizó: `whoami` devuelve `Alexander` (`iv42302032@idat.pe`), plan `student` con asiento `Full`.
+- **L18.** Decisión del asistente, revisable: se documenta como archivo de presentación `Hyig90ji56hAW0vmwhYuD5` (5 páginas, ids `2132:*` / `2166:*`, que son los que ya usan las evidencias de este documento) y no `nWFc4HQymabI4U34OmxCKz` (2 páginas, ids `132:*` / `147:*`).
 
 ## Prototipo (`03 Prototipo`, `2048:2`)
 
@@ -159,6 +164,82 @@ Las tres desktop se construyeron clonando el shell de `publico-carta-desktop` (t
 
 ## Estado del prototipo
 
-- 47 pantallas, todas alcanzables desde alguno de los 25 beginning points.
+- 47 pantallas distintas, organizadas en seis secciones de flujo más dos overlays.
 - Público completo: portada, carta, promociones, nosotros y contacto, en desktop y mobile.
 - Flujos de cliente y administración con login único, registro y administración de usuarios.
+- El número de beginning points y el de reacciones **no se re-verificaron el 2026-11-01**; la cifra anterior (25) queda como referencia histórica, no como dato vigente.
+
+## Estado verificado del archivo (2026-11-01)
+
+Verificado con el MCP `pi-figma-remote` sobre la cuenta `Alexander` (`iv42302032@idat.pe`, plan `student`, asiento `Full`).
+
+### Dos archivos con contenido equivalente
+
+| | Archivo A | Archivo B |
+|---|---|---|
+| key | `nWFc4HQymabI4U34OmxCKz` | `Hyig90ji56hAW0vmwhYuD5` |
+| nombre | `El-Huarike-Wireframe` | archivo de trabajo v2 |
+| páginas | `01 Wireframes` (`7:4`), `02 Prototipo` (`7:5`) | `00 Fundaciones` (`0:1`), `01 Wireframes` (`7:4`), `02 UI Kit` (`7:5`), `03 Prototipo` (`2048:2`), `04 Pruebas` (`2048:3`) |
+| wireframes | 3 grupos, 66 celdas | estructura idéntica |
+| prototipo | 6 secciones A-F + 2 overlays, 47 pantallas | estructura idéntica |
+
+Se compararon celda por celda y pantalla por pantalla: la estructura es idéntica. Sólo cambian los ids (`132:*` / `147:*` en A frente a `2132:*` / `2166:*` en B) y las coordenadas de las secciones.
+
+**Decisión (L18):** se documenta el archivo B como el de presentación; el archivo A queda registrado como duplicado equivalente.
+
+### `01 Wireframes` (`7:4`) — 3 grupos, 20 + 8 + 4 filas, 66 celdas
+
+**`03 · Wireframe admin` (`2132:1810`) — 20 filas, 33 celdas**
+
+| Fila de pantallas | Celdas |
+|---|---|
+| `pantallas · Reservas · desktop` | `admin-reservas-lista-desktop`, `-cargando`, `-vacio`, `-error`, `-alta-demanda` |
+| `pantallas · Nueva reserva · desktop` | `admin-reserva-nueva-desktop`, `-error`, `-duplicado` |
+| `pantallas · Detalle de reserva · desktop` | `admin-reserva-detalle-desktop`, `-cancelando` |
+| `pantallas · Calendario · desktop` | `admin-calendario-desktop`, `-cargando`, `-alta-demanda` |
+| `pantallas · Gestión de mesas · desktop` | `admin-mesas-desktop`, `-vacio`, `-error` |
+| `pantallas · Gestión de mesas · desktop` (segundo frame con el mismo nombre; contiene la fila Carta) | `admin-carta-desktop`, `admin-plato-editar-desktop`, `admin-categoria-desktop` |
+| `pantallas · Reportes · desktop` | `admin-reportes-desktop` |
+| `pantallas · Usuarios · desktop` | `admin-usuarios-desktop` |
+| `pantallas · Mobile · administración` | `admin-reservas-lista-mobile`, `-cargando`, `-vacio`, `admin-calendario-mobile`, `admin-carta-mobile`, `admin-reportes-mobile`, `admin-usuarios-mobile` |
+| `pantallas · Mobile · alta de reserva, detalle y mesas` | `admin-reserva-nueva-mobile`, `admin-reserva-detalle-mobile`, `admin-mesas-mobile`, `admin-mesas-mobile-vacio`, `comun-estados-mobile` |
+
+**`02 · Wireframe cliente` (`2132:5704`) — 8 filas, 23 celdas**
+
+| Fila de pantallas | Celdas |
+|---|---|
+| `pantallas · Autenticación · desktop` | `comun-login-desktop`, `-error`, `-cargando`, `cliente-registro-desktop`, `-error` |
+| `pantallas · Disponibilidad del cliente · desktop` | `cliente-disponibilidad-desktop`, `-vacio`, `-alta-demanda` |
+| `pantallas · Patrones de estado y confirmación · desktop` | `cliente-seleccion-platos-desktop`, `comun-confirmacion-desktop`, `comun-estados-desktop` |
+| `pantallas · Mobile · autenticación y cliente` | `comun-login-mobile`, `-error`, `cliente-disponibilidad-mobile`, `-cargando`, `-vacio`, `-alta-demanda`, `cliente-seleccion-platos-mobile`, `cliente-reserva-nueva-mobile`, `-error`, `comun-confirmacion-mobile`, `cliente-registro-mobile`, `-error` |
+
+**`01 · Wireframe público` (`2132:6990`) — 4 filas, 10 celdas**
+
+| Fila de pantallas | Celdas |
+|---|---|
+| `pantallas · Sitio público · desktop · 1` | `publico-inicio-desktop`, `publico-carta-desktop`, `publico-promociones-desktop`, `publico-nosotros-desktop`, `publico-contacto-desktop` |
+| `pantallas · Sitio público · mobile` | las mismas cinco en mobile |
+
+### `03 Prototipo` (`2048:2`) — 6 secciones + 2 overlays, 47 pantallas
+
+| Sección | Nodo | Entradas |
+|---|---|---|
+| `A - Público desktop` | `2184:1999` | `publico-inicio-desktop`, `publico-carta-desktop`, `publico-promociones-desktop`, `publico-nosotros-desktop`, `publico-contacto-desktop` |
+| `B - Público mobile` | `2160:1989` | las mismas cinco en mobile |
+| `C - Cliente desktop` | `2062:653` | `celda-01-cliente-login`, `celda-02-cliente-register`, `celda-03-cliente-disponibilidad`, `celda-04-cliente-seleccion-platos-desktop`, `celda-05-cliente-seleccion-platos-vacio-desktop`, `celda-06-cliente-reserva-nueva`, `celda-07-cliente-confirmacion`, `celda-08-cliente-mis-reservas`, `celda-06-cliente-alta-demanda` |
+| `D - Admin desktop` | `2062:660` | `admin-reservas-lista-desktop`, `admin-reserva-nueva-desktop`, `admin-reserva-detalle-desktop`, `admin-calendario-desktop`, `admin-calendario-noviembre-desktop`, `admin-mesas-desktop`, `admin-carta-desktop`, `admin-carta-vacia-desktop`, `admin-plato-editar-desktop`, `admin-categoria-desktop`, `admin-reportes-desktop`, `admin-usuarios-desktop`, y una celda `celda/admin-estado-vacio-desktop + admin-estado-error-desktop` |
+| `E - Cliente mobile` | `2062:668` | `celda-cliente-login-mobile`, `cliente-registro-mobile`, `celda-cliente-disponibilidad-mobile`, `celda · cliente-seleccion-platos-mobile`, `celda-cliente-reserva-nueva-mobile`, `celda-cliente-confirmacion-mobile`, `celda-cliente-mis-reservas-mobile` |
+| `F - Admin mobile` | `2226:3120` | `admin-reservas-lista-mobile`, `celda-admin-calendario-mobile`, `celda-admin-mesas-mobile`, `celda · admin-carta-mobile`, `celda · admin-reportes-mobile`, `admin-usuarios-mobile`, `celda-admin-estado-vacio-mobile` |
+| `overlay-modal-cancelar` | `2059:813` | instancia `Modal` |
+| `overlay-toast-exito` | `2059:802` | overlay de éxito |
+
+Nombres de pantalla distintos en la página: **47**.
+
+## Hallazgos pendientes
+
+Ninguno de estos puntos se corrigió en esta ronda (L16: no se autorizó editar Figma).
+
+1. **Archivo duplicado**: dos archivos con wireframes y prototipo equivalentes (`nWFc4HQymabI4U34OmxCKz` y `Hyig90ji56hAW0vmwhYuD5`). La ambigüedad no está resuelta en Figma; conviene dejar uno solo antes de entregar.
+2. **Nombre duplicado en `01 Wireframes`**: existen dos frames llamados `pantallas · Gestión de mesas · desktop`. El segundo contiene la fila Carta (`admin-carta-desktop`, `admin-plato-editar-desktop`, `admin-categoria-desktop`) y debería llamarse `pantallas · Carta · desktop`.
+3. **Numeración duplicada en el prototipo**: la sección `C - Cliente desktop` tiene dos entradas numeradas `celda-06`: `celda-06-cliente-reserva-nueva` y `celda-06-cliente-alta-demanda`.
+4. **`Usuarios` sin variantes de estado**: es la única pantalla del admin sin `-vacio` ni `-error`, en desktop y en mobile, mientras el resto de las pantallas del panel sí las tiene. Es el hueco que queda de T8.

@@ -33,12 +33,13 @@ El proyecto consiste en el rediseño y desarrollo del sitio web para el restaura
 
 - Imágenes
 - Link de Figma:
-  https://www.figma.com/design/nWFc4HQymabI4U34OmxCKz/El-Huarike-Wireframe?node-id=7-4&t=dDdkyFOu0KofiAz8-1
+  https://www.figma.com/design/Hyig90ji56hAW0vmwhYuD5?node-id=7-4&t=dDdkyFOu0KofiAz8-1
 
 ## Prototipos interactivos en figma
 
 - Imágenes
-- Link del prototipo interactivo
+- Link del prototipo interactivo:
+  https://www.figma.com/design/Hyig90ji56hAW0vmwhYuD5?node-id=2048-2
 
 ## Presentación de la aplicación con React
 
