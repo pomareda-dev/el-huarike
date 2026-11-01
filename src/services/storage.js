@@ -1,0 +1,60 @@
+/**
+ * Acceso a `localStorage` a prueba de fallos.
+ *
+ * El almacenamiento puede no existir (SSR, tests) o lanzar (modo privado de
+ * algunos navegadores, cuota excedida, politicas de cookies). Ninguna de esas
+ * situaciones debe romper la interfaz: si algo falla, se devuelve el respaldo.
+ */
+
+const CLAVE_SITIO = "elhuarike.sitio.v1";
+
+const almacenamientoDisponible = () => {
+  try {
+    return typeof window !== "undefined" && Boolean(window.localStorage);
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Lee y deserializa una clave. Devuelve `respaldo` si no existe, si el
+ * contenido no es JSON válido o si el almacenamiento falla.
+ */
+export const leer = (clave, respaldo = null) => {
+  if (!almacenamientoDisponible()) return respaldo;
+
+  try {
+    const crudo = window.localStorage.getItem(clave);
+    if (crudo === null) return respaldo;
+    return JSON.parse(crudo);
+  } catch {
+    return respaldo;
+  }
+};
+
+/**
+ * Serializa y guarda un valor. Devuelve `true` si se guardó.
+ */
+export const guardar = (clave, valor) => {
+  if (!almacenamientoDisponible()) return false;
+
+  try {
+    window.localStorage.setItem(clave, JSON.stringify(valor));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Borra una clave. Nunca lanza. */
+export const borrar = (clave) => {
+  if (!almacenamientoDisponible()) return;
+
+  try {
+    window.localStorage.removeItem(clave);
+  } catch {
+    // sin almacenamiento no hay nada que borrar
+  }
+};
+
+export { CLAVE_SITIO };
