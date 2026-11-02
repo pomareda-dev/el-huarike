@@ -47,6 +47,11 @@ export const CartaProvider = ({ children, valorInicial }) => {
         dispatch({ type: "plato/agregar", payload: { categoriaId, plato } }),
       duplicarPlato: (categoriaId, platoId) =>
         dispatch({ type: "plato/duplicar", payload: { categoriaId, platoId } }),
+      moverPlato: (origenId, destinoId, platoId, cambios) =>
+        dispatch({
+          type: "plato/mover",
+          payload: { origenId, destinoId, platoId, cambios },
+        }),
       agregarCategoria: (nombre) =>
         dispatch({ type: "categoria/agregar", payload: { nombre } }),
       renombrarCategoria: (id, nombre) =>

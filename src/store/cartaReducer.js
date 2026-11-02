@@ -163,6 +163,32 @@ export const cartaReducer = (estado, accion) => {
       };
     }
 
+    case "plato/mover": {
+      const { origenId, destinoId, platoId, cambios } = accion.payload ?? {};
+      if (!origenId || !destinoId || origenId === destinoId) return estado;
+      const origen = estado.categorias.find((categoria) => categoria.id === origenId);
+      const destino = estado.categorias.find((categoria) => categoria.id === destinoId);
+      const original = origen?.platos.find((plato) => plato.id === platoId);
+      if (!origen || !destino || !original) return estado;
+      const movido = platoValido({ ...original, ...(cambios ?? {}) });
+      if (!movido) return estado;
+      return {
+        ...estado,
+        categorias: estado.categorias.map((categoria) => {
+          if (categoria.id === origenId) {
+            return {
+              ...categoria,
+              platos: categoria.platos.filter((plato) => plato.id !== platoId),
+            };
+          }
+          if (categoria.id === destinoId) {
+            return { ...categoria, platos: [...categoria.platos, movido] };
+          }
+          return categoria;
+        }),
+      };
+    }
+
     case "categoria/agregar": {
       const nombre = texto(accion.payload?.nombre);
       if (!nombre) return estado;
