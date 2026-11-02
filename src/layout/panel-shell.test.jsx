@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes, useLocation } from "react-router-dom";
 
@@ -15,13 +15,7 @@ const Destino = () => {
 const App = () => (
   <Routes>
     <Route path="/login" element={<Destino />} />
-    <Route
-      element={
-        <PanelLayout>
-          <Destino />
-        </PanelLayout>
-      }
-    >
+    <Route element={<PanelLayout />}>
       <Route path="/panel/reservas" element={<Destino />} />
       <Route path="/panel/calendario" element={<Destino />} />
       <Route path="/panel/carta" element={<Destino />} />
@@ -75,6 +69,8 @@ describe("shell del panel", () => {
     await usuario.click(hoja.getByRole("button", { name: "Cerrar sesión" }));
 
     expect(screen.getByText("ruta /login")).toBeInTheDocument();
-    expect(estadoCuentaGuardado().sesion).toBeNull();
+    await waitFor(() => {
+      expect(estadoCuentaGuardado().sesion).toBeNull();
+    });
   });
 });
