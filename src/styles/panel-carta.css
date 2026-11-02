@@ -1,2 +1,151 @@
-/* Panel administrativo — estilos de la sección carta.
-   Se importa desde main.jsx después de panel.css. */
+/* Panel administrativo — carta editable (T6). */
+
+.panel-carta__filtros {
+  margin-bottom: var(--space-2);
+}
+
+.panel-carta {
+  overflow: hidden;
+}
+
+.panel-carta__grupo + .panel-carta__grupo {
+  border-top: var(--border-1) solid var(--color-border);
+}
+
+.panel-carta__grupo-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 12px var(--space-3);
+  background-color: var(--color-surface-alt);
+}
+
+.panel-carta__fila {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto auto auto auto auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 88px;
+  padding: 10px var(--space-3);
+  border-top: var(--border-1) solid var(--color-border);
+}
+
+.panel-carta__foto {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-md);
+}
+
+.panel-carta__foto.photo {
+  aspect-ratio: auto;
+}
+
+.panel-carta__info {
+  min-width: 0;
+}
+
+.panel-carta__nombre {
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.panel-carta__descripcion {
+  overflow: hidden;
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-carta__precio {
+  font-family: var(--font-display);
+  font-size: var(--text-data);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.panel-carta__menu {
+  position: relative;
+}
+
+.panel-carta__menu-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.panel-carta__menu-boton::-webkit-details-marker {
+  display: none;
+}
+
+.panel-carta__menu-lista {
+  position: absolute;
+  right: 0;
+  top: 48px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+  padding: 4px;
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-2);
+}
+
+.panel-carta__menu-lista .btn {
+  justify-content: flex-start;
+}
+
+@media (max-width: 1023px) {
+  .panel-carta__fila {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "foto info menu"
+      "precio switch switch";
+    row-gap: 8px;
+  }
+
+  .panel-carta__foto {
+    grid-area: foto;
+  }
+
+  .panel-carta__info {
+    grid-area: info;
+  }
+
+  .panel-carta__precio {
+    grid-area: precio;
+  }
+
+  .panel-carta__fila > .badge-brand {
+    grid-area: info;
+    justify-self: end;
+    align-self: end;
+  }
+
+  .panel-carta__fila > .panel-switch {
+    grid-area: switch;
+    justify-self: end;
+  }
+
+  .panel-carta__fila > .btn {
+    display: none;
+  }
+
+  .panel-carta__menu {
+    grid-area: menu;
+  }
+
+  .panel-carta__descripcion {
+    white-space: normal;
+  }
+}
