@@ -2,13 +2,16 @@ import { MemoryRouter } from "react-router-dom";
 import { render } from "@testing-library/react";
 import { vi } from "vitest";
 
+import { CartaProvider } from "@/store/CartaProvider";
 import { SiteProvider } from "@/store/SiteProvider";
 
-/** Monta una vista con router y store, como lo hace `App`. */
+/** Monta una vista del sitio publico con router, sitio y carta. */
 export const renderConContexto = (ui, { route = "/" } = {}) =>
   render(
     <MemoryRouter initialEntries={[route]}>
-      <SiteProvider>{ui}</SiteProvider>
+      <SiteProvider>
+        <CartaProvider>{ui}</CartaProvider>
+      </SiteProvider>
     </MemoryRouter>,
   );
 

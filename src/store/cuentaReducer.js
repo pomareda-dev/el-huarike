@@ -31,6 +31,7 @@ const cuentaValida = (valor) => {
     nombre,
     clave,
     rol: valor.rol === "admin" ? "admin" : "cliente",
+    activa: valor.activa !== false,
     creadoEn: typeof valor.creadoEn === "string" ? valor.creadoEn : null,
   };
 };
@@ -60,6 +61,11 @@ export const hidratarCuentas = (guardado) => {
   };
 };
 
+const adminsActivos = (cuentas = []) =>
+  cuentas.filter(
+    (cuenta) => cuenta.rol === "admin" && cuenta.activa !== false,
+  );
+
 const agregarCuenta = (estado, datos) => {
   const correo = normalizarCorreo(datos.correo);
   if (!correo || estado.cuentas.some((cuenta) => cuenta.correo === correo)) {
@@ -70,7 +76,8 @@ const agregarCuenta = (estado, datos) => {
     correo,
     nombre: String(datos.nombre ?? "").trim(),
     clave: String(datos.clave ?? ""),
-    rol: "cliente",
+    rol: datos.rol === "admin" ? "admin" : "cliente",
+    activa: true,
     creadoEn: datos.creadoEn ?? new Date().toISOString(),
   };
 
@@ -100,7 +107,87 @@ export const cuentaReducer = (estado, accion) => {
     case "sesion/iniciar": {
       const correo = normalizarCorreo(accion.payload?.correo);
       const cuenta = estado.cuentas.find((candidata) => candidata.correo === correo);
-      return cuenta ? { ...estado, sesion: sesionDeCuenta(cuenta) } : estado;
+      if (!cuenta || cuenta.activa === false) return estado;
+      return { ...estado, sesion: sesionDeCuenta(cuenta) };
+    }
+
+    case "cuenta/admin-demo": {
+      const correo = normalizarCorreo(accion.payload?.correo);
+      const existente = estado.cuentas.find(
+        (candidata) => candidata.correo === correo,
+      );
+      if (existente) {
+        if (existente.activa === false) return estado;
+        return {
+          ...estado,
+          cuentas: estado.cuentas.map((candidata) =>
+            candidata.correo === correo
+              ? { ...candidata, rol: "admin" }
+              : candidata,
+          ),
+          sesion: sesionDeCuenta({ ...existente, rol: "admin" }),
+        };
+      }
+      const cuenta = {
+        correo,
+        nombre: String(accion.payload?.nombre ?? "Ana Quispe").trim(),
+        clave: String(accion.payload?.clave ?? ""),
+        rol: "admin",
+        activa: true,
+        creadoEn: new Date().toISOString(),
+      };
+      return {
+        ...estado,
+        cuentas: [...estado.cuentas, cuenta],
+        sesion: sesionDeCuenta(cuenta),
+      };
+    }
+
+    case "cuenta/rol": {
+      const correo = normalizarCorreo(accion.payload?.correo);
+      const rol = accion.payload?.rol === "admin" ? "admin" : "cliente";
+      const cuenta = estado.cuentas.find((candidata) => candidata.correo === correo);
+      if (!cuenta || cuenta.rol === rol) return estado;
+      if (rol === "cliente" && adminsActivos(estado.cuentas).length <= 1) {
+        return estado;
+      }
+      const cuentas = estado.cuentas.map((candidata) =>
+        candidata.correo === correo ? { ...candidata, rol } : candidata,
+      );
+      const actualizada = cuentas.find((candidata) => candidata.correo === correo);
+      return {
+        ...estado,
+        cuentas,
+        sesion:
+          estado.sesion?.correo === correo
+            ? sesionDeCuenta(actualizada)
+            : estado.sesion,
+      };
+    }
+
+    case "cuenta/estado": {
+      const correo = normalizarCorreo(accion.payload?.correo);
+      const activa = Boolean(accion.payload?.activa);
+      const cuenta = estado.cuentas.find((candidata) => candidata.correo === correo);
+      if (!cuenta || cuenta.activa === activa) return estado;
+      if (!activa) {
+        if (estado.sesion?.correo === correo) return estado;
+        if (
+          cuenta.rol === "admin" &&
+          adminsActivos(estado.cuentas).length <= 1
+        ) {
+          return estado;
+        }
+      }
+      const cuentas = estado.cuentas.map((candidata) =>
+        candidata.correo === correo ? { ...candidata, activa } : candidata,
+      );
+      return {
+        ...estado,
+        cuentas,
+        sesion:
+          estado.sesion?.correo === correo && !activa ? null : estado.sesion,
+      };
     }
 
     case "sesion/cerrar":

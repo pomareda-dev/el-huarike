@@ -3,11 +3,8 @@ import { Link } from "react-router-dom";
 import { Modal } from "react-bootstrap";
 
 import { Badge, Button, Chip, EmptyState, Icon, Photo } from "@/components/ui";
-import {
-  CATEGORIAS_CARTA,
-  ESPECIALIDADES,
-  FILTROS_CARTA,
-} from "@/content/sitio";
+import { ESPECIALIDADES, FILTROS_CARTA } from "@/content/sitio";
+import { useCarta } from "@/store/cartaContexto";
 
 /** Minusculas y sin tildes, para que "cebiche" encuentre "Cebiche clásico". */
 const normalizar = (texto) =>
@@ -38,6 +35,7 @@ const estadoInicial = {
 };
 
 export const Carta = () => {
+  const { categoriasActivas: categoriasCarta } = useCarta();
   const [categoria, setCategoria] = useState(estadoInicial.categoria);
   const [filtro, setFiltro] = useState(estadoInicial.filtro);
   const [busqueda, setBusqueda] = useState(estadoInicial.busqueda);
@@ -46,7 +44,7 @@ export const Carta = () => {
   const grupos = useMemo(() => {
     const termino = normalizar(busqueda.trim());
 
-    return CATEGORIAS_CARTA.filter(
+    return categoriasCarta.filter(
       (grupo) => categoria === CATEGORIA_TODAS.id || grupo.id === categoria,
     )
       .map((grupo) => ({
@@ -59,7 +57,7 @@ export const Carta = () => {
         }),
       }))
       .filter((grupo) => grupo.platos.length > 0);
-  }, [busqueda, categoria, filtro]);
+  }, [busqueda, categoria, filtro, categoriasCarta]);
 
   const total = grupos.reduce((suma, grupo) => suma + grupo.platos.length, 0);
   const hayFiltros =
@@ -75,13 +73,13 @@ export const Carta = () => {
 
   const conteoPorCategoria = (id) => {
     if (id === CATEGORIA_TODAS.id) {
-      return CATEGORIAS_CARTA.reduce(
+      return categoriasCarta.reduce(
         (suma, grupo) => suma + grupo.platos.length,
         0,
       );
     }
     return (
-      CATEGORIAS_CARTA.find((grupo) => grupo.id === id)?.platos.length ?? 0
+      categoriasCarta.find((grupo) => grupo.id === id)?.platos.length ?? 0
     );
   };
 
@@ -140,7 +138,7 @@ export const Carta = () => {
             </div>
 
             <div className="chip-row">
-              {[CATEGORIA_TODAS, ...CATEGORIAS_CARTA].map((opcion) => (
+              {[CATEGORIA_TODAS, ...categoriasCarta].map((opcion) => (
                 <Chip
                   key={opcion.id}
                   activo={categoria === opcion.id}

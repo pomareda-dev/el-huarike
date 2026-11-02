@@ -4,8 +4,9 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { AppHeader } from "@/components/cliente/Cabeceras";
 import { Button, Chip, EmptyState, Icon, Photo } from "@/components/ui";
 import { PREORDEN } from "@/content/cliente";
-import { CATEGORIAS_CARTA } from "@/content/sitio";
 import { fechaLarga, MESAS, soles, totalPreorden } from "@/lib/reservas";
+import { useCarta } from "@/store/cartaContexto";
+import { useMesas } from "@/store/mesasContexto";
 import { useReservas } from "@/store/reservasContexto";
 
 const normalizar = (texto) =>
@@ -26,13 +27,15 @@ const TODAS = { id: "todas", nombre: "Todas" };
 export const Preorden = () => {
   const { borrador, preorden, agregarPlato, quitarPlato, limpiarPreorden } =
     useReservas();
+  const { categoriasActivas } = useCarta();
+  const { mesas } = useMesas();
   const navegar = useNavigate();
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState(TODAS.id);
 
   const grupos = useMemo(() => {
     const termino = normalizar(busqueda.trim());
-    return CATEGORIAS_CARTA.filter(
+    return categoriasActivas.filter(
       (grupo) => categoria === TODAS.id || grupo.id === categoria,
     )
       .map((grupo) => ({
@@ -44,7 +47,7 @@ export const Preorden = () => {
         }),
       }))
       .filter((grupo) => grupo.platos.length > 0);
-  }, [busqueda, categoria]);
+  }, [busqueda, categoria, categoriasActivas]);
 
   const platos = grupos.flatMap((grupo) => grupo.platos);
   const { porciones, subtotal } = totalPreorden(preorden);
@@ -52,7 +55,9 @@ export const Preorden = () => {
   const conMesa = Boolean(borrador.fecha && borrador.hora && borrador.mesaId);
   if (!conMesa) return <Navigate to="/reservar" replace />;
 
-  const mesa = MESAS.find((candidata) => candidata.id === borrador.mesaId);
+  const mesa =
+    mesas.find((candidata) => candidata.id === borrador.mesaId) ??
+    MESAS.find((candidata) => candidata.id === borrador.mesaId);
   const cantidadDe = (id) =>
     preorden.find((plato) => plato.id === id)?.cantidad ?? 0;
 
@@ -110,7 +115,7 @@ export const Preorden = () => {
           </div>
 
           <div className="chip-row">
-            {[TODAS, ...CATEGORIAS_CARTA].map((opcion) => (
+            {[TODAS, ...categoriasActivas].map((opcion) => (
               <Chip
                 key={opcion.id}
                 activo={categoria === opcion.id}

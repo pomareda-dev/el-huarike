@@ -20,6 +20,7 @@ import {
   validarTelefono,
 } from "@/lib/cuenta";
 import { useCuenta } from "@/store/cuentaContexto";
+import { useMesas } from "@/store/mesasContexto";
 import { useReservas } from "@/store/reservasContexto";
 
 const ERROR_TERMINOS = "Acepta la política de reservas para confirmar";
@@ -33,6 +34,7 @@ const ERROR_TERMINOS = "Acepta la política de reservas para confirmar";
  */
 export const ReservaDatos = () => {
   const { sesion } = useCuenta();
+  const { mesas } = useMesas();
   const { reservas, borrador, preorden, crearReserva, limpiarPreorden } =
     useReservas();
   const navegar = useNavigate();
@@ -54,8 +56,11 @@ export const ReservaDatos = () => {
 
   const { porciones, subtotal } = totalPreorden(preorden);
   const mesa = useMemo(
-    () => MESAS.find((candidata) => candidata.id === borrador.mesaId) ?? null,
-    [borrador.mesaId],
+    () =>
+      mesas.find((candidata) => candidata.id === borrador.mesaId) ??
+      MESAS.find((candidata) => candidata.id === borrador.mesaId) ??
+      null,
+    [borrador.mesaId, mesas],
   );
 
   const valido = Boolean(borrador.fecha && borrador.hora && borrador.mesaId);
@@ -103,6 +108,7 @@ export const ReservaDatos = () => {
       platos: preorden,
       borrador,
       reservas,
+      mesas,
     });
 
     crearReserva(reserva);

@@ -63,8 +63,9 @@ export const ESTADOS_RESERVA = {
   confirmada: { etiqueta: "Confirmada", tono: "success" },
   "por-confirmar": { etiqueta: "Por confirmar", tono: "accent" },
   "lista-espera": { etiqueta: "Lista de espera", tono: "warning" },
+  "no-show": { etiqueta: "No asistió", tono: "danger" },
   finalizada: { etiqueta: "Finalizada", tono: "neutral" },
-  cancelada: { etiqueta: "Cancelada", tono: "neutral" },
+  cancelada: { etiqueta: "Cancelada", tono: "danger" },
 };
 
 export const estadoReserva = (reserva) =>
@@ -124,13 +125,25 @@ export const hayConflicto = ({ fechaISO, hora, mesaId, reservas }) => {
   );
 };
 
+/** Mesas activas del salon: una mesa inactiva no recibe reservas. */
+export const mesasActivas = (mesas = MESAS) =>
+  (mesas ?? MESAS).filter((mesa) => mesa.activa !== false);
+
 /** Mesas que pueden recibir a un grupo en una franja concreta. */
-export const mesasLibres = ({ fechaISO, hora, personas, reservas = [] }) =>
-  MESAS.filter((mesa) => mesa.capacidad >= personas).filter(
-    (mesa) =>
-      !mesaSimuladaOcupada(fechaISO, hora, mesa.id) &&
-      !hayConflicto({ fechaISO, hora, mesaId: mesa.id, reservas }),
-  );
+export const mesasLibres = ({
+  fechaISO,
+  hora,
+  personas,
+  reservas = [],
+  mesas = MESAS,
+}) =>
+  mesasActivas(mesas)
+    .filter((mesa) => mesa.capacidad >= personas)
+    .filter(
+      (mesa) =>
+        !mesaSimuladaOcupada(fechaISO, hora, mesa.id) &&
+        !hayConflicto({ fechaISO, hora, mesaId: mesa.id, reservas }),
+    );
 
 /**
  * Estado de una franja para un grupo: sin mesas, con pocas (alta demanda) o
@@ -189,10 +202,14 @@ export const construirReserva = ({
   platos = [],
   borrador,
   reservas = [],
+  mesas = MESAS,
   estado = "confirmada",
+  creadaPor = null,
   ahora = new Date(),
 }) => {
-  const mesa = MESAS.find((candidato) => candidato.id === borrador.mesaId) ?? null;
+  const mesa = (mesas ?? MESAS).find(
+    (candidato) => candidato.id === borrador.mesaId,
+  ) ?? null;
   const folio = siguienteFolio(reservas);
   const subtotal = platos.reduce(
     (suma, plato) => suma + plato.precio * plato.cantidad,
@@ -216,6 +233,8 @@ export const construirReserva = ({
     zona: mesa ? mesa.zona : null,
     estado,
     creadaEn: ahora.toISOString(),
+    creadaPor,
+    historial: [],
   };
 };
 
@@ -236,6 +255,7 @@ export const inicioDeReserva = (reserva) => {
 /** Una reserva ya pasada se muestra atenuada y sin acciones. */
 export const reservaEsPasada = (reserva, ahora = new Date()) => {
   if (reserva?.estado === "finalizada") return true;
+  if (reserva?.estado === "no-show") return true;
   const inicio = inicioDeReserva(reserva);
   if (!inicio) return false;
   return inicio.getTime() + DURACION_MINUTOS * 60 * 1000 < ahora.getTime();

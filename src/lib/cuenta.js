@@ -125,6 +125,12 @@ export const validarAcceso = (cuentas, correo, clave) => {
   if (cuenta.clave !== huellaClave(clave)) {
     return { error: "La contraseña no coincide con la de esta cuenta", campo: "clave" };
   }
+  if (cuenta.activa === false) {
+    return {
+      error: "Tu cuenta está desactivada. Pide a un administrador que la reactive.",
+      campo: "correo",
+    };
+  }
   return { cuenta };
 };
 
