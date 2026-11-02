@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-import { Campo } from "@/components/cliente/Campo";
-import { Button, ToastBrand } from "@/components/ui";
+import { Button, Campo, ToastBrand } from "@/components/ui";
 import { AUTH_LOGIN, CAMPOS_AUTH } from "@/content/cliente";
 import { CONTACTO } from "@/content/sitio";
 import { AuthLayout } from "@/layout/AuthLayout";

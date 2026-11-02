@@ -1,5 +1,6 @@
 export { Badge } from "./Badge";
 export { Button } from "./Button";
+export { Campo } from "./Campo";
 export { Chip } from "./Chip";
 export { EmptyState } from "./EmptyState";
 export { Icon } from "./Icon";

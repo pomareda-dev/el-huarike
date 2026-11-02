@@ -102,23 +102,22 @@ describe("Confirmacion", () => {
     expect(screen.getByText("No encontramos esa reserva")).toBeInTheDocument();
   });
 
-  it("deshace el alta desde el aviso y vuelve a disponibilidad", async () => {
+  it("no repite la confirmación en un aviso flotante", () => {
     renderCliente(rutas, {
       route: "/reservar/confirmacion/HRK-2481",
       cuenta: cuentaConSesion(),
       reservas: { ...reservasConBorrador(), reservas: [reservaEjemplo()] },
     });
-    const usuario = userEvent.setup();
 
+    // La card es la única fuente de la confirmación: sin toast duplicado y sin
+    // acción de deshacer (cancelar la reserva vive en Mis reservas).
     expect(
       screen.getByRole("heading", { name: "Reserva confirmada", level: 1 }),
     ).toBeInTheDocument();
-    await usuario.click(screen.getByRole("button", { name: "Deshacer" }));
-
-    await waitFor(() => {
-      expect(screen.getByRole("heading", { name: "Disponibilidad" })).toBeInTheDocument();
-    });
-    expect(estadoReservasGuardado().reservas).toHaveLength(0);
+    expect(screen.getByText("Folio HRK-2481")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Deshacer" }),
+    ).not.toBeInTheDocument();
   });
 });
-

@@ -20,14 +20,14 @@ Rama `feature/sitio-publico-react`. Una vista por archivo en `src/views/public/`
 | Componente | Props | Notas |
 | --- | --- | --- |
 | `Button` | `variante`: `primary` \| `secondary` \| `ghost` \| `onDark` \| `whatsapp`; `tamano`: `sm` \| `lg`; `icono`, `iconoDerecha` (nombre de icono); `as`, `to`, `href`, `onClick`, `type`, `disabled` | Envuelve el `Button` de react-bootstrap: acepta `as={Link}` para navegar y `as="a"` para enlaces externos. Altura mínima 44. |
-| `Badge` | `tono`: `neutral` \| `accent` \| `accent-soft` \| `success` \| `danger` \| `info`; `icono` | 28 de alto. **Nunca** texto blanco sobre `accent`. |
+| `Badge` | `tono`: `neutral` \| `accent` \| `accent-soft` \| `success` \| `danger` \| `info`; `icono` | `Badge` de react-bootstrap con `bg={null}` (el tono lo pone la marca). 28 de alto. **Nunca** texto blanco sobre `accent`. |
 | `Chip` | `activo` (bool), `contador`, `icono`, `onClick`, `…resto` | Botón con `aria-pressed`. 44 de alto. Para filtros y categorías. |
 | `Photo` | `src`, `alt`, `label`, `ratio`: `hero` \| `wide` \| `landscape` \| `card` \| `square` \| `portrait`; `redonda`, `flush`, `className` | Placeholder automático si el archivo falta. |
 | `SectionHeading` | `eyebrow`, `titulo`, `descripcion`, `accion` (nodo), `centrado`, `as`, `id` | Renderiza el `h2`. |
 | `EmptyState` | `icono`, `titulo`, `mensaje`, `accion` | `role="status"`. |
 | `Rating` | `valor`, `total`, `etiqueta` | Estrellas + valor numérico. |
 | `Icon` | `name`, `size`, `title` | Nombres: `calendar, clock, users, mesa, check, chevron-left, chevron-right, chevron-down, plus, minus, search, x, phone, map-pin, star, user, alert, info, grid, chat, whatsapp, facebook, instagram, mail, book, arrow-right`. |
-| `ToastBrand` | `mostrar`, `titulo`, `mensaje`, `tono`: `success` \| `info` \| `danger`, `autoCierre` (ms, por defecto 4000), `onClose` | Se monta en un portal, `role="status"`. |
+| `ToastBrand` | `mostrar`, `titulo`, `mensaje`, `tono`: `success` \| `info` \| `danger`, `autoCierre` (ms, por defecto 4000), `onClose`, `accion` (nodo; desactiva el cierre automático) | `Toast`/`ToastContainer` de react-bootstrap montados en un portal sobre `document.body`. Anuncio nativo del componente: `role="alert"` + `aria-live="assertive"`. |
 
 ## C. Clases CSS disponibles
 
@@ -45,7 +45,7 @@ Rama `feature/sitio-publico-react`. Una vista por archivo en `src/views/public/`
 
 **Nosotros**: `.timeline`, `.timeline__item`, `.timeline__year`.
 
-**Contacto**: `.contact-grid`, `.form-card`, `.form-grid`, `.form-grid__full`, `.field`, `.field__label`, `.field__required`, `.field__control`, `.field__hint`, `.field__error`, `.check-brand`, `.success-panel`, `.history-list`, `.map-frame`.
+**Contacto**: `.contact-grid`, `.form-card`, `.form-grid`, `.form-grid__full`, `.field`, `.field__label`, `.field__required`, `.field .form-control`, `.field .form-select`, `.field__hint`, `.field__error`, `.check-brand`, `.success-panel`, `.history-list`, `.map-frame`.
 
 **Filtros y estados**: `.chip-brand`, `.chip-brand.is-active`, `.badge-brand`, `.empty-state`.
 

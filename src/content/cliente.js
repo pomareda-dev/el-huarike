@@ -219,10 +219,6 @@ export const CONFIRMACION = {
   agregarCalendario: "Agregar al calendario",
   verReservas: "Ver mis reservas",
   otraReserva: "Hacer otra reserva",
-  toastTitulo: (mesa, hora) => `Reserva confirmada · Mesa ${mesa} · ${hora}`,
-  toastTituloEspera: (hora) => `Lista de espera · ${hora}`,
-  toastMensaje: (folio) => `Guarda el folio ${folio} para tu reserva`,
-  deshacer: "Deshacer",
   sinReserva: {
     titulo: "No encontramos esa reserva",
     mensaje:

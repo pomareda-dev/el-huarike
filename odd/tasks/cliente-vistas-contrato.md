@@ -129,7 +129,7 @@ const {
 4. `.confirm-card`: `.confirm-card__head` con `confirm-card__folio` = `CONFIRMACION.folio(folio)` y `Badge` con `estadoReserva(reserva)`; `.confirm-card__rows` con `.summary-row` para Fecha (`fechaLargaConAnio`), Hora (`horaConTurno`), Mesa (`descripcionMesa` o «Lista de espera · sin mesa asignada»), Personas, y Estado; `.confirm-card__actions` con `Button` primario «Agregar al calendario» (`Icon name="calendar"`) y `Button` secundario «Ver mis reservas» → `/mis-reservas`.
    - «Agregar al calendario» descarga un `.ics` con `Blob` + `URL.createObjectURL` (evento de `DURACION_MINUTOS`, título «El Huarike · {horaConTurno}», ubicación `CONTACTO.direccion`), revoca la URL después y anuncia con `ToastBrand` «Calendario descargado». Si `URL.createObjectURL` no existe, el botón se deshabilita con `title` explicativo.
 5. Enlace `.auth__link` «Hacer otra reserva» → `/reservar` (que limpia la selección de mesa anterior).
-6. `ToastBrand` de éxito con `titulo` = `toastTitulo(mesaNumero, hora)` (o `toastTituloEspera`), `mensaje` = `toastMensaje(folio)` y `accion` = un `Button` `variante="ghost"` con `CONFIRMACION.deshacer` que llama `quitarReserva(folio)` y navega a `/reservar` («deshacer» no cancela: borra la reserva recién creada). El aviso con acción no se cierra solo; el usuario puede cerrarlo con la X.
+6. Sin toast de confirmación: la card ya muestra folio, fecha, hora, mesa y personas, así que repetir el dato en un aviso flotante es ruido. Tampoco hay acción «Deshacer»: cancelar la reserva se hace desde `Mis reservas`. El único aviso de la pantalla es el de «Calendario descargado» (tono `info`).
 7. `useEffect` para apagar el aviso cuando cambia el folio (navegación entre confirmaciones).
 
 ### `MisReservas.jsx` — `/mis-reservas`
