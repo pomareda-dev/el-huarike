@@ -57,7 +57,10 @@ export const hidratarCuentas = (guardado) => {
   return {
     version: 1,
     cuentas,
-    sesion: cuentaSesion ? sesionDeCuenta(cuentaSesion) : null,
+    sesion:
+      cuentaSesion && cuentaSesion.activa !== false
+        ? sesionDeCuenta(cuentaSesion)
+        : null,
   };
 };
 
@@ -117,16 +120,10 @@ export const cuentaReducer = (estado, accion) => {
         (candidata) => candidata.correo === correo,
       );
       if (existente) {
-        if (existente.activa === false) return estado;
-        return {
-          ...estado,
-          cuentas: estado.cuentas.map((candidata) =>
-            candidata.correo === correo
-              ? { ...candidata, rol: "admin" }
-              : candidata,
-          ),
-          sesion: sesionDeCuenta({ ...existente, rol: "admin" }),
-        };
+        if (existente.activa === false || existente.rol !== "admin") {
+          return estado;
+        }
+        return { ...estado, sesion: sesionDeCuenta(existente) };
       }
       const cuenta = {
         correo,

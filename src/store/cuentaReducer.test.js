@@ -219,3 +219,36 @@ describe("cuentaReducer · roles, estado y cuenta de demostración", () => {
     expect(intento.sesion).toBeNull();
   });
 });
+
+describe("cuentaReducer · defensas de la hidratación y la demo", () => {
+  it("no restaura la sesión de una cuenta inactiva guardada", () => {
+    const hidratado = hidratarCuentas({
+      cuentas: [
+        {
+          correo: "lucia.ramirez@correo.pe",
+          nombre: "Lucía Ramírez",
+          clave: "0a1b2c3d",
+          rol: "cliente",
+          activa: false,
+        },
+      ],
+      sesion: { correo: "lucia.ramirez@correo.pe" },
+    });
+    expect(hidratado.cuentas).toHaveLength(1);
+    expect(hidratado.sesion).toBeNull();
+  });
+
+  it("cuenta/admin-demo no asciende una cuenta existente", () => {
+    const existente = cuentaReducer(estado(), alta());
+    const intento = cuentaReducer(existente, {
+      type: "cuenta/admin-demo",
+      payload: {
+        correo: "lucia.ramirez@correo.pe",
+        nombre: "Lucía Ramírez",
+        clave: "x",
+      },
+    });
+    expect(intento).toBe(existente);
+    expect(intento.cuentas[0].rol).toBe("cliente");
+  });
+});

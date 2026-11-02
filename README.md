@@ -154,7 +154,7 @@ npm install       # instala dependencias
 npm run dev       # servidor de desarrollo en http://localhost:5173
 npm run build     # build de producción en dist/
 npm run preview   # sirve el build
-npm test          # 249 tests (Vitest + React Testing Library)
+npm test          # 251 tests (Vitest + React Testing Library)
 npm run lint      # ESLint sobre todo el repositorio
 ```
 
@@ -321,7 +321,7 @@ En el panel: los switches son `role="switch"` con nombre accesible por mesa o pl
 
 ### Tests
 
-`npm test` ejecuta 249 tests con Vitest y React Testing Library:
+`npm test` ejecuta 251 tests con Vitest y React Testing Library:
 
 - `services/storage.test.js` — persistencia tolerante a fallos.
 - `store/siteReducer.test.js` — acciones, acotado de valores y saneamiento de lo hidratado.
