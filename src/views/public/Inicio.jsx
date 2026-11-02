@@ -108,7 +108,7 @@ const Hero = () => {
         <div className="hero__content">
           <span className="hero__eyebrow">{actual.eyebrow}</span>
           <h1 className="text-hero hero__title">{actual.title}</h1>
-          <p className="text-body hero__lead">{actual.lead}</p>
+          <p className="hero__lead">{actual.lead}</p>
           <div className="hero__actions">
             <Button as={Link} to="/login" tamano="lg">
               Reservar mesa
@@ -634,7 +634,7 @@ export const Inicio = () => (
         <h2 className="text-section" id="inicio-cta">
           ¿Te esperamos hoy?
         </h2>
-        <p className="text-body">Reserva en menos de un minuto.</p>
+        <p className="text-white">Reserva en menos de un minuto.</p>
         <div className="d-flex flex-wrap gap-2 justify-content-center">
           <Button as={Link} to="/login" tamano="lg">
             Reservar mesa

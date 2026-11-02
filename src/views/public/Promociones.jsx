@@ -271,7 +271,7 @@ export const Promociones = () => {
           <h2 className="text-section" id="promos-whatsapp">
             ¿Consultas por un grupo grande?
           </h2>
-          <p className="text-body">
+          <p className="text-white">
             Armamos un menú cerrado para eventos de 20 personas o más.
           </p>
           <div className="d-flex flex-wrap gap-2 justify-content-center">

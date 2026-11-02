@@ -148,7 +148,7 @@ export const Nosotros = () => (
         <h2 className="text-section" id="nosotros-cta">
           Ven a probarlo
         </h2>
-        <p className="text-body">
+        <p className="text-white">
           La frescura de nuestro mar en un solo lugar, desde 2006.
         </p>
         <div className="d-flex flex-wrap gap-2 justify-content-center">
