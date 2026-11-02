@@ -918,11 +918,21 @@
   color: var(--color-ink);
 }
 
+/* react-bootstrap agrega `form-label`, que trae margen inferior: el espaciado
+   del campo ya lo da el `gap` de `.field`. */
+.field .form-label {
+  margin-bottom: 0;
+}
+
 .field__required {
   color: var(--color-danger);
   margin-left: 2px;
 }
 
+/* Los controles del área de cliente y del sitio son `Form.Control`/`Form.Select`
+   de react-bootstrap, así que la base es `.form-control`/`.form-select` de
+   Bootstrap; `.field__control` sigue vistiendo los controles sueltos de Carta,
+   Inicio y Preorden. Acá solo se cambia alto, radio y color por tokens. */
 .field__control,
 .field .form-control,
 .field .form-select {
@@ -939,12 +949,20 @@
     box-shadow var(--duration-fast) var(--ease-out);
 }
 
-.field textarea.field__control {
+/* El `Form.Select` dibuja un chevron a la derecha: hay que dejarle el lugar. */
+.field .form-select {
+  padding-right: 40px;
+  background-position: right 14px center;
+}
+
+.field textarea.field__control,
+.field textarea.form-control {
   min-height: 132px;
   resize: vertical;
 }
 
-.field__control::placeholder {
+.field__control::placeholder,
+.field .form-control::placeholder {
   color: #7b8b96;
 }
 
@@ -957,11 +975,18 @@
   color: var(--color-ink);
 }
 
+/* Bootstrap pone un ícono rojo dentro del control inválido; el error ya se
+   anuncia aparte, así que se quita y solo queda el borde de peligro. */
 .field__control.is-invalid,
 .field .form-control.is-invalid,
 .field .form-select.is-invalid {
+  --bs-form-select-bg-icon: none;
   border-color: var(--color-danger);
   background-image: none;
+}
+
+.field .form-select.is-invalid {
+  background-image: var(--bs-form-select-bg-img);
 }
 
 .field__control.is-invalid:focus,
@@ -1757,26 +1782,28 @@
    Toasts
    -------------------------------------------------------------------------- */
 
-.toast-stack {
-  position: fixed;
-  right: var(--space-2);
-  bottom: var(--space-2);
-  z-index: 1090;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  max-width: min(92vw, 380px);
-}
-
+/* El apilado y la posición fija los pone `ToastContainer` de react-bootstrap
+   (`position="bottom-end"` + `containerPosition="fixed"`); acá solo se ajusta
+   el ancho de marca, que Bootstrap fija en 350 px. */
 .toast-brand {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-1);
-  padding: var(--space-2);
+  --bs-toast-max-width: min(92vw, 380px);
   border-radius: var(--radius-lg);
   border: var(--border-1) solid var(--color-border);
   background-color: var(--color-surface);
   box-shadow: var(--shadow-overlay);
+}
+
+.toast-brand__body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-2);
+}
+
+/* Cerrar del aviso: 32 de alto para no competir con el contenido. */
+.toast-brand__close {
+  min-height: 32px;
+  padding: 4px 8px;
 }
 
 .toast-brand--success {

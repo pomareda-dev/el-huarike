@@ -2,8 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 
 import { AppHeader } from "@/components/cliente/Cabeceras";
-import { Campo } from "@/components/cliente/Campo";
-import { Button, Icon } from "@/components/ui";
+import { Button, Campo, Icon } from "@/components/ui";
 import { DATOS_RESERVA } from "@/content/cliente";
 import { CONTACTO } from "@/content/sitio";
 import {

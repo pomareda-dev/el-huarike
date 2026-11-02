@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { Form } from "react-bootstrap";
 
-import { Badge, Button, Icon, Photo, ToastBrand } from "@/components/ui";
+import { Badge, Button, Campo, Icon, Photo, ToastBrand } from "@/components/ui";
 import {
   CONTACTO,
   HORARIOS_TEXTO,
@@ -75,31 +76,6 @@ const fechaLegible = (iso) => {
   if (Number.isNaN(fecha.getTime())) return "";
   return fecha.toLocaleDateString("es-PE", { day: "2-digit", month: "short" });
 };
-
-const Campo = ({ id, etiqueta, error, requerido = true, children, ayuda }) => (
-  <div className="field">
-    <label className="field__label" htmlFor={id}>
-      {etiqueta}
-      {requerido ? (
-        <span className="field__required" aria-hidden="true">
-          *
-        </span>
-      ) : null}
-    </label>
-    {children}
-    {error ? (
-      <span className="field__error" id={`${id}-error`} role="alert">
-        <Icon name="alert" size={14} />
-        {error}
-      </span>
-    ) : null}
-    {!error && ayuda ? (
-      <span className="field__hint" id={`${id}-ayuda`}>
-        {ayuda}
-      </span>
-    ) : null}
-  </div>
-);
 
 export const Contacto = () => {
   const { agregarMensaje, mensajes, limpiarMensajes } = useSite();
@@ -247,145 +223,95 @@ export const Contacto = () => {
                 <div className="form-grid">
                   <Campo
                     id="nombre"
-                    etiqueta="Nombre completo"
+                    label="Nombre completo"
                     error={errorVisible("nombre")}
-                  >
-                    <input
-                      className={`field__control${errorVisible("nombre") ? " is-invalid" : ""}`}
-                      id="nombre"
-                      name="nombre"
-                      type="text"
-                      autoComplete="name"
-                      value={valores.nombre}
-                      onChange={cambiar("nombre")}
-                      onBlur={marcarTocado("nombre")}
-                      aria-invalid={Boolean(errorVisible("nombre"))}
-                      aria-describedby={
-                        errorVisible("nombre") ? "nombre-error" : undefined
-                      }
-                    />
-                  </Campo>
+                    type="text"
+                    name="nombre"
+                    autoComplete="name"
+                    value={valores.nombre}
+                    onChange={cambiar("nombre")}
+                    onBlur={marcarTocado("nombre")}
+                  />
 
                   <Campo
                     id="telefono"
-                    etiqueta="Teléfono"
+                    label="Teléfono"
                     error={errorVisible("telefono")}
-                  >
-                    <input
-                      className={`field__control${errorVisible("telefono") ? " is-invalid" : ""}`}
-                      id="telefono"
-                      name="telefono"
-                      type="tel"
-                      autoComplete="tel"
-                      placeholder="+51 985 117 488"
-                      value={valores.telefono}
-                      onChange={cambiar("telefono")}
-                      onBlur={marcarTocado("telefono")}
-                      aria-invalid={Boolean(errorVisible("telefono"))}
-                      aria-describedby={
-                        errorVisible("telefono") ? "telefono-error" : undefined
-                      }
-                    />
-                  </Campo>
+                    type="tel"
+                    name="telefono"
+                    autoComplete="tel"
+                    placeholder="+51 985 117 488"
+                    value={valores.telefono}
+                    onChange={cambiar("telefono")}
+                    onBlur={marcarTocado("telefono")}
+                  />
 
                   <Campo
                     id="correo"
-                    etiqueta="Correo"
+                    label="Correo"
                     error={errorVisible("correo")}
-                  >
-                    <input
-                      className={`field__control${errorVisible("correo") ? " is-invalid" : ""}`}
-                      id="correo"
-                      name="correo"
-                      type="email"
-                      autoComplete="email"
-                      placeholder="nombre@correo.com"
-                      value={valores.correo}
-                      onChange={cambiar("correo")}
-                      onBlur={marcarTocado("correo")}
-                      aria-invalid={Boolean(errorVisible("correo"))}
-                      aria-describedby={
-                        errorVisible("correo") ? "correo-error" : undefined
-                      }
-                    />
-                  </Campo>
+                    type="email"
+                    name="correo"
+                    autoComplete="email"
+                    placeholder="nombre@correo.com"
+                    value={valores.correo}
+                    onChange={cambiar("correo")}
+                    onBlur={marcarTocado("correo")}
+                  />
 
                   <Campo
                     id="motivo"
-                    etiqueta="Motivo"
+                    label="Motivo"
                     error={errorVisible("motivo")}
+                    ayuda="Si buscas reservar, también puedes hacerlo desde el botón Reservar."
+                    select
+                    name="motivo"
+                    value={valores.motivo}
+                    onChange={cambiar("motivo")}
+                    onBlur={marcarTocado("motivo")}
                   >
-                    <select
-                      className={`field__control${errorVisible("motivo") ? " is-invalid" : ""}`}
-                      id="motivo"
-                      name="motivo"
-                      value={valores.motivo}
-                      onChange={cambiar("motivo")}
-                      onBlur={marcarTocado("motivo")}
-                      aria-invalid={Boolean(errorVisible("motivo"))}
-                      aria-describedby={
-                        errorVisible("motivo") ? "motivo-error" : "motivo-ayuda"
-                      }
-                    >
-                      <option value="">Elige una opción</option>
-                      {MOTIVOS_CONTACTO.map((motivo) => (
-                        <option key={motivo.value} value={motivo.value}>
-                          {motivo.label}
-                        </option>
-                      ))}
-                    </select>
-                    {!errorVisible("motivo") ? (
-                      <span className="field__hint" id="motivo-ayuda">
-                        Si buscas reservar, también puedes hacerlo desde el
-                        botón Reservar.
-                      </span>
-                    ) : null}
+                    <option value="">Elige una opción</option>
+                    {MOTIVOS_CONTACTO.map((motivo) => (
+                      <option key={motivo.value} value={motivo.value}>
+                        {motivo.label}
+                      </option>
+                    ))}
                   </Campo>
 
                   <div className="form-grid__full">
                     <Campo
                       id="mensaje"
-                      etiqueta="Mensaje"
+                      label="Mensaje"
                       error={errorVisible("mensaje")}
-                    >
-                      <textarea
-                        className={`field__control${errorVisible("mensaje") ? " is-invalid" : ""}`}
-                        id="mensaje"
-                        name="mensaje"
-                        rows={5}
-                        placeholder="Cuéntanos qué necesitas: fecha, personas, ocasión…"
-                        value={valores.mensaje}
-                        onChange={cambiar("mensaje")}
-                        onBlur={marcarTocado("mensaje")}
-                        aria-invalid={Boolean(errorVisible("mensaje"))}
-                        aria-describedby={
-                          errorVisible("mensaje") ? "mensaje-error" : undefined
-                        }
-                      />
-                    </Campo>
+                      multilinea
+                      name="mensaje"
+                      rows={5}
+                      placeholder="Cuéntanos qué necesitas: fecha, personas, ocasión…"
+                      value={valores.mensaje}
+                      onChange={cambiar("mensaje")}
+                      onBlur={marcarTocado("mensaje")}
+                    />
                   </div>
 
                   <div className="form-grid__full">
-                    <div
-                      className={`check-brand${errorVisible("acepto") ? " is-invalid" : ""}`}
-                    >
-                      <input
-                        className={`form-check-input${errorVisible("acepto") ? " is-invalid" : ""}`}
-                        id="acepto"
-                        name="acepto"
-                        type="checkbox"
-                        checked={valores.acepto}
-                        onChange={cambiar("acepto")}
-                        onBlur={marcarTocado("acepto")}
-                        aria-invalid={Boolean(errorVisible("acepto"))}
-                        aria-describedby={
-                          errorVisible("acepto") ? "acepto-error" : undefined
-                        }
-                      />
-                      <label className="form-check-label" htmlFor="acepto">
-                        {TERMINOS_TEXTO}
-                      </label>
-                    </div>
+                    <Form.Check
+                      bsPrefix="check-brand"
+                      className={errorVisible("acepto") ? "is-invalid" : ""}
+                      id="acepto"
+                      name="acepto"
+                      type="checkbox"
+                      label={TERMINOS_TEXTO}
+                      checked={valores.acepto}
+                      onChange={cambiar("acepto")}
+                      onBlur={marcarTocado("acepto")}
+                      isInvalid={Boolean(errorVisible("acepto"))}
+                      aria-invalid={
+                        errorVisible("acepto") ? true : undefined
+                      }
+                      aria-describedby={
+                        errorVisible("acepto") ? "acepto-error" : undefined
+                      }
+                    />
                     {errorVisible("acepto") ? (
                       <span
                         className="field__error"
