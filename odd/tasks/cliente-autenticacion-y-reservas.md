@@ -38,9 +38,10 @@ Pantallas del prototipo cubiertas: `cliente-login-desktop|mobile` (`2056:1686`, 
 | `npm test` | 17 archivos, **141 tests** en verde |
 | `npm run lint` | sin errores |
 | `npm run build` | build de producción correcto |
-| Reglas de negocio | 55 tests de `lib` (validaciones, mesas, conflictos de 90 min, umbrales, folios, cancelación) |
-| Persistencia | 24 tests de reducers e hidratación con datos inválidos |
-| Vistas | 22 tests de interacción (login, registro, disponibilidad, preorden, datos, confirmación, mis reservas, cuenta) |
+| Reglas de negocio | 44 tests nuevos en `lib/cuenta` (16) y `lib/reservas` (28); `lib/horario` conserva sus 14 |
+| Persistencia | 17 tests nuevos de los dos reducers (8 cuenta, 9 reservas) sobre hidratación con datos inválidos |
+| Vistas | 22 tests de interacción: auth 8, disponibilidad y preorden 6, datos y confirmación 4, mis reservas y cuenta 4 |
+| Total | 83 tests nuevos; la suite pasa de 58 a **141** sin tocar los tests existentes |
 
 ### Límites conocidos
 
