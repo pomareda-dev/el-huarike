@@ -271,7 +271,7 @@ export const Disponibilidad = () => {
           </div>
         </div>
 
-        <div className="booking-layout" style={{ marginTop: "var(--space-3)" }}>
+        <div className="booking-layout">
           <div className="booking-layout__main">
             <section className="slots" aria-label="Horarios disponibles">
               <div className="slots__head">

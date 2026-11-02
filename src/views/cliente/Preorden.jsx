@@ -95,7 +95,7 @@ export const Preorden = () => {
         </div>
 
         <div className="booking-bar">
-          <div className="field" style={{ flex: "1 1 240px" }}>
+          <div className="field booking-bar__search">
             <label className="visually-hidden" htmlFor="buscar-plato">
               {PREORDEN.buscar}
             </label>
@@ -122,11 +122,11 @@ export const Preorden = () => {
           </div>
         </div>
 
-        <p className="slots__meta" role="status" style={{ marginTop: "var(--space-2)" }}>
+        <p className="dish-count" role="status">
           {platos.length === 1 ? "1 plato" : `${platos.length} platos`}
         </p>
 
-        <div className="booking-layout" style={{ marginTop: "var(--space-2)" }}>
+        <div className="booking-layout">
           <div className="booking-layout__main">
             {platos.length === 0 ? (
               <EmptyState

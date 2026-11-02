@@ -471,6 +471,21 @@
   flex: 1;
 }
 
+.booking-bar__search {
+  flex: 1 1 240px;
+}
+
+.booking-bar + .booking-layout,
+.booking-bar + .dish-count {
+  margin-top: var(--space-3);
+}
+
+.dish-count {
+  margin-block: var(--space-2) var(--space-1);
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
 .booking-bar__label {
   font-size: var(--text-caption);
   color: var(--color-ink-muted);
