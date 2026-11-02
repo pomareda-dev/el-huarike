@@ -1,0 +1,319 @@
+/* ============================================================================
+   El Huarike — design tokens
+   Fuente: archivo Figma Hyig90ji56hAW0vmwhYuD5, colecciones `marca`, `estado`,
+   `Espaciado`, `Radios`, `Bordes`, estilos `display/*`, `ui/*` y `elevacion/*`.
+   Ningun valor de este archivo se inventa: los hexadecimales, tamanos de texto,
+   radios, espaciados y sombras son los del prototipo de alta fidelidad.
+   Regla dura del prototipo: el amarillo (`--color-accent`) NUNCA lleva texto
+   blanco, solo relleno con texto `--color-ink`.
+   ========================================================================== */
+
+:root {
+  /* ---- marca ------------------------------------------------------------ */
+  --color-primary: #0b2e4f;
+  --color-primary-hover: #123c63;
+  --color-action: #1668a8;
+  --color-action-hover: #12568c;
+  --color-action-soft: #e8f0f7;
+  --color-accent: #e9b10b;
+  --color-accent-soft: #fdf0c8;
+  --color-canvas: #f7f9fb;
+  --color-surface: #ffffff;
+  --color-surface-alt: #f1f5f8;
+  --color-ink: #0a1a26;
+  --color-ink-muted: #52646f;
+  --color-border: #d7dee4;
+  --color-border-strong: #76858f;
+  --color-focus: #1668a8;
+
+  /* ---- estado ----------------------------------------------------------- */
+  --color-success: #1b6b3a;
+  --color-success-soft: #e4f3e9;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fbe9e7;
+  --color-warning: #8a5a00;
+  --color-warning-soft: #fff4d6;
+  --color-info: #1668a8;
+  --color-info-soft: #e8f0f7;
+
+  /* ---- rgb sueltos para transparencias y anillos de foco ----------------- */
+  --rgb-action: 22, 104, 168;
+  --rgb-ink: 10, 26, 38;
+  --rgb-danger: 179, 38, 30;
+
+  /* ---- tipografia ------------------------------------------------------- */
+  --font-display: "Fraunces", "Georgia", "Times New Roman", serif;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* tamanos exactos de los estilos de texto del Figma (>= 1200px) */
+  --text-hero: 56px;
+  --text-page-title: 40px;
+  --text-section: 28px;
+  --text-figure: 34px;
+  --text-card-title: 18px;
+  --text-subtitle: 16px;
+  --text-body: 15px;
+  --text-label: 12px;
+  --text-caption: 13px;
+  --text-button: 15px;
+  --text-data: 24px;
+
+  /* ---- espaciado (escala de 8) ------------------------------------------ */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+  --space-10: 80px;
+
+  /* ---- radios ----------------------------------------------------------- */
+  --radius-0: 0;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-card: 14px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+  --radius-button: 10px;
+
+  /* ---- bordes ----------------------------------------------------------- */
+  --border-1: 1px;
+  --border-2: 2px;
+
+  /* ---- elevacion (dos capas, tinta #0A1A26 como en Figma) ---------------- */
+  --shadow-1:
+    0 1px 3px rgba(var(--rgb-ink), 0.08), 0 1px 2px rgba(var(--rgb-ink), 0.06);
+  --shadow-2:
+    0 4px 12px rgba(var(--rgb-ink), 0.1), 0 1px 3px rgba(var(--rgb-ink), 0.06);
+  --shadow-3:
+    0 12px 28px rgba(var(--rgb-ink), 0.14),
+    0 2px 6px rgba(var(--rgb-ink), 0.08);
+  --shadow-overlay:
+    0 24px 64px rgba(var(--rgb-ink), 0.28),
+    0 4px 12px rgba(var(--rgb-ink), 0.12);
+
+  /* ---- movimiento ------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+  --duration-slow: 300ms;
+
+  /* ---- layout ----------------------------------------------------------- */
+  --shell-max: 1248px;
+  --shell-gutter: 24px;
+  --topbar-height: 40px;
+  --header-height: 88px;
+}
+
+/* ============================================================================
+   Tema de Bootstrap: las variables del framework apuntan a los tokens.
+   Se usa la API de custom properties de Bootstrap 5.3 para no recompilar SCSS.
+   ========================================================================== */
+
+:root,
+[data-bs-theme="light"] {
+  --bs-body-font-family: var(--font-ui);
+  --bs-body-font-size: var(--text-body);
+  --bs-body-line-height: 1.4667; /* 22/15, como `ui/cuerpo` */
+  --bs-body-color: var(--color-ink);
+  --bs-body-bg: var(--color-canvas);
+  --bs-emphasis-color: var(--color-ink);
+  --bs-secondary-color: var(--color-ink-muted);
+  --bs-secondary-bg: var(--color-surface-alt);
+  --bs-tertiary-bg: var(--color-canvas);
+
+  --bs-primary: var(--color-action);
+  --bs-primary-rgb: var(--rgb-action);
+  --bs-success: var(--color-success);
+  --bs-danger: var(--color-danger);
+  --bs-warning: var(--color-warning);
+  --bs-info: var(--color-info);
+
+  --bs-link-color: var(--color-action);
+  --bs-link-color-rgb: var(--rgb-action);
+  --bs-link-hover-color: var(--color-action-hover);
+  --bs-link-hover-color-rgb: 18, 86, 140;
+
+  --bs-border-color: var(--color-border);
+  --bs-border-color-translucent: rgba(var(--rgb-ink), 0.12);
+  --bs-border-radius: var(--radius-md);
+  --bs-border-radius-sm: var(--radius-sm);
+  --bs-border-radius-lg: var(--radius-lg);
+  --bs-border-radius-xl: var(--radius-xl);
+  --bs-border-radius-pill: var(--radius-pill);
+
+  --bs-focus-ring-color: rgba(var(--rgb-action), 0.32);
+  --bs-focus-ring-width: 3px;
+
+  --bs-heading-color: var(--color-ink);
+  --bs-code-color: var(--color-primary);
+}
+
+/* ============================================================================
+   Base
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* el header es sticky: los anclajes no deben quedar debajo */
+  scroll-padding-top: calc(var(--header-height) + var(--space-2));
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Foco visible y consistente en todo el sitio (C3) */
+:focus-visible {
+  outline: var(--bs-focus-ring-width) solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ============================================================================
+   Escala tipografica del prototipo.
+   El valor de Figma se conserva desde 1200px; debajo se reduce con clamp para
+   que el hero y los titulos no desborden en mobile.
+   ========================================================================== */
+
+.text-hero,
+.text-page-title,
+.text-section,
+.text-figure,
+.text-card-title,
+.text-subtitle,
+.text-body,
+.text-body-strong,
+.text-label,
+.text-caption,
+.text-button,
+.text-data {
+  display: block;
+  font-family: var(--font-ui);
+}
+
+.text-hero {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2rem, 1.2rem + 2.6vw, var(--text-hero));
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.text-page-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.75rem, 1.2rem + 1.6vw, var(--text-page-title));
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.text-section {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.375rem, 1.1rem + 0.8vw, var(--text-section));
+  line-height: 1.2857;
+  letter-spacing: -0.005em;
+}
+
+.text-figure {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-figure);
+  line-height: 1.1765;
+}
+
+.text-card-title {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: var(--text-card-title);
+  line-height: 1.3333;
+  letter-spacing: -0.002em;
+}
+
+.text-subtitle {
+  font-weight: 500;
+  font-size: var(--text-subtitle);
+  line-height: 1.375;
+}
+
+.text-body {
+  font-weight: 400;
+  font-size: var(--text-body);
+  line-height: 1.4667;
+}
+
+.text-body-strong {
+  font-weight: 500;
+  font-size: var(--text-body);
+  line-height: 1.4667;
+}
+
+.text-label {
+  font-weight: 600;
+  font-size: var(--text-label);
+  line-height: 1.3333;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.text-caption {
+  font-weight: 400;
+  font-size: var(--text-caption);
+  line-height: 1.3846;
+}
+
+.text-button {
+  font-weight: 600;
+  font-size: var(--text-button);
+  line-height: 1.3333;
+}
+
+.text-data {
+  font-weight: 600;
+  font-size: var(--text-data);
+  line-height: 1.3333;
+  letter-spacing: -0.005em;
+}
+
+/* modificadores de color, para no repetir utilidades de Bootstrap */
+.text-muted-ink {
+  color: var(--color-ink-muted);
+}
+.text-accent-ink {
+  color: var(--color-primary);
+}

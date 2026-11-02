@@ -1,26 +1,34 @@
 import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
 
-import { AppLayout } from "@/layout/AppLayout";
+import { ScrollToTop } from "@/components/ScrollToTop";
 import { PanelLayout } from "@/layout/PanelLayout";
+import { PublicLayout } from "@/layout/PublicLayout";
+import { SiteProvider } from "@/store/SiteProvider";
 
-import { Inicio } from "@/views/Inicio";
-import { Nosotros } from "@/views/Nosotros";
-import { Servicios } from "@/views/Servicios";
-import { Contacto } from "@/views/Contacto";
+import { Carta } from "@/views/public/Carta";
+import { Contacto } from "@/views/public/Contacto";
+import { Inicio } from "@/views/public/Inicio";
+import { Nosotros } from "@/views/public/Nosotros";
+import { NotFound } from "@/views/public/NotFound";
+import { Promociones } from "@/views/public/Promociones";
+
 import { Login } from "@/views/Login";
 import { Panel } from "@/views/Panel";
 import { Listarmesa } from "@/views/Listarmesa";
 
-const App = () => {
-  return (
-    <Router>
+const App = () => (
+  <Router>
+    <SiteProvider>
+      <ScrollToTop />
       <Routes>
-        {/* Sitio público: AppLayout con Navegacion y Footer */}
-        <Route element={<AppLayout />}>
+        {/* Sitio público: Inicio · Carta · Promociones · Nosotros · Contacto */}
+        <Route element={<PublicLayout />}>
           <Route path="/" element={<Inicio />} />
+          <Route path="/carta" element={<Carta />} />
+          <Route path="/promociones" element={<Promociones />} />
           <Route path="/nosotros" element={<Nosotros />} />
-          <Route path="/servicios" element={<Servicios />} />
           <Route path="/contacto" element={<Contacto />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
 
         {/* Panel de administración: PanelLayout con Panelbarra y Panelmenu */}
@@ -32,8 +40,8 @@ const App = () => {
         {/* Login con su propio layout de página completa */}
         <Route path="/login" element={<Login />} />
       </Routes>
-    </Router>
-  );
-};
+    </SiteProvider>
+  </Router>
+);
 
 export default App;

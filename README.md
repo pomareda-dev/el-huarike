@@ -135,3 +135,106 @@ Cada `entregable-*.md` tiene la misma estructura:
 ---
 
 > **Nota:** estos documentos son una **guía derivada** de `docs/rubrica-parcial-interfaces-2.md` para organizar el trabajo y alcanzar el nivel Sobresaliente. No son la rúbrica oficial. Ante cualquier discrepancia, **manda la rúbrica oficial** del curso.
+
+---
+
+## 8. La aplicación React: instalar, ejecutar y probar
+
+El sitio público de El Huarike está implementado en este repositorio con **Vite + React 19 + React Router 7 + Bootstrap 5 + react-bootstrap**, respetando el design system del prototipo de Figma.
+
+### Requisitos
+
+- Node.js **20 o superior** (probado con Node 22).
+- npm 10 o superior.
+
+### Puesta en marcha
+
+```bash
+npm install       # instala dependencias
+npm run dev       # servidor de desarrollo en http://localhost:5173
+npm run build     # build de producción en dist/
+npm run preview   # sirve el build
+npm test          # 56 tests (Vitest + React Testing Library)
+npm run lint      # ESLint sobre todo el repositorio
+```
+
+### Rutas
+
+| Ruta | Vista | Descripción |
+| --- | --- | --- |
+| `/` | `views/public/Inicio.jsx` | Hero con carrusel, estado del local en vivo, historia, especialidades, widget de reserva, promociones, reseñas y ubicación |
+| `/carta` | `views/public/Carta.jsx` | Buscador, categorías, filtros dietéticos, lista de platos y modal de detalle |
+| `/promociones` | `views/public/Promociones.jsx` | Promo destacada con código copiable, grilla filtrable y cómo usar una promo |
+| `/nosotros` | `views/public/Nosotros.jsx` | Historia, línea de tiempo, diferenciales y equipo |
+| `/contacto` | `views/public/Contacto.jsx` | Formulario con validación en vivo, historial local de mensajes, horarios, mapa y libro de reclamaciones |
+| `/login` | `views/Login.jsx` | Entrada al flujo de reservas (destino de todo CTA «Reservar») |
+| `/panel`, `/panel/listarmesa` | `views/Panel.jsx`, `views/Listarmesa.jsx` | Panel de administración (fuera del alcance de esta entrega) |
+
+Cualquier otra ruta cae en `views/public/NotFound.jsx`.
+
+### Design system
+
+Los tokens viven en `src/styles/tokens.css` y **se copiaron del prototipo de Figma** (archivo `Hyig90ji56hAW0vmwhYuD5`, colecciones `marca`, `estado`, `Espaciado`, `Radios`, `Bordes`, estilos `display/*`, `ui/*` y `elevacion/*`):
+
+| Token | Valor | Uso |
+| --- | --- | --- |
+| `--color-primary` | `#0B2E4F` | Bandas oscuras, sidebar, titulares |
+| `--color-action` | `#1668A8` | CTA primario y enlaces |
+| `--color-accent` | `#E9B10B` | Badges y highlights (**nunca** con texto blanco) |
+| `--color-canvas` / `--color-surface` | `#F7F9FB` / `#FFFFFF` | Fondo de página y de cards |
+| `--color-ink` / `--color-ink-muted` | `#0A1A26` / `#52646F` | Texto principal y secundario |
+
+Tipografía: **Fraunces** para títulos (`display/*`) e **Inter** para la interfaz (`ui/*`), cargadas desde Google Fonts en `index.html`. La escala de texto replica los tamaños del prototipo (hero 56/62, título de página 40/48, sección 28/36, cuerpo 15/22) con `clamp()` para que no desborde en mobile. Radios, espaciados y elevaciones también son los del Figma.
+
+`src/styles/public.css` contiene el shell y las secciones; el tema de Bootstrap se armó sobre los tokens con la API de custom properties, sin recompilar SCSS.
+
+### Estado y persistencia (sin backend)
+
+La rúbrica no pide backend y sí nombra `localStorage` para la persistencia, así que el sitio usa:
+
+- **`useState` / `useEffect`** para el estado de cada vista: carrusel, búsqueda, filtros, modal, validación del formulario, reloj de «abierto ahora».
+- **Context + `useReducer`** (`src/store/`) para el estado compartido: la promoción elegida, el borrador de reserva del bloque «Reserva en 3 pasos» y el historial de mensajes enviados.
+- **`localStorage`** (`src/services/storage.js`, clave `elhuarike.sitio.v1`) a través de un `useEffect` del provider, con lectura tolerante a JSON roto, cuota excedida o almacenamiento bloqueado.
+
+La lógica de negocio pura vive en `src/lib/horario.js` (horarios, turnos por día, fechas sin pasado) y está cubierta por tests.
+
+### Imágenes
+
+Las fotos ya están en `public/img/` como WebP y el código apunta a cada archivo desde `IMAGENES` en `src/content/sitio.js`. El inventario completo —archivo exacto, dónde se ve, tamaño sugerido, qué debe mostrar y texto alternativo— está en [`docs/imagenes-sitio-publico.md`](./docs/imagenes-sitio-publico.md). Si alguna falta o se renombra, el componente `Photo` dibuja un placeholder con la ruta esperada, así el layout no se rompe.
+
+### Estructura de `src/`
+
+```text
+src/
+├── App.jsx                 # rutas: sitio público, /login y panel
+├── main.jsx                # bootstrap CSS → tokens → public.css → panel
+├── components/
+│   ├── public/             # Topbar, Header (offcanvas), Footer (acordeones)
+│   ├── ui/                 # Icon, Button, Badge, Chip, Photo, SectionHeading,
+│   │                       # EmptyState, Rating, ToastBrand
+│   └── ScrollToTop.jsx
+├── content/sitio.js        # copy, datos de prueba y rutas de imágenes
+├── layout/                 # PublicLayout y PanelLayout
+├── lib/horario.js          # horarios, turnos y validación de fechas
+├── services/storage.js     # localStorage a prueba de fallos
+├── store/                  # Context + useReducer + persistencia
+├── styles/                 # tokens.css y public.css
+├── test/                   # setup de Vitest y helper de render
+└── views/
+    ├── public/             # Inicio, Carta, Promociones, Nosotros, Contacto
+    └── Login.jsx, Panel.jsx, Listarmesa.jsx
+```
+
+### Accesibilidad
+
+Un `h1` por página, jerarquía de encabezados sin saltos, foco visible propio del tema, targets táctiles de 44 px como mínimo, errores de formulario con `role="alert"` asociados por `aria-describedby`, contadores y avisos con `role="status"`, `prefers-reduced-motion` respetado en el carrusel y en las transiciones, y ningún estado comunicado solo por color (siempre hay texto o ícono: «Agotado hoy», «Abierto ahora», mensaje de error escrito).
+
+### Tests
+
+`npm test` ejecuta 56 tests con Vitest y React Testing Library:
+
+- `services/storage.test.js` — persistencia tolerante a fallos.
+- `store/siteReducer.test.js` — acciones, acotado de valores y saneamiento de lo hidratado.
+- `lib/horario.test.js` — horarios, próxima apertura, turnos por día y fechas.
+- `views/public/*.test.jsx` — búsqueda y filtros de la carta, validación y envío de contacto, copiado de códigos y guardado de promos, reglas del widget de reserva.
+- `layout/PublicLayout.test.jsx` — navegación del shell y barra de promoción.
