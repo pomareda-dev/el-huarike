@@ -32,8 +32,7 @@ export const CONTACTO = {
     "https://wa.me/51985117488?text=Hola%20El%20Huarike%2C%20quiero%20consultar%20por%20una%20reserva",
   facebook: "https://www.facebook.com/elhuarike",
   instagram: "https://www.instagram.com/elhuarike",
-  libroReclamaciones:
-    "https://www.elhuarike.com/libro-de-reclamaciones",
+  libroReclamaciones: "https://www.elhuarike.com/libro-de-reclamaciones",
 };
 
 export const NAVEGACION = [
@@ -51,26 +50,26 @@ export const HORARIOS_TEXTO = [
 
 /** Rutas de las imagenes. La lista completa esta en docs/imagenes-sitio-publico.md */
 export const IMAGENES = {
-  heroCebiche: "/img/hero-cebiche-casa.jpg",
-  heroArroz: "/img/hero-arroz-mariscos.jpg",
-  heroCausa: "/img/hero-causa-crocante.jpg",
-  historiaInicio: "/img/inicio-historia.jpg",
-  historiaNosotros: "/img/nosotros-historia.jpg",
-  nosotrosHero: "/img/nosotros-hero.jpg",
-  mapa: "/img/mapa-san-borja.jpg",
-  platoCebiche: "/img/plato-cebiche-clasico.jpg",
-  platoArroz: "/img/plato-arroz-mariscos.jpg",
-  platoCausa: "/img/plato-causa-crocante.jpg",
-  platoMarinero: "/img/plato-el-marinero.jpg",
-  platoTacuTacu: "/img/plato-tacu-tacu.jpg",
-  equipoAna: "/img/equipo-ana-quispe.jpg",
-  equipoLuis: "/img/equipo-luis-paredes.jpg",
-  equipoRosa: "/img/equipo-rosa-medina.jpg",
-  promoDestacada: "/img/promo-cebiche-2x1.jpg",
-  promoEjecutivo: "/img/promo-almuerzo-ejecutivo.jpg",
-  promoFamiliar: "/img/promo-domingo-familiar.jpg",
-  promoDesayuno: "/img/promo-desayuno-criollo.jpg",
-  promoCumpleanos: "/img/promo-cumpleanos.jpg",
+  heroCebiche: "/img/hero-cebiche-casa.webp",
+  heroArroz: "/img/hero-arroz-mariscos.webp",
+  heroCausa: "/img/hero-causa-crocante.webp",
+  historiaInicio: "/img/inicio-historia.webp",
+  historiaNosotros: "/img/nosotros-historia.webp",
+  nosotrosHero: "/img/nosotros-hero.webp",
+  mapa: "/img/mapa-san-borja.webp",
+  platoCebiche: "/img/plato-cebiche-clasico.webp",
+  platoArroz: "/img/plato-arroz-mariscos.webp",
+  platoCausa: "/img/plato-causa-crocante.webp",
+  platoMarinero: "/img/plato-el-marinero.webp",
+  platoTacuTacu: "/img/plato-tacu-tacu.webp",
+  equipoAna: "/img/equipo-ana-quispe.webp",
+  equipoLuis: "/img/equipo-luis-paredes.webp",
+  equipoRosa: "/img/equipo-rosa-medina.webp",
+  promoDestacada: "/img/promo-cebiche-2x1.webp",
+  promoEjecutivo: "/img/promo-almuerzo-ejecutivo.webp",
+  promoFamiliar: "/img/promo-domingo-familiar.webp",
+  promoDesayuno: "/img/promo-desayuno-criollo.webp",
+  promoCumpleanos: "/img/promo-cumpleanos.webp",
 };
 
 export const HERO_SLIDES = [
@@ -113,8 +112,7 @@ export const ESPECIALIDADES = [
   {
     id: "arroz-mariscos",
     nombre: "Arroz con mariscos",
-    descripcion:
-      "Tradicional plato marino bañado en nuestra salsa secreta.",
+    descripcion: "Tradicional plato marino bañado en nuestra salsa secreta.",
     precio: 48,
     foto: IMAGENES.platoArroz,
   },
@@ -334,7 +332,8 @@ export const CATEGORIAS_CARTA = [
       {
         id: "arroz-mariscos",
         nombre: "Arroz con mariscos",
-        descripcion: "Tradicional plato marino bañado en nuestra salsa secreta.",
+        descripcion:
+          "Tradicional plato marino bañado en nuestra salsa secreta.",
         precio: 48,
         etiquetas: ["Sin gluten"],
         foto: IMAGENES.platoArroz,
@@ -543,10 +542,26 @@ export const HISTORIA = [
 ];
 
 export const HITOS = [
-  { anio: "2006", titulo: "Abrimos en San Borja", detalle: "Con doce mesas y una barra de cebiches." },
-  { anio: "2014", titulo: "Sumamos la terraza", detalle: "Espacio para 40 personas más." },
-  { anio: "2020", titulo: "Cocina para llevar", detalle: "Pedidos por WhatsApp y recojo en puerta." },
-  { anio: "2024", titulo: "Más de 90 000 platos servidos", detalle: "Dato de prueba del prototipo." },
+  {
+    anio: "2006",
+    titulo: "Abrimos en San Borja",
+    detalle: "Con doce mesas y una barra de cebiches.",
+  },
+  {
+    anio: "2014",
+    titulo: "Sumamos la terraza",
+    detalle: "Espacio para 40 personas más.",
+  },
+  {
+    anio: "2020",
+    titulo: "Cocina para llevar",
+    detalle: "Pedidos por WhatsApp y recojo en puerta.",
+  },
+  {
+    anio: "2024",
+    titulo: "Más de 90 000 platos servidos",
+    detalle: "Dato de prueba del prototipo.",
+  },
 ];
 
 export const DIFERENCIALES = [

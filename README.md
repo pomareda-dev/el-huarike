@@ -200,7 +200,7 @@ La lógica de negocio pura vive en `src/lib/horario.js` (horarios, turnos por d�
 
 ### Imágenes
 
-Las fotos se agregan después. El inventario completo —archivo exacto, dónde se ve, tamaño sugerido, qué debe mostrar y texto alternativo— está en [`docs/imagenes-sitio-publico.md`](./docs/imagenes-sitio-publico.md). Basta con dejar cada JPG en `public/img/` con el nombre indicado: mientras falte, el componente `Photo` dibuja un placeholder con la ruta esperada, así el layout no se rompe.
+Las fotos ya están en `public/img/` como WebP y el código apunta a cada archivo desde `IMAGENES` en `src/content/sitio.js`. El inventario completo —archivo exacto, dónde se ve, tamaño sugerido, qué debe mostrar y texto alternativo— está en [`docs/imagenes-sitio-publico.md`](./docs/imagenes-sitio-publico.md). Si alguna falta o se renombra, el componente `Photo` dibuja un placeholder con la ruta esperada, así el layout no se rompe.
 
 ### Estructura de `src/`
 
