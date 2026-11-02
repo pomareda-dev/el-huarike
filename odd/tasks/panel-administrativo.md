@@ -33,16 +33,16 @@ Rama `feature/panel-administrativo`, creada desde `main` el 2026-11-02. Implemen
 
 | ID | Spec | Tarea | Ruta / commit |
 | --- | --- | --- | --- |
-| T1 | S2,S3,S4,S6 | Fundaciones: stores de mesas y carta, rol/estado de cuenta, acciones de reserva, `lib/panel.js`, guard por rol, login por rol, shell del panel (sidebar, topbar, tab bar) y reemplazo del CSS del SB Admin | commit 1 |
-| T2 | S1,S2,S7 | Reservas: lista del día, buscador, filtro de turno y estado, chips, tabla, paginación, estado vacío y acciones Ver/Editar | commit 2 |
-| T3 | S1,S7 | Reserva nueva y detalle: formulario con validación en vivo, verificación de conflictos, resumen, cambio de estado, reprogramar, cancelar con modal y toast | commit 3 |
-| T4 | S2,S7 | Calendario: grilla del mes con ocupación por turno, vista semana, día seleccionado con franjas, navegación de mes y skeleton | commit 4 |
-| T5 | S2,S3 | Mesas: grilla por zona, resumen, switch «Recibe reservas», ocupación del día, agregar y editar mesa; el flujo del cliente respeta las mesas inactivas | commit 5 |
-| T6 | S2,S4 | Carta: lista por categoría con buscador y filtros, switches de disponibilidad, categorías (crear, renombrar, reordenar, desactivar), formulario de plato, conexión con `/carta` y `/reservar/platos` | commit 6 |
-| T7 | S2,S7 | Reportes: 4 KPI del día, gráfico de ocupación por turno, reservas del día, selector de fecha, exportar y estado vacío | commit 7 |
-| T8 | S2,S7 | Usuarios: búsqueda, filtro de rol y estado, tabla con alta, acciones Hacer/Quitar admin y Activar/Desactivar, guardas y exportar | commit 8 |
-| T9 | S5 | Mobile: tab bar, hoja «Más», cabeceras compactas y vistas de reservas, calendario, mesas, carta, reportes y usuarios a 375 px | commit 9 |
-| T10 | S1,S8 | Cierre: README (rutas, credenciales de demostración, límites), suite completa, lint y build; evidencia y cierre de la feature | commit 10 |
+| T1 | S2,S3,S4,S6 | Fundaciones: stores de mesas y carta, rol/estado de cuenta, acciones de reserva, `lib/panel.js`, guard por rol, login por rol, shell del panel (sidebar, topbar, tab bar) y reemplazo del CSS del SB Admin | hecho — `276702b` |
+| T2 | S1,S2,S7 | Reservas: lista del día, buscador, filtro de turno y estado, chips, tabla, paginación, estado vacío y acciones Ver/Editar | hecho — `6a0151c` |
+| T3 | S1,S7 | Reserva nueva y detalle: formulario con validación en vivo, verificación de conflictos, resumen, cambio de estado, reprogramar, cancelar con modal y toast | hecho — `bf9cedf` |
+| T4 | S2,S7 | Calendario: grilla del mes con ocupación por turno, vista semana, día seleccionado con franjas, navegación de mes y skeleton | hecho — `fde1a5a` |
+| T5 | S2,S3 | Mesas: grilla por zona, resumen, switch «Recibe reservas», ocupación del día, agregar y editar mesa; el flujo del cliente respeta las mesas inactivas | hecho — `7c98acc` |
+| T6 | S2,S4 | Carta: lista por categoría con buscador y filtros, switches de disponibilidad, categorías (crear, renombrar, reordenar, desactivar), formulario de plato, conexión con `/carta` y `/reservar/platos` | hecho — `3300b25` + `0cf6104` |
+| T7 | S2,S7 | Reportes: 4 KPI del día, gráfico de ocupación por turno, reservas del día, selector de fecha, exportar y estado vacío | hecho — `26d2a09` |
+| T8 | S2,S7 | Usuarios: búsqueda, filtro de rol y estado, tabla con alta, acciones Hacer/Quitar admin y Activar/Desactivar, guardas y exportar | hecho — `fe36b0c` |
+| T9 | S5 | Mobile: tab bar, hoja «Más», cabeceras compactas y vistas de reservas, calendario, mesas, carta, reportes y usuarios a 375 px | hecho — `6713428` |
+| T10 | S1,S8 | Cierre: README (rutas, credenciales de demostración, límites), suite completa, lint y build; evidencia y cierre de la feature | hecho — cierre documental |
 
 ## Log
 
@@ -63,3 +63,8 @@ Rama `feature/panel-administrativo`, creada desde `main` el 2026-11-02. Implemen
 - **L16.** T7 reportes implementado inline: cuatro KPI (reservas con delta, comensales, ocupación por turno, no-show con alerta), gráfico de barras, listado del día con confirmar/reprogramar/detalle, selector de fecha, exportación CSV y estado vacío. 5 tests. Commit `feat(panel): implementar reportes del dia`.
 - **L17.** T8 usuarios implementado inline: búsqueda, filtro de rol y estado, tabla con alta, acciones de rol y activación con guardas visibles (propia cuenta y último administrador), paginación y exportación CSV. 7 tests. Commit `feat(panel): implementar usuarios y roles`.
 - **L18.** T9 mobile implementado con CSS responsive en todas las secciones, tab bar de 4 ítems y hoja «Más» (Carta, Reportes, Usuarios, cerrar sesión). 3 tests del shell (sidebar activo, header mobile, hoja y cierre de sesión). Commit `feat(panel): cubrir el shell mobile y la hoja mas`.
+
+- **L19.** T10 cierre: README actualizado (rutas, cuenta de demostración, claves nuevas, reglas, límites, estructura y tests), suite completa en verde (249 tests), lint sin errores y `npm run build` correcto. El build avisa de un chunk de 532 kB; es un aviso de tamaño, no un error, y no se toca en esta feature.
+- **L20.** Alcance entregado contra S2-S6: las seis secciones del prototipo (Reservas, Calendario, Mesas, Carta con categorías y edición, Reportes, Usuarios), desktop y mobile, login único por rol y guard por rol. Desviaciones registradas: «Configuración» fuera (D4), sin subida de fotos, sin estado de error de carga (no hay backend), «Libre por hoy» en lugar de «Libre toda la noche» cuando no hay turno activo y límite de 6 personas por mesa (las 12 mesas reales no dan para 8).
+- **L21.** Estado de revisión: 11 commits, 10 900 líneas autoradas acumuladas. La fundación (T1) y la documentación inicial superan por sí solas la rebanada de ~400 líneas; no se podían separar sin romper los contratos que consumen todas las vistas. Las secciones T2-T9 quedaron en commits independientes de 300–700 líneas para que la revisión pueda hacerse por unidad. Push, PR y merge quedan a decisión del usuario.
+- **L22.** La delegación a workers no fue utilizable en esta sesión (cinco intentos, todos fallidos al arrancar sin escribir archivos). Se implementó todo inline y se registra como límite del entorno, no como decisión de diseño.

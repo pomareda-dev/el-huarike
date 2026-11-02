@@ -194,7 +194,7 @@ export const ReservaNueva = () => {
     });
     crearReserva(reserva);
     navegar("/panel/reservas", {
-      state: { aviso: COPY_NUEVA_RESERVA.exitoCrear },
+      state: { fecha: datos.fecha, aviso: COPY_NUEVA_RESERVA.exitoCrear },
     });
   };
 

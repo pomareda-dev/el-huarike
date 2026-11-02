@@ -154,7 +154,7 @@ npm install       # instala dependencias
 npm run dev       # servidor de desarrollo en http://localhost:5173
 npm run build     # build de producción en dist/
 npm run preview   # sirve el build
-npm test          # 141 tests (Vitest + React Testing Library)
+npm test          # 249 tests (Vitest + React Testing Library)
 npm run lint      # ESLint sobre todo el repositorio
 ```
 
@@ -167,7 +167,7 @@ npm run lint      # ESLint sobre todo el repositorio
 | `/promociones` | `views/public/Promociones.jsx` | Promo destacada con código copiable, grilla filtrable y cómo usar una promo |
 | `/nosotros` | `views/public/Nosotros.jsx` | Historia, línea de tiempo, diferenciales y equipo |
 | `/contacto` | `views/public/Contacto.jsx` | Formulario con validación en vivo, historial local de mensajes, horarios, mapa y libro de reclamaciones |
-| `/login` | `views/cliente/Login.jsx` | Login único: valida el correo y la contraseña guardados y retoma la ruta pedida (destino de todo CTA «Reservar») |
+| `/login` | `views/cliente/Login.jsx` | Login único de cliente y administrador: valida el correo y la contraseña guardados y **el rol decide el destino** (`admin` → `/panel`, `cliente` → `/reservar`) |
 | `/registro` | `views/cliente/Registro.jsx` | Crear cuenta de cliente con nombre, correo y contraseña; siembra las reservas de ejemplo |
 | `/reservar` | `views/cliente/Disponibilidad.jsx` | Filtros de fecha y personas, turnos de almuerzo y cena, mesas libres, resumen en vivo y estado de alta demanda con lista de espera |
 | `/reservar/platos` | `views/cliente/Preorden.jsx` | Preorden **opcional** de platos con buscador, categorías, carrito y subtotal |
@@ -175,7 +175,7 @@ npm run lint      # ESLint sobre todo el repositorio
 | `/reservar/confirmacion/:folio` | `views/cliente/Confirmacion.jsx` | Folio, detalle de la reserva, descarga `.ics` y «deshacer» del alta |
 | `/mis-reservas` | `views/cliente/MisReservas.jsx` | Próximas y pasadas, detalle en modal y cancelación sin costo hasta 2 horas antes |
 | `/cuenta` | `views/cliente/Cuenta.jsx` | Datos de la sesión, reservas próximas, ayuda y cierre de sesión |
-| `/panel`, `/panel/listarmesa` | `views/Panel.jsx`, `views/Listarmesa.jsx` | Panel de administración (fuera del alcance de esta entrega) |
+| `/panel/*` | `views/panel/*` | Panel administrativo: reservas, calendario, mesas, carta, reportes y usuarios (ver «Panel administrativo») |
 
 Cualquier otra ruta cae en `views/public/NotFound.jsx`.
 
@@ -213,6 +213,8 @@ El área de cliente replica las pantallas de Figma `cliente-login`, `cliente-reg
 | --- | --- |
 | `elhuarike.cuenta.v1` | Cuentas creadas (correo, nombre, huella de la contraseña) y la sesión activa |
 | `elhuarike.reservas.v1` | Reservas de todas las cuentas del navegador, borrador del flujo y preorden |
+| `elhuarike.mesas.v1` | Las 12 mesas del salón con zona, capacidad y si reciben reservas |
+| `elhuarike.carta.v1` | Categorías y platos de la carta, con su disponibilidad |
 | `elhuarike.sitio.v1` | Promoción elegida, borrador del widget público y mensajes de contacto |
 
 Reglas de negocio, todas en `src/lib/reservas.js` y cubiertas por tests:
@@ -231,6 +233,41 @@ Decisiones de la demostración, para que el jurado no se sorprenda:
 - **«Ayuda»** del área de cliente lleva a `/contacto` del sitio público, porque el prototipo no tiene pantalla de ayuda propia.
 
 El flujo completo, en orden: `/reservar` (fecha, turno y mesa) → `/reservar/platos` (opcional) → `/reservar/datos` (datos y confirmación) → `/reservar/confirmacion/:folio` → `/mis-reservas`.
+
+### Panel administrativo
+
+El panel implementa los frames `admin-*-desktop` y las pantallas `F - Admin mobile` del prototipo, con el mismo design system y sin backend. **El login es único**: la misma pantalla de `/login` valida la cuenta y el rol decide el destino. Las rutas `/panel/*` están protegidas: sin sesión vuelven al login y una cuenta de cliente vuelve a `/reservar`.
+
+**Cuenta de administrador de demostración:** `ana.quispe@elhuarike.pe` / `panel2026`. Se crea la primera vez que se usan esas credenciales (no se siembra sola) y, en ese momento, siembra un día de reservas de ejemplo con folios `HRK-9001…` para que «Reservas de hoy» y Reportes no arranquen vacíos. Las reservas de demostración se regeneran cuando cambia el día; las reales no se tocan.
+
+| Ruta | Vista | Contenido |
+| --- | --- | --- |
+| `/panel` | redirección | Lleva a `/panel/reservas` |
+| `/panel/reservas` | `views/panel/Reservas.jsx` | Lista del día con buscador, turno, estado, paginación, estado vacío y accesos a detalle/edición |
+| `/panel/reservas/nueva` | `views/panel/ReservaNueva.jsx` | Alta telefónica con validación en vivo, mesas compatibles y resumen; no permite doble uso de mesa |
+| `/panel/reservas/:folio` | `views/panel/ReservaDetalle.jsx` | Detalle, contacto (WhatsApp/llamada), historial, confirmar, marcar no asistió y cancelar con modal |
+| `/panel/reservas/:folio/editar` | `views/panel/ReservaNueva.jsx` | Edición de la reserva con historial de cambios |
+| `/panel/calendario` | `views/panel/Calendario.jsx` | Mes/semana, ocupación por turno, día seleccionado con franjas, navegación y skeleton |
+| `/panel/mesas` | `views/panel/Mesas.jsx` | Zona, capacidad, estado del día, activar/desactivar y alta de mesas |
+| `/panel/carta` | `views/panel/Carta.jsx` | Platos por categoría, buscador, disponibilidad, duplicar y paginación |
+| `/panel/carta/categorias` | `views/panel/Categorias.jsx` | Crear, renombrar, ordenar y activar/desactivar categorías |
+| `/panel/carta/nueva` y `/panel/carta/:platoId` | `views/panel/PlatoEditar.jsx` | Formulario de plato con vista previa, precio, descripción y disponibilidad |
+| `/panel/reportes` | `views/panel/Reportes.jsx` | Cuatro KPI del día, ocupación por turno, reservas del día, fecha, exportación CSV y vacío |
+| `/panel/usuarios` | `views/panel/Usuarios.jsx` | Cuentas, búsqueda, rol/estado, hacer/quitar admin, activar/desactivar y exportación |
+
+Reglas del panel, cubiertas por tests:
+
+- **Las 12 mesas son las mismas del cliente.** Una mesa desactivada deja de ofrecerse en `/reservar`; sus reservas existentes se conservan.
+- **La carta es una sola.** `/carta` y `/reservar/platos` leen el store: un plato agotado sigue visible como «Agotado» en el sitio y no se ofrece en la preorden; una categoría inactiva no se muestra.
+- **No se puede desactivar la propia cuenta** ni quedarse sin administradores activos; una cuenta inactiva no puede iniciar sesión.
+- **No-show y cancelaciones** alimentan el KPI de Reportes; el detalle agrega cada cambio al historial.
+
+Límites conocidos de esta demo (sin backend):
+
+- «Configuración» aparece en el sidebar del Figma pero no tiene frame ni requisito: no se implementa (ver `odd/tasks/panel-administrativo.md`, D4).
+- «Cambiar foto» del plato queda deshabilitado: no hay almacenamiento de archivos.
+- El estado «No pudimos cargar las reservas» del prototipo no es alcanzable sin servidor; sí existen vacío, validación, guardado y skeleton.
+- Los datos viven en el navegador. Cualquiera con acceso al equipo puede editarlos; el README lo declara como límite de una maqueta.
 
 ### Imágenes
 
@@ -255,16 +292,23 @@ src/
 ├── lib/
 │   ├── horario.js          # horarios, turnos y validación de fechas
 │   ├── cuenta.js           # validación de datos y huella de la contraseña
-│   └── reservas.js         # mesas, turnos, conflictos, folios y reglas
+│   ├── reservas.js         # mesas, turnos, conflictos, folios y reglas
+│   ├── mesas.js            # zonas, capacidad y validación de mesas
+│   ├── carta.js            # identificadores, precios y validación de platos
+│   ├── panel.js            # filtros, paginación, ocupación, KPIs, usuarios y CSV
+│   └── panelDemo.js        # reservas de ejemplo de la cuenta de demostración
 ├── services/storage.js     # localStorage a prueba de fallos
-├── store/                  # Context + useReducer + persistencia (sitio, cuenta, reservas)
-├── styles/                 # tokens.css, public.css y cliente.css
-├── test/                   # setup de Vitest y helpers de render
+├── store/                  # Context + useReducer + persistencia (sitio, cuenta,
+│                           # reservas, mesas y carta)
+├── styles/                 # tokens.css, public.css, cliente.css, panel.css y una
+│                           # hoja por sección del panel
+├── test/                   # setup de Vitest y helpers de render (cliente, panel, sitio)
 └── views/
     ├── public/             # Inicio, Carta, Promociones, Nosotros, Contacto
     ├── cliente/            # Login, Registro, Disponibilidad, Preorden,
     │                       # ReservaDatos, Confirmación, MisReservas, Cuenta
-    └── Panel.jsx, Listarmesa.jsx
+    └── panel/              # Reservas, ReservaNueva, ReservaDetalle, Calendario,
+                            # Mesas, Carta, Categorias, PlatoEditar, Reportes, Usuarios
 ```
 
 ### Accesibilidad
@@ -273,9 +317,11 @@ Un `h1` por página, jerarquía de encabezados sin saltos, foco visible propio d
 
 En el área de cliente, además: los campos inválidos reciben el foco en el primer error, el ítem activo de la navegación se marca con color **y** con una barra de forma, los turnos ocupados se tachan y llevan el texto «ocupado», el resumen de la reserva se anuncia con `role="status"`, y las tablas de selección son botones con `aria-pressed`.
 
+En el panel: los switches son `role="switch"` con nombre accesible por mesa o plato, la navegación activa usa `aria-current="page"`, las tablas tienen `caption` o `aria-label` y en mobile se leen como tarjetas sin duplicar el DOM, el gráfico lleva la cifra en cada barra, y las acciones bloqueadas por las guardas muestran el motivo escrito (no solo un botón gris).
+
 ### Tests
 
-`npm test` ejecuta 141 tests con Vitest y React Testing Library:
+`npm test` ejecuta 249 tests con Vitest y React Testing Library:
 
 - `services/storage.test.js` — persistencia tolerante a fallos.
 - `store/siteReducer.test.js` — acciones, acotado de valores y saneamiento de lo hidratado.
@@ -288,3 +334,15 @@ En el área de cliente, además: los campos inválidos reciben el foco en el pri
 - `views/cliente/disponibilidad.test.jsx` — lista de espera, resumen al elegir mesa, capacidad del grupo y preorden.
 - `views/cliente/datos-confirmacion.test.jsx` — teléfono inválido sin alta, reserva confirmada, folio inexistente y deshacer.
 - `views/cliente/mis-reservas-cuenta.test.jsx` — cancelación confirmada y rechazada, pasadas finalizadas y cierre de sesión.
+- `views/cliente/login-rol.test.jsx` — destino por rol, guard del panel, cuenta de demostración con siembra y cuenta desactivada.
+- `lib/panel.test.js` — filtros, paginación, ocupación por turno, calendario, métricas, usuarios, validación de reserva y CSV.
+- `store/mesas-carta.test.js` — hidratación tolerante, alta/edición de mesas y platos, duplicado, categorías y orden.
+- `views/panel/reservas.test.jsx` — filtros, paginación, vacío, enlaces y fecha inicial del calendario.
+- `views/panel/reserva-form.test.jsx` — alta válida, teléfono inválido, mesa ocupada, edición con historial, cancelación, confirmación, no-show y folio inexistente.
+- `views/panel/calendario.test.jsx` — 42 celdas, cambio de mes, selección de día, enlace con fecha/hora, semana y días pasados.
+- `views/panel/mesas.test.jsx` — resumen, zona, desactivación, alta, validación, edición y reserva en curso.
+- `views/panel/carta.test.jsx` — resumen, disponibilidad persistida, filtros, duplicado, paginación y vacío.
+- `views/panel/categorias-plato.test.jsx` — categorías (crear, renombrar, ordenar, desactivar) y formulario de plato (editar, validar, crear, mover).
+- `views/panel/reportes.test.jsx` — KPIs, delta, no-show, cambio de fecha, gráfico, vacío, confirmación y enlaces.
+- `views/panel/usuarios.test.jsx` — filtros, ascenso/descenso de rol, activación, guardas y paginación.
+- `layout/panel-shell.test.jsx` — sidebar activo, header mobile, hoja «Más» y cierre de sesión.
