@@ -12,10 +12,17 @@ import { ReservasProvider } from "@/store/ReservasProvider";
  */
 export const renderPanel = (
   ui,
-  { route = "/panel", cuenta = null, reservas = null, mesas = null, carta = null } = {},
+  {
+    route = "/panel",
+    entrada = null,
+    cuenta = null,
+    reservas = null,
+    mesas = null,
+    carta = null,
+  } = {},
 ) =>
   render(
-    <MemoryRouter initialEntries={[route]}>
+    <MemoryRouter initialEntries={[entrada ?? route]}>
       <CuentaProvider valorInicial={cuenta}>
         <ReservasProvider valorInicial={reservas}>
           <MesasProvider valorInicial={mesas}>
