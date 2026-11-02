@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Offcanvas } from "react-bootstrap";
 import { Link, NavLink } from "react-router-dom";
 
+import logoElHuarike from "@/assets/huarike_logo.png";
 import { Button, Icon } from "@/components/ui";
 import { CONTACTO, NAVEGACION } from "@/content/sitio";
 
@@ -54,19 +55,29 @@ export const Header = ({ promocion, onQuitarPromocion }) => {
     `site-nav__link${isActive ? " is-active" : ""}`;
 
   return (
-    <header className={`site-header${desplazado ? " site-header--scrolled" : ""}`}>
+    <header
+      className={`site-header${desplazado ? " site-header--scrolled" : ""}`}
+    >
       <div className="shell site-header__inner">
-        <Link className="brand" to="/" aria-label="El Huarike, ir al inicio">
-          <span className="brand__mark" aria-hidden="true">
-            <Icon name="mesa" size={20} />
-          </span>
-          <span className="brand__name">
-            <span className="brand__wordmark">El Huarike</span>
-            <span className="brand__tagline">Cocina marina peruana</span>
-          </span>
+        <Link
+          className="brand brand--logo"
+          to="/"
+          aria-label="El Huarike, ir al inicio"
+        >
+          <img
+            className="brand__logo"
+            src={logoElHuarike}
+            alt=""
+            width={406}
+            height={51}
+            decoding="async"
+          />
         </Link>
 
-        <nav className="site-nav d-none d-lg-flex" aria-label="Navegación principal">
+        <nav
+          className="site-nav d-none d-lg-flex"
+          aria-label="Navegación principal"
+        >
           {NAVEGACION.map((enlace) => (
             <NavLink
               key={enlace.to}
@@ -152,7 +163,10 @@ export const Header = ({ promocion, onQuitarPromocion }) => {
             >
               WhatsApp
             </Button>
-            <a className="mobile-nav__link border-0" href={CONTACTO.celularEnlace}>
+            <a
+              className="mobile-nav__link border-0"
+              href={CONTACTO.celularEnlace}
+            >
               <span className="d-inline-flex align-items-center gap-2">
                 <Icon name="phone" size={18} />
                 {CONTACTO.celular}

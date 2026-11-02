@@ -1,8 +1,20 @@
 import { Accordion } from "react-bootstrap";
 import { Link } from "react-router-dom";
 
-import { Icon } from "@/components/ui";
+import logoElHuarike from "@/assets/huarike_logo.png";
 import { CONTACTO, HORARIOS_TEXTO, MARCA, NAVEGACION } from "@/content/sitio";
+
+/** Logotipo de la marca: el footer lo usa en la grilla de desktop y en mobile. */
+const LogoMarca = () => (
+  <img
+    className="brand__logo"
+    src={logoElHuarike}
+    alt={MARCA.nombre}
+    width={406}
+    height={51}
+    decoding="async"
+  />
+);
 
 const Columnas = () => (
   <>
@@ -52,15 +64,8 @@ export const Footer = () => (
   <footer className="site-footer">
     <div className="shell">
       <div className="site-footer__grid d-none d-lg-grid">
-        <div className="site-footer__col">
-          <span className="brand">
-            <span className="brand__mark" aria-hidden="true">
-              <Icon name="mesa" size={18} />
-            </span>
-            <span className="brand__name">
-              <span className="brand__wordmark">{MARCA.nombre}</span>
-            </span>
-          </span>
+        <div className="site-footer__col align-items-start">
+          <LogoMarca />
           <p className="text-body text-muted-ink">“{MARCA.claim}”</p>
           <p className="text-caption text-muted-ink">{MARCA.desde}</p>
         </div>
@@ -68,11 +73,8 @@ export const Footer = () => (
       </div>
 
       <div className="d-lg-none">
-        <div className="d-flex align-items-center gap-2 mb-2">
-          <span className="brand__mark" aria-hidden="true">
-            <Icon name="mesa" size={18} />
-          </span>
-          <span className="brand__wordmark">{MARCA.nombre}</span>
+        <div className="mb-2">
+          <LogoMarca />
         </div>
         <p className="text-body text-muted-ink mb-3">“{MARCA.claim}”</p>
 
@@ -81,14 +83,22 @@ export const Footer = () => (
             <Accordion.Header>Contacto</Accordion.Header>
             <Accordion.Body>
               <div className="site-footer__col">
-                <span className="text-body text-muted-ink">{CONTACTO.direccion}</span>
-                <a className="site-footer__link" href={CONTACTO.telefonoFijoEnlace}>
+                <span className="text-body text-muted-ink">
+                  {CONTACTO.direccion}
+                </span>
+                <a
+                  className="site-footer__link"
+                  href={CONTACTO.telefonoFijoEnlace}
+                >
                   {CONTACTO.telefonoFijo}
                 </a>
                 <a className="site-footer__link" href={CONTACTO.celularEnlace}>
                   {CONTACTO.celular}
                 </a>
-                <a className="site-footer__link" href={`mailto:${CONTACTO.correo}`}>
+                <a
+                  className="site-footer__link"
+                  href={`mailto:${CONTACTO.correo}`}
+                >
                   {CONTACTO.correo}
                 </a>
               </div>
@@ -100,7 +110,11 @@ export const Footer = () => (
             <Accordion.Body>
               <div className="site-footer__col">
                 {NAVEGACION.map((enlace) => (
-                  <Link key={enlace.to} className="site-footer__link" to={enlace.to}>
+                  <Link
+                    key={enlace.to}
+                    className="site-footer__link"
+                    to={enlace.to}
+                  >
                     {enlace.label}
                   </Link>
                 ))}

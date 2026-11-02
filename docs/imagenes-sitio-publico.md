@@ -13,6 +13,23 @@ Mientras el archivo no exista, el componente `Photo` dibuja un bloque con el nom
 - **Texto en la foto:** ninguno. Las etiquetas y precios los pone la interfaz.
 - **Alt text:** el de la columna «Texto alternativo» ya está en el código; si la foto cambia de contenido, se actualiza en `src/content/sitio.js`.
 
+## Logotipo de la marca (no va en `public/img/`)
+
+El logotipo no es una foto intercambiable: lo consumen componentes React, así que vive en `src/assets/` y se importa con el alias `@`:
+
+```js
+import logoElHuarike from "@/assets/huarike_logo.png";
+```
+
+La razón es concreta: Vite le pone hash al nombre en el build (cache larga sin riesgo) y el build falla si el archivo desaparece. Una ruta suelta como `/img/logo.png` no falla al compilar: se rompe en silencio, como una imagen rota en producción. `public/` queda para archivos que necesitan una URL estable y sin pasar por el bundler: `favicon.svg`, `icons.svg` y las fotos de este inventario.
+
+| Archivo | Dónde se usa | Fondo |
+| --- | --- | --- |
+| `src/assets/huarike_logo.png` | Header (desktop y mobile) y footer (grilla de desktop y bloque de mobile) | Claro: `--color-surface` y `--color-surface-alt` |
+| `src/assets/huarike_logo_white.png` | Reservado para fondos oscuros (`band--ink` → `--color-primary`) | Oscuro |
+
+Ambas versiones son 406 × 51 px y se muestran a 30 px de alto (≈ 239 px de ancho) con la relación de aspecto fijada por `.brand__logo`. A 2× el PNG queda apenas corto, así que la versión definitiva conviene pedirla en SVG.
+
 ## Inventario
 
 | Archivo (`public/img/…`) | Dónde se ve | Tamaño sugerido | Qué debe mostrar | Texto alternativo |
