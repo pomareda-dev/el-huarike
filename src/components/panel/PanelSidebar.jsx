@@ -51,7 +51,9 @@ export const PanelSidebar = () => {
         </span>
         <span className="panel-sidebar__user-data">
           <span className="panel-sidebar__user-name">{sesion?.nombre}</span>
-          <span className="panel-sidebar__user-role">Administrador · turno cena</span>
+          <span className="panel-sidebar__user-role">
+            {sesion?.rol === "admin" ? "Administrador" : "Cliente"}
+          </span>
         </span>
       </button>
     </aside>

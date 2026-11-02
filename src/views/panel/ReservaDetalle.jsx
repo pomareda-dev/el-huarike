@@ -7,11 +7,10 @@ import {
   PanelEncabezado,
   PanelMigas,
 } from "@/components/panel";
-import { Button, EmptyState, Icon, ToastBrand } from "@/components/ui";
+import { Button, EmptyState, ToastBrand } from "@/components/ui";
 import { COPY_DETALLE } from "@/content/panel";
 import {
   DURACION_MINUTOS,
-  descripcionMesa,
   fechaLargaConAnio,
   horaConTurno,
   turnoDeHora,
@@ -134,6 +133,7 @@ export const ReservaDetalle = () => {
       />
       <PanelEncabezado
         titulo={COPY_DETALLE.titulo(reserva.folio)}
+        badge={<EstadoReserva reserva={reserva} />}
         subtitulo={COPY_DETALLE.creada(fechaHora(reserva.creadaEn), reserva.creadaPor)}
         acciones={
           <>
@@ -180,10 +180,6 @@ export const ReservaDetalle = () => {
       />
 
       <div className="panel-detalle">
-        <p className="panel-detalle__estado">
-          <EstadoReserva reserva={reserva} />
-        </p>
-
         <div className="panel-split">
           <section className="panel-card panel-card__body" aria-label="Datos de la reserva">
             <p className="panel-dato__label">{COPY_DETALLE.folio}</p>
@@ -330,10 +326,6 @@ export const ReservaDetalle = () => {
               <p className="panel-form__nota">{COPY_DETALLE.avisoCliente}</p>
             </section>
 
-            <p className="panel-form__nota">
-              <Icon name="info" size={14} />{" "}
-              {descripcionMesa(reserva)}
-            </p>
           </aside>
         </div>
       </div>

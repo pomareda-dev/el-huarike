@@ -13,7 +13,6 @@ import { hoyISO } from "@/lib/horario";
 import {
   csvDeReservas,
   descargarCsv,
-  estadoDeReserva,
   metricasDelDia,
   ocupacionTurno,
   reservasDelDia,
@@ -214,11 +213,7 @@ export const Reportes = () => {
                     >
                       {COPY_REPORTES.reprogramar}
                     </Button>
-                  ) : (
-                    <span className="panel-section-subtitle">
-                      {estadoDeReserva(reserva).etiqueta}
-                    </span>
-                  )}
+                  ) : null}
                 </div>
               </li>
             ))}

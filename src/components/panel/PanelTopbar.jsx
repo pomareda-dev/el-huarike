@@ -13,7 +13,9 @@ const formatearDia = (ahora) =>
       weekday: "long",
       day: "numeric",
       month: "long",
-    }).format(ahora),
+    })
+      .format(ahora)
+      .replace(",", ""),
   );
 
 const formatearHora = (ahora) =>

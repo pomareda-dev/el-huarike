@@ -20,7 +20,13 @@ export const PanelEncabezado = ({
       {migas ? <p className="panel-migas">{migas}</p> : null}
       <div className="panel-encabezado__linea">
         <h1 className="panel-titulo">{titulo}</h1>
-        {badge ? <Badge tono={tonoBadge}>{badge}</Badge> : null}
+        {badge ? (
+          typeof badge === "string" ? (
+            <Badge tono={tonoBadge}>{badge}</Badge>
+          ) : (
+            badge
+          )
+        ) : null}
       </div>
       {subtitulo ? <p className="panel-bajada">{subtitulo}</p> : null}
     </div>

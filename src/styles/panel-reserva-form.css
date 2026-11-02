@@ -107,3 +107,17 @@
     position: static;
   }
 }
+
+/* Contacto del detalle: etiqueta a la izquierda y valor a la derecha. */
+.panel-detalle__lateral .panel-dato {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 4px 0;
+}
+
+.panel-detalle__lateral .panel-dato__valor {
+  text-align: right;
+  overflow-wrap: anywhere;
+}

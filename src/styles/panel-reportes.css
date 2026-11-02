@@ -63,32 +63,46 @@
 }
 
 @media (max-width: 1023px) {
+  .panel-reportes__kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .panel-reportes__fila {
-    grid-template-columns: 70px minmax(0, 1fr) auto;
-    grid-template-areas:
-      "hora cliente estado"
-      "dato dato acciones";
-    row-gap: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-right: 112px;
   }
 
   .panel-reportes__hora {
-    grid-area: hora;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    font-size: var(--text-data);
   }
 
   .panel-reportes__cliente {
-    grid-area: cliente;
+    width: 100%;
   }
 
   .panel-reportes__dato {
-    grid-area: dato;
+    font-size: var(--text-caption);
+    color: var(--color-ink-muted);
   }
 
   .panel-reportes__fila > .badge-brand {
-    grid-area: estado;
+    position: absolute;
+    top: 14px;
+    right: var(--space-3);
+  }
+
+  .panel-reportes__fila {
+    position: relative;
   }
 
   .panel-reportes__acciones {
-    grid-area: acciones;
-    justify-content: flex-end;
+    align-self: flex-end;
+    margin-top: 4px;
   }
 }

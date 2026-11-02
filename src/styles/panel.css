@@ -1070,3 +1070,10 @@
     align-items: flex-start;
   }
 }
+
+/* El prototipo escribe los badges en caja baja/mixta; el Badge del sitio los
+   pone en mayúsculas. En el panel se conserva el texto tal cual. */
+.panel-shell .badge-brand {
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
