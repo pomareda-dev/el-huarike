@@ -1,0 +1,123 @@
+/* Panel administrativo — formulario y detalle de reserva (T3). */
+
+.panel-form__campo-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.panel-form__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.panel-resumen {
+  position: sticky;
+  top: 88px;
+  padding: var(--space-3);
+}
+
+.panel-resumen__head {
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-1) solid var(--color-border);
+}
+
+.panel-resumen__titulo {
+  font-family: var(--font-display);
+  font-size: var(--text-card-title);
+  font-weight: 600;
+}
+
+.panel-resumen__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: var(--space-2) 0;
+}
+
+.panel-resumen__lista > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.panel-resumen__lista dt {
+  font-size: var(--text-body);
+  color: var(--color-ink-muted);
+}
+
+.panel-resumen__lista dd {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 500;
+  text-align: right;
+}
+
+.panel-resumen__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--space-1) 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.panel-resumen__estado svg {
+  flex: 0 0 auto;
+}
+
+.panel-detalle__estado {
+  margin: -8px 0 var(--space-2);
+}
+
+.panel-detalle__folio {
+  font-family: var(--font-display);
+  font-size: var(--text-figure);
+  font-weight: 700;
+}
+
+.panel-detalle__notas {
+  margin-top: 4px;
+  font-size: var(--text-body);
+  color: var(--color-ink);
+  white-space: pre-line;
+}
+
+.panel-detalle__lateral {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.panel-detalle__lateral .btn-block-brand {
+  margin-top: var(--space-1);
+}
+
+@media (max-width: 1023px) {
+  .panel-resumen {
+    position: static;
+  }
+}
+
+/* Contacto del detalle: etiqueta a la izquierda y valor a la derecha. */
+.panel-detalle__lateral .panel-dato {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 4px 0;
+}
+
+.panel-detalle__lateral .panel-dato__valor {
+  text-align: right;
+  overflow-wrap: anywhere;
+}

@@ -20,6 +20,7 @@ import {
   slotsDisponibles,
 } from "@/lib/reservas";
 import { useCuenta } from "@/store/cuentaContexto";
+import { useMesas } from "@/store/mesasContexto";
 import { useReservas } from "@/store/reservasContexto";
 
 /** Cada filtro rápido es una ventana de fechas; el selector elige dentro. */
@@ -46,6 +47,7 @@ const filtroDeFecha = (fecha, hoy) => {
  */
 export const Disponibilidad = () => {
   const { sesion } = useCuenta();
+  const { mesas: mesasDelSalon } = useMesas();
   const { reservas, borrador, actualizarBorrador, crearReserva } = useReservas();
   const navegar = useNavigate();
   const [filtroManual, setFiltroManual] = useState(null);
@@ -73,13 +75,23 @@ export const Disponibilidad = () => {
   }, [fecha, hoy, actualizarBorrador]);
 
   const estados = useMemo(
-    () => estadosDelDia({ fechaISO: fecha, personas, reservas }),
-    [fecha, personas, reservas],
+    () =>
+      estadosDelDia({ fechaISO: fecha, personas, reservas, mesas: mesasDelSalon }),
+    [fecha, personas, reservas, mesasDelSalon],
   );
 
   const mesas = useMemo(
-    () => (hora ? mesasLibres({ fechaISO: fecha, hora, personas, reservas }) : []),
-    [fecha, hora, personas, reservas],
+    () =>
+      hora
+        ? mesasLibres({
+            fechaISO: fecha,
+            hora,
+            personas,
+            reservas,
+            mesas: mesasDelSalon,
+          })
+        : [],
+    [fecha, hora, personas, reservas, mesasDelSalon],
   );
 
   // Si la mesa elegida deja de estar libre para el grupo actual, se limpia:
@@ -92,14 +104,22 @@ export const Disponibilidad = () => {
     }
   }, [fecha, mesaId, mesas, actualizarBorrador]);
 
-  const mesaElegida = MESAS.find((mesa) => mesa.id === mesaId) ?? null;
+  const mesaElegida =
+    mesasDelSalon.find((mesa) => mesa.id === mesaId) ??
+    MESAS.find((mesa) => mesa.id === mesaId) ??
+    null;
   const sinMesas = Boolean(hora) && mesas.length === 0;
   const alternativas = useMemo(
     () =>
-      slotsDisponibles({ fechaISO: fecha, personas, reservas })
+      slotsDisponibles({
+          fechaISO: fecha,
+          personas,
+          reservas,
+          mesas: mesasDelSalon,
+        })
         .filter((candidata) => candidata !== hora)
         .slice(0, 2),
-    [fecha, personas, reservas, hora],
+    [fecha, personas, reservas, hora, mesasDelSalon],
   );
 
   const elegirFiltro = (id) => {
@@ -280,7 +300,13 @@ export const Disponibilidad = () => {
                 </p>
                 <p className="slots__meta">
                   {hora
-                    ? resumenDeSlot({ fechaISO: fecha, hora, personas, reservas })
+                    ? resumenDeSlot({
+                        fechaISO: fecha,
+                        hora,
+                        personas,
+                        reservas,
+                        mesas: mesasDelSalon,
+                      })
                     : DISPONIBILIDAD.elegirHora}
                 </p>
               </div>

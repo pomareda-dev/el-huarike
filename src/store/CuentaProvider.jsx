@@ -42,6 +42,12 @@ export const CuentaProvider = ({ children, valorInicial }) => {
           },
         }),
       entrar: (correo) => dispatch({ type: "sesion/iniciar", payload: { correo } }),
+      entrarConAdminDemo: ({ correo, nombre, clave }) =>
+        dispatch({ type: "cuenta/admin-demo", payload: { correo, nombre, clave } }),
+      cambiarRol: (correo, rol) =>
+        dispatch({ type: "cuenta/rol", payload: { correo, rol } }),
+      cambiarEstado: (correo, activa) =>
+        dispatch({ type: "cuenta/estado", payload: { correo, activa } }),
       entrarConDemo: () =>
         dispatch({
           type: "cuenta/demo",

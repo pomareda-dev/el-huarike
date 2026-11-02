@@ -3,10 +3,20 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { Button, Campo, ToastBrand } from "@/components/ui";
 import { AUTH_LOGIN, CAMPOS_AUTH } from "@/content/cliente";
+import { CUENTA_ADMIN_DEMO } from "@/content/panel";
 import { CONTACTO } from "@/content/sitio";
 import { AuthLayout } from "@/layout/AuthLayout";
-import { validarAcceso, validarClave, validarCorreo } from "@/lib/cuenta";
+import {
+  buscarCuenta,
+  normalizarCorreo,
+  validarAcceso,
+  validarClave,
+  validarCorreo,
+} from "@/lib/cuenta";
+import { hoyISO } from "@/lib/horario";
+import { reservasDemoPanel } from "@/lib/panelDemo";
 import { useCuenta } from "@/store/cuentaContexto";
+import { useReservas } from "@/store/reservasContexto";
 
 /**
  * Login único de cliente y administrador.
@@ -16,10 +26,28 @@ import { useCuenta } from "@/store/cuentaContexto";
  * retoma la ruta que el cliente había pedido (`/reservar` por defecto).
  */
 export const Login = () => {
-  const { cuentas, estaLogueado, entrar, entrarConDemo } = useCuenta();
+  const {
+    cuentas,
+    sesion,
+    estaLogueado,
+    entrar,
+    entrarConAdminDemo,
+    entrarConDemo,
+  } = useCuenta();
+  const { sembrarDemoPanel } = useReservas();
   const navegar = useNavigate();
   const ubicacion = useLocation();
-  const destino = ubicacion.state?.desde ?? "/reservar";
+  const pedido = ubicacion.state?.desde ?? null;
+
+  // El rol decide el destino; una ruta pedida solo se respeta si pertenece al
+  // área de ese rol.
+  const destinoDe = (rol) => {
+    const area = rol === "admin" ? "/panel" : "/reservar";
+    if (pedido && (rol === "admin" ? pedido.startsWith("/panel") : !pedido.startsWith("/panel"))) {
+      return pedido;
+    }
+    return area;
+  };
 
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
@@ -30,8 +58,15 @@ export const Login = () => {
   const claveRef = useRef(null);
 
   useEffect(() => {
-    if (estaLogueado) navegar(destino, { replace: true });
-  }, [estaLogueado, destino, navegar]);
+    if (estaLogueado) navegar(destinoDe(sesion?.rol), { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estaLogueado, sesion, pedido, navegar]);
+
+  /** Credenciales de demostración del panel, solo si la cuenta no existe. */
+  const esAdminDemo = (correoIngresado, claveIngresada) =>
+    !buscarCuenta(cuentas, correoIngresado) &&
+    normalizarCorreo(correoIngresado) === CUENTA_ADMIN_DEMO.correo &&
+    claveIngresada === CUENTA_ADMIN_DEMO.clave;
 
   const enviar = (evento) => {
     evento.preventDefault();
@@ -46,6 +81,12 @@ export const Login = () => {
 
     const resultado = validarAcceso(cuentas, correo, clave);
     if (resultado.error) {
+      if (esAdminDemo(correo, clave)) {
+        setErrores({});
+        entrarConAdminDemo(CUENTA_ADMIN_DEMO);
+        sembrarDemoPanel(reservasDemoPanel(), hoyISO());
+        return;
+      }
       setErrores({ [resultado.campo]: resultado.error });
       (resultado.campo === "correo" ? correoRef : claveRef).current?.focus();
       return;

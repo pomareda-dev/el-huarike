@@ -1,0 +1,43 @@
+/* Panel administrativo — gestión de mesas (T5). */
+
+.panel-mesas {
+  margin-top: var(--space-2);
+}
+
+.panel-mesa {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-2);
+}
+
+.panel-mesa__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.panel-mesa__estado {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: var(--border-1) solid var(--color-border);
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.panel-mesa__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1023px) {
+  .panel-mesas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

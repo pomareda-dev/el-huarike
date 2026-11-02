@@ -1,39 +1,37 @@
-import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 
-import { Panelbarra } from "@/components/Panelbarra";
-import { Panelmenu } from "@/components/Panelmenu";
+import { PanelSidebar } from "@/components/panel/PanelSidebar";
+import { PanelTabbar } from "@/components/panel/PanelTabbar";
+import { PanelTopbar } from "@/components/panel/PanelTopbar";
+import { NAV_PANEL } from "@/content/panel";
 
+/**
+ * Shell del panel administrativo.
+ *
+ * Escritorio: sidebar fijo de 240 y topbar de 72, como el prototipo.
+ * Mobile: header de 56 con la sección activa y tab bar de 64; el sidebar y la
+ * topbar se ocultan por CSS.
+ */
 export const PanelLayout = () => {
-  const [toggled, setToggled] = useState(false);
+  const { pathname } = useLocation();
+  const seccion =
+    NAV_PANEL.find(
+      (item) => pathname === item.ruta || pathname.startsWith(`${item.ruta}/`),
+    )?.nombre ?? "Panel";
 
   return (
-    <div
-      className={`sb-nav-fixed${toggled ? " sb-sidenav-toggled" : ""}`}
-    >
-      <Panelbarra onToggleSidebar={() => setToggled((t) => !t)} />
-      <div id="layoutSidenav">
-        <Panelmenu />
-        <div id="layoutSidenav_content">
-          <main>
-            <Outlet />
-          </main>
-          <footer className="py-4 bg-light mt-auto">
-            <div className="container-fluid px-4">
-              <div className="d-flex align-items-center justify-content-between small">
-                <div className="text-muted">
-                  Copyright &copy; Your Website 2023
-                </div>
-                <div>
-                  <a href="#">Privacy Policy</a>
-                  &middot;
-                  <a href="#">Terms &amp; Conditions</a>
-                </div>
-              </div>
-            </div>
-          </footer>
-        </div>
+    <div className="panel-shell">
+      <PanelSidebar />
+      <div className="panel-shell__body">
+        <PanelTopbar />
+        <header className="panel-mobile-header">
+          <span>{seccion}</span>
+        </header>
+        <main className="panel-main">
+          <Outlet />
+        </main>
       </div>
+      <PanelTabbar />
     </div>
   );
 };

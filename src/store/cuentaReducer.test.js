@@ -121,3 +121,134 @@ describe("hidratarCuentas", () => {
     expect(hidratado.sesion).toBeNull();
   });
 });
+
+describe("cuentaReducer · roles, estado y cuenta de demostración", () => {
+  const ana = {
+    correo: "ana.quispe@elhuarike.pe",
+    nombre: "Ana Quispe",
+    clave: "0a1b2c3d",
+    rol: "admin",
+    activa: true,
+    creadoEn: "2024-10-24T10:00:00.000Z",
+  };
+  const lucia = {
+    correo: "lucia.ramirez@correo.pe",
+    nombre: "Lucía Ramírez",
+    clave: "0a1b2c3d",
+    rol: "cliente",
+    activa: true,
+    creadoEn: "2024-10-24T10:00:00.000Z",
+  };
+  const conSesion = (cuentas, sesion) => ({ version: 1, cuentas, sesion });
+
+  it("crea la cuenta de demostración como admin y deja la sesión iniciada", () => {
+    const resultado = cuentaReducer(estado(), {
+      type: "cuenta/admin-demo",
+      payload: { correo: "ana.quispe@elhuarike.pe", nombre: "Ana Quispe", clave: "x" },
+    });
+    expect(resultado.cuentas[0]).toMatchObject({
+      correo: "ana.quispe@elhuarike.pe",
+      rol: "admin",
+      activa: true,
+    });
+    expect(resultado.sesion.rol).toBe("admin");
+  });
+
+  it("asciende y degrada una cuenta sin dejar el panel sin administradores", () => {
+    const base = conSesion([ana, lucia], { correo: ana.correo, nombre: ana.nombre, rol: "admin" });
+    const ascendida = cuentaReducer(base, {
+      type: "cuenta/rol",
+      payload: { correo: lucia.correo, rol: "admin" },
+    });
+    expect(ascendida.cuentas.find((cuenta) => cuenta.correo === lucia.correo).rol).toBe(
+      "admin",
+    );
+
+    const degradada = cuentaReducer(ascendida, {
+      type: "cuenta/rol",
+      payload: { correo: ana.correo, rol: "cliente" },
+    });
+    expect(degradada.cuentas.find((cuenta) => cuenta.correo === ana.correo).rol).toBe(
+      "cliente",
+    );
+
+    const ultimoAdmin = cuentaReducer(degradada, {
+      type: "cuenta/rol",
+      payload: { correo: lucia.correo, rol: "cliente" },
+    });
+    expect(
+      ultimoAdmin.cuentas.find((cuenta) => cuenta.correo === lucia.correo).rol,
+    ).toBe("admin");
+  });
+
+  it("no deja desactivar la propia cuenta, la última admin activa ni dejar sin admin", () => {
+    const propia = cuentaReducer(
+      conSesion([ana, lucia], { correo: ana.correo, nombre: ana.nombre, rol: "admin" }),
+      { type: "cuenta/estado", payload: { correo: ana.correo, activa: false } },
+    );
+    expect(propia.cuentas.find((cuenta) => cuenta.correo === ana.correo).activa).toBe(true);
+
+    const ultimaAdmin = cuentaReducer(
+      conSesion([ana, lucia], { correo: lucia.correo, nombre: lucia.nombre, rol: "cliente" }),
+      { type: "cuenta/estado", payload: { correo: ana.correo, activa: false } },
+    );
+    expect(ultimaAdmin.cuentas.find((cuenta) => cuenta.correo === ana.correo).activa).toBe(
+      true,
+    );
+
+    const jorge = { ...lucia, correo: "jorge@elhuarike.pe", rol: "admin" };
+    const otra = cuentaReducer(
+      conSesion([ana, jorge, lucia], {
+        correo: lucia.correo,
+        nombre: lucia.nombre,
+        rol: "cliente",
+      }),
+      { type: "cuenta/estado", payload: { correo: jorge.correo, activa: false } },
+    );
+    expect(otra.cuentas.find((cuenta) => cuenta.correo === jorge.correo).activa).toBe(
+      false,
+    );
+  });
+
+  it("no inicia sesión con una cuenta desactivada", () => {
+    const desactivada = conSesion([ana, { ...lucia, activa: false }], null);
+    const intento = cuentaReducer(desactivada, {
+      type: "sesion/iniciar",
+      payload: { correo: lucia.correo },
+    });
+    expect(intento.sesion).toBeNull();
+  });
+});
+
+describe("cuentaReducer · defensas de la hidratación y la demo", () => {
+  it("no restaura la sesión de una cuenta inactiva guardada", () => {
+    const hidratado = hidratarCuentas({
+      cuentas: [
+        {
+          correo: "lucia.ramirez@correo.pe",
+          nombre: "Lucía Ramírez",
+          clave: "0a1b2c3d",
+          rol: "cliente",
+          activa: false,
+        },
+      ],
+      sesion: { correo: "lucia.ramirez@correo.pe" },
+    });
+    expect(hidratado.cuentas).toHaveLength(1);
+    expect(hidratado.sesion).toBeNull();
+  });
+
+  it("cuenta/admin-demo no asciende una cuenta existente", () => {
+    const existente = cuentaReducer(estado(), alta());
+    const intento = cuentaReducer(existente, {
+      type: "cuenta/admin-demo",
+      payload: {
+        correo: "lucia.ramirez@correo.pe",
+        nombre: "Lucía Ramírez",
+        clave: "x",
+      },
+    });
+    expect(intento).toBe(existente);
+    expect(intento.cuentas[0].rol).toBe("cliente");
+  });
+});

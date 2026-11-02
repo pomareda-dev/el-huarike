@@ -67,6 +67,9 @@ const reservaValida = (valor) => {
     personas: acotarPersonas(valor.personas),
     platos: Array.isArray(valor.platos) ? valor.platos.filter(esObjeto) : [],
     subtotal: Number(valor.subtotal) || 0,
+    historial: Array.isArray(valor.historial)
+      ? valor.historial.filter(esObjeto)
+      : [],
   };
 };
 
@@ -148,6 +151,68 @@ export const reservasReducer = (estado, accion) => {
             : reserva,
         ),
       };
+
+    case "reserva/actualizar": {
+      const { folio, cambios, autor, cuando, tipo, texto } = accion.payload ?? {};
+      if (!folio || !esObjeto(cambios)) return estado;
+      const permitidos = [
+        "estado",
+        "nombre",
+        "telefono",
+        "correo",
+        "personas",
+        "fecha",
+        "hora",
+        "mesaId",
+        "mesaNumero",
+        "zona",
+        "notas",
+        "platos",
+        "subtotal",
+      ];
+      const limpios = Object.fromEntries(
+        Object.entries(cambios).filter(([clave]) => permitidos.includes(clave)),
+      );
+      if ("personas" in limpios) limpios.personas = acotarPersonas(limpios.personas);
+      if (Object.keys(limpios).length === 0) return estado;
+      const entrada = {
+        tipo: tipo ?? "edicion",
+        texto: texto ?? "Reserva actualizada",
+        autor: autor ?? "Administrador",
+        cuando: cuando ?? new Date().toISOString(),
+      };
+      return {
+        ...estado,
+        reservas: estado.reservas.map((reserva) =>
+          reserva.folio === folio
+            ? {
+                ...reserva,
+                ...limpios,
+                historial: [...(reserva.historial ?? []), entrada],
+              }
+            : reserva,
+        ),
+      };
+    }
+
+    case "reservas/demo-panel": {
+      const nuevas = Array.isArray(accion.payload?.reservas)
+        ? accion.payload.reservas.map(reservaValida).filter(Boolean)
+        : [];
+      if (nuevas.length === 0) return estado;
+      const hoy = accion.payload?.hoy;
+      const yaSembrado = estado.reservas.some(
+        (reserva) => reserva.demo && reserva.demoDia === hoy,
+      );
+      if (yaSembrado) return estado;
+      return {
+        ...estado,
+        reservas: [
+          ...nuevas,
+          ...estado.reservas.filter((reserva) => !reserva.demo),
+        ],
+      };
+    }
 
     case "reserva/quitar":
       return {

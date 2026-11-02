@@ -17,6 +17,7 @@ const VARIANTES = {
   primary: "btn-brand-primary",
   secondary: "btn-brand-secondary",
   ghost: "btn-brand-ghost",
+  peligro: "btn-brand-danger",
   onDark: "btn-brand-on-dark",
   whatsapp: "btn-brand-whatsapp",
 };

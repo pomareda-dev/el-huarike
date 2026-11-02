@@ -11,6 +11,10 @@ const CLAVE_SITIO = "elhuarike.sitio.v1";
 const CLAVE_CUENTA = "elhuarike.cuenta.v1";
 /** Reservas y borrador del flujo de reserva del cliente. */
 const CLAVE_RESERVAS = "elhuarike.reservas.v1";
+/** Mesas del salon editables por el panel administrativo. */
+const CLAVE_MESAS = "elhuarike.mesas.v1";
+/** Carta editable compartida por el sitio, la preorden y el panel. */
+const CLAVE_CARTA = "elhuarike.carta.v1";
 
 const almacenamientoDisponible = () => {
   try {
@@ -61,4 +65,4 @@ export const borrar = (clave) => {
   }
 };
 
-export { CLAVE_SITIO, CLAVE_CUENTA, CLAVE_RESERVAS };
+export { CLAVE_SITIO, CLAVE_CUENTA, CLAVE_RESERVAS, CLAVE_MESAS, CLAVE_CARTA };

@@ -137,3 +137,22 @@ describe("helpers de presentación", () => {
     expect(primerNombre("Lucía Ramírez")).toBe("Lucía");
   });
 });
+
+describe("validarAcceso · cuenta desactivada", () => {
+  it("no deja entrar a una cuenta que un administrador desactivó", () => {
+    const cuentas = [
+      {
+        correo: "lucia.ramirez@correo.pe",
+        nombre: "Lucía Ramírez",
+        clave: huellaClave("reserva2024"),
+        rol: "cliente",
+        activa: false,
+      },
+    ];
+    const resultado = validarAcceso(cuentas, "lucia.ramirez@correo.pe", "reserva2024");
+    expect(resultado).toEqual({
+      error: "Tu cuenta está desactivada. Pide a un administrador que la reactive.",
+      campo: "correo",
+    });
+  });
+});

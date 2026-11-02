@@ -1,0 +1,85 @@
+/* Panel administrativo — cuentas y roles (T8). */
+
+.panel-usuarios {
+  margin-top: var(--space-2);
+  overflow: hidden;
+}
+
+.panel-usuarios__nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.panel-avatar--oscuro {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+  font-size: 11px;
+}
+
+.panel-usuarios__acciones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.panel-usuarios__accion {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+@media (max-width: 1023px) {
+  .panel-tabla--usuarios thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .panel-tabla--usuarios,
+  .panel-tabla--usuarios tbody,
+  .panel-tabla--usuarios tr,
+  .panel-tabla--usuarios td {
+    display: block;
+    width: 100%;
+  }
+
+  .panel-tabla--usuarios tr {
+    padding: var(--space-2);
+    border-bottom: var(--border-1) solid var(--color-border);
+  }
+
+  .panel-tabla--usuarios td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding: 6px 0;
+    border: 0;
+  }
+
+  .panel-tabla--usuarios td::before {
+    content: attr(data-label);
+    font-size: var(--text-label);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-ink-muted);
+  }
+
+  .panel-tabla--usuarios td[data-label="Acciones"] {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .panel-tabla--usuarios td[data-label="Acciones"]::before {
+    margin-bottom: 4px;
+  }
+}

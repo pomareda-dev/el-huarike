@@ -49,6 +49,16 @@ export const ReservasProvider = ({ children, valorInicial }) => {
         dispatch({ type: "reserva/crear", payload: reserva }),
       cancelarReserva: (folio) =>
         dispatch({ type: "reserva/cancelar", payload: { folio } }),
+      actualizarReserva: (folio, cambios, { autor, texto, tipo, cuando } = {}) =>
+        dispatch({
+          type: "reserva/actualizar",
+          payload: { folio, cambios, autor, texto, tipo, cuando },
+        }),
+      sembrarDemoPanel: (reservasDemo, hoy) =>
+        dispatch({
+          type: "reservas/demo-panel",
+          payload: { reservas: reservasDemo, hoy },
+        }),
       quitarReserva: (folio) =>
         dispatch({ type: "reserva/quitar", payload: { folio } }),
       sembrarReservas: ({ correo, nombre, telefono }) =>
