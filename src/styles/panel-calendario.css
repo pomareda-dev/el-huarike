@@ -1,2 +1,342 @@
-/* Panel administrativo — estilos de la sección calendario.
-   Se importa desde main.jsx después de panel.css. */
+/* Panel administrativo — calendario de ocupación (T4). */
+
+.panel-segmentado {
+  display: inline-flex;
+  padding: 4px;
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-button);
+  background-color: var(--color-surface);
+}
+
+.panel-segmentado__opcion {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+.panel-segmentado__opcion.is-active {
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.panel-calendario {
+  overflow: hidden;
+}
+
+.panel-calendario__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-1) solid var(--color-border);
+}
+
+.panel-calendario__mes {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.panel-calendario__titulo {
+  min-width: 190px;
+  font-family: var(--font-display);
+  font-size: var(--text-card-title);
+  font-weight: 600;
+  text-align: center;
+}
+
+.panel-icono-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.panel-icono-boton:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.panel-calendario__dias,
+.panel-calendario__grilla {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 var(--space-3);
+}
+
+.panel-calendario__dias {
+  padding-top: var(--space-2);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.panel-calendario__grilla {
+  padding-bottom: var(--space-2);
+}
+
+.panel-dia {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 76px;
+  padding: 8px;
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  text-align: left;
+}
+
+.panel-dia:hover:not(:disabled) {
+  border-color: var(--color-action);
+}
+
+.panel-dia.is-otro-mes {
+  background-color: var(--color-surface-alt);
+  color: var(--color-ink-muted);
+}
+
+.panel-dia.is-pasado {
+  opacity: 0.55;
+}
+
+.panel-dia.is-seleccionado {
+  border: 2px solid var(--color-primary);
+  padding: 7px;
+}
+
+.panel-dia__numero {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.panel-dia__hoy {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--color-action);
+}
+
+.panel-dia__conteo {
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+.panel-dia__barras {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.panel-dia__barra {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.panel-dia__barra-label {
+  width: 22px;
+  font-size: 9px;
+  color: var(--color-ink-muted);
+}
+
+.panel-dia__barra-pista {
+  flex: 1;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface-alt);
+}
+
+.panel-dia__barra-valor {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-action);
+}
+
+.panel-dia__barra-valor.is-cena {
+  background-color: var(--color-primary);
+}
+
+.panel-calendario__cargando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-3);
+}
+
+.panel-calendario__skeleton {
+  width: min(100%, 640px);
+  height: 320px;
+}
+
+.panel-semana {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  padding: var(--space-2) var(--space-3);
+}
+
+.panel-semana__dia {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 120px;
+  padding: 10px;
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  text-align: left;
+}
+
+.panel-semana__dia.is-seleccionado {
+  border: 2px solid var(--color-primary);
+  padding: 9px;
+}
+
+.panel-semana__dia:disabled {
+  opacity: 0.55;
+}
+
+.panel-semana__dia-nombre {
+  font-size: var(--text-label);
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.panel-semana__dia-numero {
+  font-family: var(--font-display);
+  font-size: var(--text-data);
+  font-weight: 600;
+}
+
+.panel-semana__dia-dato {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.panel-dia-panel {
+  padding: var(--space-3);
+}
+
+.panel-dia-panel__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: var(--space-2);
+  border-bottom: var(--border-1) solid var(--color-border);
+}
+
+.panel-dia-panel__label {
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.panel-dia-panel__titulo {
+  font-family: var(--font-display);
+  font-size: var(--text-card-title);
+  font-weight: 600;
+}
+
+.panel-dia-panel__franjas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+
+.panel-dia-panel__turno {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.panel-franja {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: 8px 12px;
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-alt);
+}
+
+.panel-franja__hora {
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+.panel-dia-panel__nota {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.panel-dia-panel__ver {
+  display: block;
+  margin-top: var(--space-2);
+  padding: 8px;
+  color: var(--color-action);
+  font-size: var(--text-body);
+  font-weight: 500;
+  text-align: center;
+  text-decoration: none;
+}
+
+.panel-dia-panel__ver:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1023px) {
+  .panel-calendario__head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .panel-calendario__dias,
+  .panel-calendario__grilla {
+    gap: 4px;
+    padding: 0 var(--space-2);
+  }
+
+  .panel-dia {
+    min-height: 64px;
+    padding: 6px;
+  }
+
+  .panel-dia__conteo,
+  .panel-dia__barra-label {
+    display: none;
+  }
+
+  .panel-semana {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: var(--space-2);
+  }
+}
