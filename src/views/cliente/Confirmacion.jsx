@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { AppHeader } from "@/components/cliente/Cabeceras";
 import { Badge, Button, EmptyState, Icon, ToastBrand } from "@/components/ui";
@@ -29,16 +29,15 @@ const puedeDescargar = () =>
 /**
  * Confirmación de la reserva recién creada.
  *
- * Muestra el folio y los datos, permite descargar el evento para el calendario
- * y ofrece deshacer el alta desde el aviso: en una demo sin backend, la reserva
- * se creó en este navegador y se puede borrar sin dejar rastro.
+ * La card es la única fuente del dato: folio, fecha, hora, mesa y personas.
+ * Desde acá se descarga el evento para el calendario y se sigue a Mis reservas,
+ * donde la reserva se puede cancelar. Sin backend, la reserva se creó en este
+ * navegador.
  */
 export const Confirmacion = () => {
   const { folio } = useParams();
-  const { reservas, quitarReserva } = useReservas();
-  const navegar = useNavigate();
+  const { reservas } = useReservas();
 
-  const [avisoVisible, setAvisoVisible] = useState(true);
   const [calendarioDescargado, setCalendarioDescargado] = useState(false);
 
   const reserva = useMemo(
@@ -101,11 +100,6 @@ export const Confirmacion = () => {
     enlace.remove();
     URL.revokeObjectURL(url);
     setCalendarioDescargado(true);
-  };
-
-  const deshacer = () => {
-    quitarReserva(reserva.folio);
-    navegar("/reservar", { replace: true });
   };
 
   return (
@@ -195,23 +189,6 @@ export const Confirmacion = () => {
           {CONFIRMACION.otraReserva}
         </Link>
       </div>
-
-      <ToastBrand
-        mostrar={avisoVisible}
-        tono="success"
-        titulo={
-          enEspera
-            ? CONFIRMACION.toastTituloEspera(reserva.hora)
-            : CONFIRMACION.toastTitulo(reserva.mesaNumero, reserva.hora)
-        }
-        mensaje={CONFIRMACION.toastMensaje(reserva.folio)}
-        onClose={() => setAvisoVisible(false)}
-        accion={
-          <Button variante="ghost" onClick={deshacer}>
-            {CONFIRMACION.deshacer}
-          </Button>
-        }
-      />
 
       <ToastBrand
         mostrar={calendarioDescargado}
