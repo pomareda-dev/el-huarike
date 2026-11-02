@@ -21,12 +21,16 @@ export const ToastBrand = ({
   tono = "success",
   autoCierre = 4000,
   onClose,
+  accion = null,
+  className = "",
 }) => {
   useEffect(() => {
-    if (!mostrar || !autoCierre) return undefined;
+    // Con una acción disponible el aviso no se cierra solo: si desapareciera,
+    // el usuario perdería la opción de deshacer.
+    if (!mostrar || !autoCierre || accion) return undefined;
     const temporizador = window.setTimeout(() => onClose?.(), autoCierre);
     return () => window.clearTimeout(temporizador);
-  }, [mostrar, autoCierre, onClose]);
+  }, [mostrar, autoCierre, onClose, accion]);
 
   if (!mostrar || typeof document === "undefined") return null;
 
@@ -34,7 +38,11 @@ export const ToastBrand = ({
 
   return createPortal(
     <div className="toast-stack">
-      <div className={`toast-brand ${estilo.clase}`} role="status" aria-live="polite">
+      <div
+        className={`toast-brand ${estilo.clase} ${className}`.trim()}
+        role="status"
+        aria-live="polite"
+      >
         <span className="info-row__icon" aria-hidden="true">
           <Icon name={estilo.icono} size={18} />
         </span>
@@ -44,6 +52,7 @@ export const ToastBrand = ({
             <span className="text-caption text-muted-ink">{mensaje}</span>
           ) : null}
         </div>
+        {accion}
         <button
           type="button"
           className="btn btn-brand btn-brand-ghost"
