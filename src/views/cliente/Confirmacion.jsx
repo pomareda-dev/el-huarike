@@ -1,0 +1,225 @@
+import { useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+
+import { AppHeader } from "@/components/cliente/Cabeceras";
+import { Badge, Button, EmptyState, Icon, ToastBrand } from "@/components/ui";
+import { CONFIRMACION } from "@/content/cliente";
+import { CONTACTO } from "@/content/sitio";
+import {
+  DURACION_MINUTOS,
+  descripcionMesa,
+  estadoReserva,
+  fechaLargaConAnio,
+  horaConTurno,
+  inicioDeReserva,
+  soles,
+  totalPreorden,
+} from "@/lib/reservas";
+import { useReservas } from "@/store/reservasContexto";
+
+/** Fecha local en el formato compacto que pide el estándar iCalendar. */
+const formatoIcs = (fecha) => {
+  const dos = (numero) => String(numero).padStart(2, "0");
+  return `${fecha.getFullYear()}${dos(fecha.getMonth() + 1)}${dos(fecha.getDate())}T${dos(fecha.getHours())}${dos(fecha.getMinutes())}00`;
+};
+
+const puedeDescargar = () =>
+  typeof URL !== "undefined" && typeof URL.createObjectURL === "function";
+
+/**
+ * Confirmación de la reserva recién creada.
+ *
+ * Muestra el folio y los datos, permite descargar el evento para el calendario
+ * y ofrece deshacer el alta desde el aviso: en una demo sin backend, la reserva
+ * se creó en este navegador y se puede borrar sin dejar rastro.
+ */
+export const Confirmacion = () => {
+  const { folio } = useParams();
+  const { reservas, quitarReserva } = useReservas();
+  const navegar = useNavigate();
+
+  const [avisoVisible, setAvisoVisible] = useState(true);
+  const [calendarioDescargado, setCalendarioDescargado] = useState(false);
+
+  const reserva = useMemo(
+    () => reservas.find((candidata) => candidata.folio === folio) ?? null,
+    [reservas, folio],
+  );
+
+  if (!reserva) {
+    return (
+      <>
+        <AppHeader titulo={CONFIRMACION.titulo} />
+        <div className="app-page app-page--center">
+          <EmptyState
+            icono="alert"
+            titulo={CONFIRMACION.sinReserva.titulo}
+            mensaje={CONFIRMACION.sinReserva.mensaje}
+            accion={
+              <Button as={Link} to="/reservar">
+                {CONFIRMACION.sinReserva.accion}
+              </Button>
+            }
+          />
+        </div>
+      </>
+    );
+  }
+
+  const enEspera = reserva.estado === "lista-espera";
+  const { porciones, subtotal } = totalPreorden(reserva.platos);
+  const estado = estadoReserva(reserva);
+
+  const descargarCalendario = () => {
+    const inicio = inicioDeReserva(reserva);
+    if (!inicio) return;
+    const fin = new Date(inicio.getTime() + DURACION_MINUTOS * 60 * 1000);
+
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//El Huarike//Reservas//ES",
+      "BEGIN:VEVENT",
+      `UID:${reserva.folio}@elhuarike.com`,
+      `DTSTAMP:${formatoIcs(new Date())}`,
+      `DTSTART:${formatoIcs(inicio)}`,
+      `DTEND:${formatoIcs(fin)}`,
+      `SUMMARY:El Huarike · ${horaConTurno(reserva.hora)}`,
+      `LOCATION:${CONTACTO.direccion}`,
+      `DESCRIPTION:Folio ${reserva.folio}`,
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement("a");
+    enlace.href = url;
+    enlace.download = `${reserva.folio}.ics`;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    URL.revokeObjectURL(url);
+    setCalendarioDescargado(true);
+  };
+
+  const deshacer = () => {
+    quitarReserva(reserva.folio);
+    navegar("/reservar", { replace: true });
+  };
+
+  return (
+    <>
+      <AppHeader titulo={CONFIRMACION.titulo} />
+
+      <div className="app-page app-page--center">
+        <div className="success-hero">
+          <span className="success-hero__icon" aria-hidden="true">
+            <Icon name="check" size={34} />
+          </span>
+          <h1 className="app-page__title">{CONFIRMACION.titulo}</h1>
+          <p className="success-hero__lead">
+            {enEspera
+              ? CONFIRMACION.bajadaEspera(CONTACTO.celular)
+              : CONFIRMACION.bajada(CONTACTO.celular)}
+          </p>
+        </div>
+
+        <div className="confirm-card">
+          <div className="confirm-card__head">
+            <p className="confirm-card__folio">
+              {CONFIRMACION.folio(reserva.folio)}
+            </p>
+            <Badge tono={estado.tono}>{estado.etiqueta}</Badge>
+          </div>
+
+          <div className="confirm-card__rows">
+            <div className="summary-row">
+              <span className="summary-row__label">
+                {CONFIRMACION.etiquetas.fecha}
+              </span>
+              <span className="summary-row__value">
+                {fechaLargaConAnio(reserva.fecha)}
+              </span>
+            </div>
+            <div className="summary-row">
+              <span className="summary-row__label">
+                {CONFIRMACION.etiquetas.hora}
+              </span>
+              <span className="summary-row__value">
+                {horaConTurno(reserva.hora)}
+              </span>
+            </div>
+            <div className="summary-row">
+              <span className="summary-row__label">
+                {CONFIRMACION.etiquetas.mesa}
+              </span>
+              <span className="summary-row__value">{descripcionMesa(reserva)}</span>
+            </div>
+            <div className="summary-row">
+              <span className="summary-row__label">
+                {CONFIRMACION.etiquetas.personas}
+              </span>
+              <span className="summary-row__value">{reserva.personas}</span>
+            </div>
+            {porciones > 0 ? (
+              <div className="summary-row">
+                <span className="summary-row__label">Preorden</span>
+                <span className="summary-row__value">
+                  {porciones} porciones · {soles(subtotal)}
+                </span>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="confirm-card__actions">
+            <Button
+              onClick={descargarCalendario}
+              disabled={!puedeDescargar()}
+              title={
+                puedeDescargar()
+                  ? "Descarga un archivo .ics para tu calendario"
+                  : "Tu navegador no permite descargar archivos"
+              }
+              icono="calendar"
+            >
+              {CONFIRMACION.agregarCalendario}
+            </Button>
+            <Button variante="secondary" as={Link} to="/mis-reservas">
+              {CONFIRMACION.verReservas}
+            </Button>
+          </div>
+        </div>
+
+        <Link className="auth__link" to="/reservar">
+          {CONFIRMACION.otraReserva}
+        </Link>
+      </div>
+
+      <ToastBrand
+        mostrar={avisoVisible}
+        tono="success"
+        titulo={
+          enEspera
+            ? CONFIRMACION.toastTituloEspera(reserva.hora)
+            : CONFIRMACION.toastTitulo(reserva.mesaNumero, reserva.hora)
+        }
+        mensaje={CONFIRMACION.toastMensaje(reserva.folio)}
+        onClose={() => setAvisoVisible(false)}
+        accion={
+          <Button variante="ghost" onClick={deshacer}>
+            {CONFIRMACION.deshacer}
+          </Button>
+        }
+      />
+
+      <ToastBrand
+        mostrar={calendarioDescargado}
+        tono="info"
+        titulo="Calendario descargado"
+        mensaje="Abre el archivo .ics para sumar la reserva a tu calendario."
+        onClose={() => setCalendarioDescargado(false)}
+      />
+    </>
+  );
+};

@@ -1,0 +1,1543 @@
+/* ============================================================================
+   El Huarike — área de cliente
+   Autenticación (split de marca) y app de reservas (topbar de escritorio, header
+   y tab bar de mobile). Todas las medidas salen de los tokens de `tokens.css`,
+   que a su vez vienen del prototipo de Figma. Ningún color suelto.
+   ========================================================================== */
+
+/* ----------------------------------------------------------------------------
+   Autenticación: panel de marca + tarjeta del formulario
+   -------------------------------------------------------------------------- */
+
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+  background-color: var(--color-canvas);
+}
+
+.auth__aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-10);
+  background-color: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.auth__logo {
+  display: block;
+  width: auto;
+  height: 26px;
+  align-self: flex-start;
+}
+
+.auth__rule {
+  height: var(--border-1);
+  background-color: rgba(255, 255, 255, 0.24);
+  border: 0;
+  margin: var(--space-1) 0;
+  max-width: 560px;
+}
+
+.auth__eyebrow {
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.auth__claim {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.2rem + 2.2vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--color-surface);
+  max-width: 16ch;
+}
+
+.auth__lead {
+  font-size: var(--text-body);
+  line-height: 1.4667;
+  color: rgba(255, 255, 255, 0.82);
+  max-width: 42ch;
+}
+
+.auth__cifras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+.auth__cifra {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.auth__cifra-valor {
+  font-family: var(--font-display);
+  font-size: var(--text-figure);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--color-accent);
+}
+
+.auth__cifra-label {
+  font-size: var(--text-caption);
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.auth__main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+}
+
+.auth__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 420px;
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-3);
+}
+
+.auth__title {
+  font-family: var(--font-display);
+  font-size: var(--text-section);
+  font-weight: 600;
+  line-height: 1.2857;
+}
+
+.auth__subtitle {
+  font-size: var(--text-body);
+  color: var(--color-ink-muted);
+}
+
+.auth__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.auth__link {
+  align-self: flex-start;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--color-action);
+  text-decoration: none;
+}
+
+.auth__link:hover {
+  color: var(--color-action-hover);
+  text-decoration: underline;
+}
+
+.auth__separador {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.auth__separador::before,
+.auth__separador::after {
+  content: "";
+  flex: 1;
+  height: var(--border-1);
+  background-color: var(--color-border);
+}
+
+.auth__cuenta {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.auth__cuenta a {
+  font-weight: 600;
+  color: var(--color-action);
+  text-decoration: none;
+}
+
+.auth__cuenta a:hover {
+  text-decoration: underline;
+}
+
+.auth__pie {
+  width: 100%;
+  max-width: 420px;
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+/* Bloque de marca que solo aparece en mobile, dentro de la tarjeta. */
+.auth__mobile-brand {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: var(--space-1);
+}
+
+.auth__mobile-brand .auth__logo {
+  height: 22px;
+  align-self: center;
+  filter: none;
+}
+
+.auth__mobile-brand span {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.btn-block-brand {
+  width: 100%;
+}
+
+/* ----------------------------------------------------------------------------
+   Shell de la app de cliente
+   -------------------------------------------------------------------------- */
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background-color: var(--color-canvas);
+}
+
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  background-color: var(--color-surface);
+  border-bottom: var(--border-1) solid var(--color-border);
+}
+
+.app-topbar__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: var(--shell-max);
+  min-height: 72px;
+  margin-inline: auto;
+  padding-inline: var(--space-6);
+}
+
+.app-topbar__brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.app-topbar__brand img {
+  display: block;
+  width: auto;
+  height: 23px;
+}
+
+.app-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.app-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 4px;
+  font-size: var(--text-body);
+  color: var(--color-ink-muted);
+  text-decoration: none;
+}
+
+.app-nav__link:hover {
+  color: var(--color-primary);
+}
+
+.app-nav__link.is-active {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.app-nav__link.is-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--border-2);
+  background-color: var(--color-action);
+}
+
+.app-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-action-soft);
+  color: var(--color-action);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.avatar:hover {
+  color: var(--color-action-hover);
+  box-shadow: 0 0 0 2px rgba(var(--rgb-action), 0.24);
+}
+
+/* Header de mobile: título de la pantalla y acción táctil de 44. */
+.app-header {
+  display: none;
+  align-items: center;
+  gap: var(--space-2);
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  min-height: 56px;
+  padding-inline: var(--space-2);
+  background-color: var(--color-surface);
+  border-bottom: var(--border-1) solid var(--color-border);
+}
+
+.app-header__title {
+  font-family: var(--font-ui);
+  font-size: var(--text-subtitle);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  flex: 1;
+}
+
+.app-header__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: calc(var(--space-1) * -1);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.app-header__action:hover {
+  background-color: var(--color-surface-alt);
+  color: var(--color-primary);
+}
+
+.app-main {
+  flex: 1;
+}
+
+.app-page {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: var(--space-5) var(--space-6) var(--space-8);
+}
+
+.app-page__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--space-4);
+}
+
+.app-page__title {
+  font-family: var(--font-display);
+  font-size: var(--text-page-title);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.app-page__lead {
+  font-size: var(--text-body);
+  color: var(--color-ink-muted);
+}
+
+.app-page--center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Tab bar de mobile: 4 ítems, activo con barra de forma además de color. */
+.tabbar {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1030;
+  background-color: var(--color-surface);
+  border-top: var(--border-1) solid var(--color-border);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+.tabbar__item {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  padding: 6px 2px;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--color-ink-muted);
+  text-decoration: none;
+}
+
+.tabbar__item.is-active {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.tabbar__item.is-active::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 32px;
+  height: var(--border-2);
+  background-color: var(--color-primary);
+}
+
+/* ----------------------------------------------------------------------------
+   Barra de filtros, grilla de turnos y de mesas
+   -------------------------------------------------------------------------- */
+
+.booking-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.booking-layout__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.booking-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 17px;
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.booking-bar__spacer {
+  flex: 1;
+}
+
+.booking-bar__search {
+  flex: 1 1 240px;
+}
+
+.booking-bar + .booking-layout,
+.booking-bar + .dish-count {
+  margin-top: var(--space-3);
+}
+
+.dish-count {
+  margin-block: var(--space-2) var(--space-1);
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.booking-bar__label {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.booking-bar__group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.date-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding-inline: 15px;
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+}
+
+.date-field:focus-within {
+  border-color: var(--color-action);
+  box-shadow: 0 0 0 3px rgba(var(--rgb-action), 0.24);
+}
+
+.date-field__icon {
+  display: inline-flex;
+  color: var(--color-ink-muted);
+}
+
+.date-field select {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  padding-right: var(--space-1);
+}
+
+.date-field select:focus {
+  outline: none;
+}
+
+.select-brand {
+  min-height: 48px;
+  padding: 10px 14px;
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+}
+
+.select-brand:focus {
+  border-color: var(--color-action);
+  box-shadow: 0 0 0 3px rgba(var(--rgb-action), 0.24);
+  outline: none;
+}
+
+.slots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.slots__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.slots__title {
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.slots__meta {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.slots__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.slots__turno {
+  width: 80px;
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.slot {
+  flex: 1 1 130px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 14px;
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border-strong);
+  border-radius: var(--radius-button);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  font-weight: 500;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.slot:hover:not(:disabled) {
+  border-color: var(--color-action);
+}
+
+.slot.is-selected {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.slot.is-busy {
+  background-color: var(--color-surface-alt);
+  border-color: var(--color-border);
+  color: var(--color-ink-muted);
+  text-decoration: line-through;
+}
+
+.slot.is-peak {
+  background-color: var(--color-warning-soft);
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.slot:disabled {
+  cursor: not-allowed;
+}
+
+.slot__estado {
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
+
+.mesas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mesas__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.mesas__title {
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.mesas__meta {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.mesa-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.mesa-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 17px;
+  text-align: left;
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-card);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+.mesa-card:hover:not(:disabled) {
+  border-color: var(--color-action);
+  box-shadow: var(--shadow-1);
+}
+
+.mesa-card.is-selected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgba(var(--rgb-action), 0.32);
+}
+
+.mesa-card:disabled {
+  background-color: var(--color-surface-alt);
+  border-color: var(--color-border);
+  cursor: not-allowed;
+}
+
+.mesa-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mesa-card__nombre {
+  font-size: var(--text-card-title);
+  font-weight: 600;
+  line-height: 1.3333;
+}
+
+.mesa-card__meta {
+  font-size: var(--text-body);
+  color: var(--color-ink-muted);
+}
+
+.mesa-card__accion {
+  font-size: var(--text-caption);
+  font-weight: 600;
+  color: var(--color-action);
+  text-decoration: underline;
+}
+
+.mesa-card:disabled .mesa-card__accion {
+  color: var(--color-ink-muted);
+  text-decoration: none;
+}
+
+/* ----------------------------------------------------------------------------
+   Resumen lateral del flujo de reserva
+   -------------------------------------------------------------------------- */
+
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: start;
+  padding: 21px;
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+}
+
+.summary-card__title {
+  font-size: var(--text-card-title);
+  font-weight: 600;
+}
+
+.summary-card__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-body);
+}
+
+.summary-row__label {
+  color: var(--color-ink-muted);
+}
+
+.summary-row__value {
+  font-weight: 500;
+  text-align: right;
+}
+
+.summary-card__ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-caption);
+  font-weight: 500;
+  color: var(--color-success);
+}
+
+.summary-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.summary-card__note {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+/* ----------------------------------------------------------------------------
+   Aviso de alta demanda
+   -------------------------------------------------------------------------- */
+
+.alert-brand {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: 25px;
+  background-color: var(--color-warning-soft);
+  border: var(--border-1) solid var(--color-warning);
+  border-radius: var(--radius-lg);
+  color: var(--color-ink);
+}
+
+.alert-brand__icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  color: var(--color-warning);
+}
+
+.alert-brand__title {
+  font-size: var(--text-card-title);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.alert-brand__text {
+  font-size: var(--text-body);
+  color: var(--color-ink);
+}
+
+.alt-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.alt-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: 25px;
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.alt-card__eyebrow {
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.alt-card__title {
+  font-size: var(--text-card-title);
+  font-weight: 600;
+}
+
+.alt-card__text {
+  font-size: var(--text-body);
+  color: var(--color-ink-muted);
+}
+
+.alt-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-block: 4px;
+}
+
+.alt-card__ok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-body);
+  color: var(--color-success);
+}
+
+.alt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.alt-pie {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+/* ----------------------------------------------------------------------------
+   Preorden de platos
+   -------------------------------------------------------------------------- */
+
+.dish-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.dish-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.dish-card .photo {
+  border-radius: 0;
+}
+
+.dish-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  padding: 14px;
+}
+
+.dish-card__name {
+  font-size: var(--text-subtitle);
+  font-weight: 600;
+  line-height: 1.375;
+}
+
+.dish-card__desc {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.dish-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: 0 14px 14px;
+}
+
+.cart-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-self: start;
+  padding: var(--space-3);
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+}
+
+.cart-card__title {
+  font-size: var(--text-card-title);
+  font-weight: 600;
+}
+
+.cart-card__meta {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.cart-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.cart-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.cart-row__name {
+  flex: 1;
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+
+.cart-row__price {
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.qty-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.qty-control button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: var(--border-1) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.qty-control button:hover {
+  border-color: var(--color-action);
+  color: var(--color-action);
+}
+
+.qty-control span {
+  min-width: 24px;
+  text-align: center;
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+
+.cart-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-top: 12px;
+  border-top: var(--border-1) solid var(--color-border);
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+
+.cart-total__value {
+  font-family: var(--font-display);
+  font-size: var(--text-data);
+  font-weight: 700;
+}
+
+/* ----------------------------------------------------------------------------
+   Formulario de datos y confirmación
+   -------------------------------------------------------------------------- */
+
+.form-card-brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.form-card-brand__eyebrow {
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.form-card-brand__nota {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.success-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.success-hero__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.success-hero__lead {
+  font-size: var(--text-body);
+  color: var(--color-ink-muted);
+  max-width: 62ch;
+}
+
+.confirm-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 640px;
+  padding: var(--space-3);
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-2);
+}
+
+.confirm-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.confirm-card__folio {
+  font-size: var(--text-card-title);
+  font-weight: 600;
+}
+
+.confirm-card__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.confirm-card__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: var(--border-1) solid var(--color-border);
+}
+
+/* ----------------------------------------------------------------------------
+   Mis reservas
+   -------------------------------------------------------------------------- */
+
+.resa-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.resa-card {
+  display: grid;
+  grid-template-columns: 72px 1px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 21px;
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.resa-card__date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.resa-card__dia {
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-muted);
+}
+
+.resa-card__numero {
+  font-family: var(--font-display);
+  font-size: var(--text-data);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.resa-card__mes {
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--color-ink-muted);
+}
+
+.resa-card__sep {
+  width: 1px;
+  height: 68px;
+  background-color: var(--color-border);
+}
+
+.resa-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.resa-card__title {
+  font-size: var(--text-card-title);
+  font-weight: 600;
+}
+
+.resa-card__meta {
+  font-size: var(--text-body);
+  color: var(--color-ink-muted);
+}
+
+.resa-card__folio {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.resa-card__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.resa-card__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.resa-card__nota {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+  text-align: right;
+}
+
+.resa-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.resa-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: var(--border-1) solid var(--color-border);
+}
+
+.resa-section__title {
+  font-size: var(--text-subtitle);
+  font-weight: 600;
+}
+
+.resa-section__meta {
+  font-size: var(--text-caption);
+  color: var(--color-ink-muted);
+}
+
+.resa-pasada {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: 20px 17px;
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-ink-muted);
+  font-size: var(--text-body);
+}
+
+.resa-pasada__accion {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--color-action);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* ----------------------------------------------------------------------------
+   Cuenta
+   -------------------------------------------------------------------------- */
+
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 520px;
+  padding: var(--space-3);
+  background-color: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.account-card__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.account-card__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-action-soft);
+  color: var(--color-action);
+  font-size: var(--text-subtitle);
+  font-weight: 600;
+}
+
+/* ----------------------------------------------------------------------------
+   Barra de acción inferior de mobile
+   -------------------------------------------------------------------------- */
+
+.action-bar {
+  display: none;
+}
+
+/* ----------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1199.98px) {
+  .mesa-grid,
+  .dish-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .booking-layout {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth__aside {
+    display: none;
+  }
+
+  .auth__mobile-brand {
+    display: flex;
+  }
+
+  .auth__main {
+    justify-content: flex-start;
+    padding: 0 0 var(--space-6);
+    gap: var(--space-2);
+  }
+
+  .auth__card {
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: var(--space-2) var(--space-2) var(--space-3);
+    background-color: var(--color-canvas);
+  }
+
+  .auth__pie {
+    padding-inline: var(--space-2);
+    max-width: none;
+  }
+
+  .app-topbar {
+    display: none;
+  }
+
+  .app-header {
+    display: flex;
+  }
+
+  .tabbar {
+    display: flex;
+  }
+
+  .app-main {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0));
+  }
+
+  .app-main.has-action-bar {
+    padding-bottom: calc(64px + 84px + env(safe-area-inset-bottom, 0));
+  }
+
+  .app-page {
+    padding: var(--space-2) var(--space-2) var(--space-4);
+  }
+
+  .app-page__head {
+    margin-bottom: var(--space-2);
+  }
+
+  .booking-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary-card {
+    position: static;
+    box-shadow: none;
+  }
+
+  .alt-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .resa-card {
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-areas:
+      "fecha cuerpo"
+      "acciones acciones";
+    row-gap: var(--space-2);
+  }
+
+  .resa-card__date {
+    grid-area: fecha;
+  }
+
+  .resa-card__sep {
+    display: none;
+  }
+
+  .resa-card__body {
+    grid-area: cuerpo;
+  }
+
+  .resa-card__side {
+    grid-area: acciones;
+    align-items: flex-start;
+  }
+
+  .resa-pasada {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--space-1);
+  }
+
+  .resa-pasada__mesa {
+    grid-column: 1 / -1;
+  }
+
+  .action-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0));
+    z-index: 1015;
+    padding: 12px var(--space-2);
+    background-color: var(--color-surface);
+    border-top: var(--border-1) solid var(--color-border);
+  }
+
+  .action-bar__note {
+    font-size: var(--text-caption);
+    color: var(--color-ink-muted);
+    text-align: center;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .mesa-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mesa-card {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1);
+    padding: var(--space-2);
+  }
+
+  .mesa-card__head {
+    flex: 1 1 auto;
+  }
+
+  .mesa-card__meta {
+    flex: 1 1 100%;
+    order: 3;
+  }
+
+  .mesa-card__accion {
+    order: 2;
+    padding: 10px 16px;
+    border-radius: var(--radius-button);
+    background-color: var(--color-action);
+    color: var(--color-surface);
+    text-decoration: none;
+    font-size: var(--text-body);
+  }
+
+  .mesa-card.is-selected .mesa-card__accion {
+    background-color: var(--color-primary);
+  }
+
+  .mesa-card:disabled .mesa-card__accion {
+    background-color: var(--color-surface-alt);
+    color: var(--color-ink-muted);
+  }
+
+  .dish-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .confirm-card__actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .booking-bar {
+    padding: var(--space-2);
+  }
+
+  .booking-bar__group--fechas {
+    flex: 1 1 100%;
+  }
+
+  .slots__turno {
+    width: 100%;
+  }
+
+  .slot {
+    flex: 1 1 30%;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: var(--text-caption);
+  }
+
+  .resa-card {
+    padding: var(--space-2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot,
+  .mesa-card,
+  .avatar,
+  .app-header__action {
+    transition: none;
+  }
+}

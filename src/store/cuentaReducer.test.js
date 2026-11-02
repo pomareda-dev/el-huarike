@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  ESTADO_CUENTA_INICIAL,
+  cuentaReducer,
+  hidratarCuentas,
+} from "./cuentaReducer";
+
+const estado = () => ({ ...ESTADO_CUENTA_INICIAL, cuentas: [] });
+
+const alta = (cambios = {}) => ({
+  type: "cuenta/registrar",
+  payload: {
+    nombre: "Lucía Ramírez",
+    correo: "lucia.ramirez@correo.pe",
+    clave: "0a1b2c3d",
+    creadoEn: "2024-10-24T10:00:00.000Z",
+    ...cambios,
+  },
+});
+
+describe("cuentaReducer · registro y sesión", () => {
+  it("crea la cuenta normalizada y deja la sesión iniciada", () => {
+    const resultado = cuentaReducer(
+      estado(),
+      alta({ correo: "  Lucia.Ramirez@Correo.PE " }),
+    );
+
+    expect(resultado.cuentas).toHaveLength(1);
+    expect(resultado.cuentas[0]).toMatchObject({
+      correo: "lucia.ramirez@correo.pe",
+      nombre: "Lucía Ramírez",
+      clave: "0a1b2c3d",
+      rol: "cliente",
+    });
+    expect(resultado.sesion).toEqual({
+      correo: "lucia.ramirez@correo.pe",
+      nombre: "Lucía Ramírez",
+      rol: "cliente",
+    });
+  });
+
+  it("no duplica una cuenta con el mismo correo", () => {
+    const unaVez = cuentaReducer(estado(), alta());
+    const dosVeces = cuentaReducer(unaVez, alta());
+
+    expect(dosVeces).toBe(unaVez);
+    expect(dosVeces.cuentas).toHaveLength(1);
+  });
+
+  it("entra con la cuenta demo y la reutiliza en el segundo intento", () => {
+    const primera = cuentaReducer(estado(), {
+      type: "cuenta/demo",
+      payload: { correo: "demo@elhuarike.com", nombre: "Lucía Ramírez", clave: "x" },
+    });
+    cuentaReducer(primera, { type: "sesion/cerrar" });
+    const segunda = cuentaReducer(primera, {
+      type: "cuenta/demo",
+      payload: { correo: "demo@elhuarike.com", nombre: "Lucía Ramírez", clave: "x" },
+    });
+
+    expect(segunda.cuentas).toHaveLength(1);
+    expect(segunda.sesion.correo).toBe("demo@elhuarike.com");
+  });
+
+  it("abre y cierra la sesión de una cuenta existente", () => {
+    const conCuenta = cuentaReducer(estado(), alta());
+    const cerrada = cuentaReducer(conCuenta, { type: "sesion/cerrar" });
+    const abierta = cuentaReducer(cerrada, {
+      type: "sesion/iniciar",
+      payload: { correo: "lucia.ramirez@correo.pe" },
+    });
+
+    expect(cerrada.sesion).toBeNull();
+    expect(abierta.sesion.correo).toBe("lucia.ramirez@correo.pe");
+  });
+
+  it("no inventa sesión para un correo sin cuenta", () => {
+    const conCuenta = cuentaReducer(estado(), alta());
+    const cerrada = cuentaReducer(conCuenta, { type: "sesion/cerrar" });
+    const intento = cuentaReducer(cerrada, {
+      type: "sesion/iniciar",
+      payload: { correo: "nadie@correo.pe" },
+    });
+
+    expect(intento).toBe(cerrada);
+  });
+});
+
+describe("hidratarCuentas", () => {
+  it("vuelve al estado inicial cuando lo guardado no es un objeto", () => {
+    expect(hidratarCuentas(null)).toEqual({ ...ESTADO_CUENTA_INICIAL, cuentas: [] });
+    expect(hidratarCuentas("basura")).toEqual({
+      ...ESTADO_CUENTA_INICIAL,
+      cuentas: [],
+    });
+  });
+
+  it("descarta cuentas con forma inválida y conserva las buenas", () => {
+    const hidratado = hidratarCuentas({
+      cuentas: [
+        { correo: "lucia.ramirez@correo.pe", nombre: "Lucía", clave: "0a1b2c3d" },
+        { correo: "sin-clave@correo.pe", nombre: "Sin clave" },
+        { correo: "sin-arroba", nombre: "Sin arroba", clave: "x" },
+        "texto suelto",
+      ],
+      sesion: { correo: "lucia.ramirez@correo.pe" },
+    });
+
+    expect(hidratado.cuentas).toHaveLength(1);
+    expect(hidratado.cuentas[0].correo).toBe("lucia.ramirez@correo.pe");
+    expect(hidratado.sesion.correo).toBe("lucia.ramirez@correo.pe");
+  });
+
+  it("anula la sesión si apunta a una cuenta que ya no existe", () => {
+    const hidratado = hidratarCuentas({
+      cuentas: [],
+      sesion: { correo: "fantasma@correo.pe", nombre: "Fantasma" },
+    });
+
+    expect(hidratado.sesion).toBeNull();
+  });
+});

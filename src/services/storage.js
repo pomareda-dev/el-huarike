@@ -7,6 +7,10 @@
  */
 
 const CLAVE_SITIO = "elhuarike.sitio.v1";
+/** Cuentas de demostración del área de cliente y sesión activa. */
+const CLAVE_CUENTA = "elhuarike.cuenta.v1";
+/** Reservas y borrador del flujo de reserva del cliente. */
+const CLAVE_RESERVAS = "elhuarike.reservas.v1";
 
 const almacenamientoDisponible = () => {
   try {
@@ -57,4 +61,4 @@ export const borrar = (clave) => {
   }
 };
 
-export { CLAVE_SITIO };
+export { CLAVE_SITIO, CLAVE_CUENTA, CLAVE_RESERVAS };
