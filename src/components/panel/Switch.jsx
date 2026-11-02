@@ -9,6 +9,7 @@ export const Switch = ({
   checked,
   onChange,
   label,
+  ariaLabel,
   disabled = false,
   className = "",
 }) => (
@@ -25,6 +26,7 @@ export const Switch = ({
       onChange={(evento) => onChange(evento.target.checked)}
       disabled={disabled}
       aria-checked={Boolean(checked)}
+      aria-label={ariaLabel}
     />
     <span className="panel-switch__track" aria-hidden="true">
       <span className="panel-switch__thumb" />
