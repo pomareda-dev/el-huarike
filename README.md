@@ -154,7 +154,7 @@ npm install       # instala dependencias
 npm run dev       # servidor de desarrollo en http://localhost:5173
 npm run build     # build de producción en dist/
 npm run preview   # sirve el build
-npm test          # 56 tests (Vitest + React Testing Library)
+npm test          # 141 tests (Vitest + React Testing Library)
 npm run lint      # ESLint sobre todo el repositorio
 ```
 
@@ -167,7 +167,14 @@ npm run lint      # ESLint sobre todo el repositorio
 | `/promociones` | `views/public/Promociones.jsx` | Promo destacada con código copiable, grilla filtrable y cómo usar una promo |
 | `/nosotros` | `views/public/Nosotros.jsx` | Historia, línea de tiempo, diferenciales y equipo |
 | `/contacto` | `views/public/Contacto.jsx` | Formulario con validación en vivo, historial local de mensajes, horarios, mapa y libro de reclamaciones |
-| `/login` | `views/Login.jsx` | Entrada al flujo de reservas (destino de todo CTA «Reservar») |
+| `/login` | `views/cliente/Login.jsx` | Login único: valida el correo y la contraseña guardados y retoma la ruta pedida (destino de todo CTA «Reservar») |
+| `/registro` | `views/cliente/Registro.jsx` | Crear cuenta de cliente con nombre, correo y contraseña; siembra las reservas de ejemplo |
+| `/reservar` | `views/cliente/Disponibilidad.jsx` | Filtros de fecha y personas, turnos de almuerzo y cena, mesas libres, resumen en vivo y estado de alta demanda con lista de espera |
+| `/reservar/platos` | `views/cliente/Preorden.jsx` | Preorden **opcional** de platos con buscador, categorías, carrito y subtotal |
+| `/reservar/datos` | `views/cliente/ReservaDatos.jsx` | Datos del cliente con validación en vivo y confirmación de la reserva |
+| `/reservar/confirmacion/:folio` | `views/cliente/Confirmacion.jsx` | Folio, detalle de la reserva, descarga `.ics` y «deshacer» del alta |
+| `/mis-reservas` | `views/cliente/MisReservas.jsx` | Próximas y pasadas, detalle en modal y cancelación sin costo hasta 2 horas antes |
+| `/cuenta` | `views/cliente/Cuenta.jsx` | Datos de la sesión, reservas próximas, ayuda y cierre de sesión |
 | `/panel`, `/panel/listarmesa` | `views/Panel.jsx`, `views/Listarmesa.jsx` | Panel de administración (fuera del alcance de esta entrega) |
 
 Cualquier otra ruta cae en `views/public/NotFound.jsx`.
@@ -198,6 +205,33 @@ La rúbrica no pide backend y sí nombra `localStorage` para la persistencia, as
 
 La lógica de negocio pura vive en `src/lib/horario.js` (horarios, turnos por día, fechas sin pasado) y está cubierta por tests.
 
+### Área de cliente: login, registro y reservas
+
+El área de cliente replica las pantallas de Figma `cliente-login`, `cliente-registro`, `cliente-disponibilidad`, `cliente-seleccion-platos`, `cliente-reserva-nueva`, `cliente-confirmacion`, `cliente-mis-reservas` y el estado `cliente-alta-demanda`, en escritorio y mobile. **Sigue sin backend**: cuentas, sesión, borrador del flujo, reservas y preorden viven en `localStorage`.
+
+| Clave | Contenido |
+| --- | --- |
+| `elhuarike.cuenta.v1` | Cuentas creadas (correo, nombre, huella de la contraseña) y la sesión activa |
+| `elhuarike.reservas.v1` | Reservas de todas las cuentas del navegador, borrador del flujo y preorden |
+| `elhuarike.sitio.v1` | Promoción elegida, borrador del widget público y mensajes de contacto |
+
+Reglas de negocio, todas en `src/lib/reservas.js` y cubiertas por tests:
+
+- **12 mesas y 38 asientos.** Una mesa solo se ofrece si tiene capacidad para el grupo, no está ocupada por la simulación y no choca con una reserva guardada.
+- **Sin doble uso de mesa.** Dos reservas de la misma mesa que empiezan a menos de 90 minutos son un conflicto; la segunda no se puede confirmar.
+- **Ocupación simulada determinista.** La misma fecha, hora y mesa dan siempre el mismo estado, así la demostración es estable y testeable. Las franjas pico se llenan más.
+- **Alta demanda y lista de espera.** Una franja llena se puede elegir: la pantalla ofrece otra hora o entrar a la lista de espera, que crea una reserva con estado `Lista de espera`.
+- **Folio `HRK-####`** consecutivo y **cancelación sin costo hasta 2 horas antes** del turno.
+
+Decisiones de la demostración, para que el jurado no se sorprenda:
+
+- **«Continuar con Google»** no abre ninguna ventana: entra con la cuenta de demostración (`demo@elhuarike.com` / `reservas2024`). La interfaz lo dice con un texto de ayuda.
+- **Cuenta nueva** arranca con dos reservas próximas y una pasada de ejemplo, como la pantalla «Mis reservas» del prototipo. Se pueden cancelar y no vuelven.
+- **La contraseña se guarda como huella no reversible** (`huellaClave()`), no en texto plano. **No es seguridad real**: cualquiera con acceso al navegador puede leer y editar `localStorage`. Es una maqueta de examen parcial, sin servidor ni datos personales reales.
+- **«Ayuda»** del área de cliente lleva a `/contacto` del sitio público, porque el prototipo no tiene pantalla de ayuda propia.
+
+El flujo completo, en orden: `/reservar` (fecha, turno y mesa) → `/reservar/platos` (opcional) → `/reservar/datos` (datos y confirmación) → `/reservar/confirmacion/:folio` → `/mis-reservas`.
+
 ### Imágenes
 
 Las fotos ya están en `public/img/` como WebP y el código apunta a cada archivo desde `IMAGENES` en `src/content/sitio.js`. El inventario completo —archivo exacto, dónde se ve, tamaño sugerido, qué debe mostrar y texto alternativo— está en [`docs/imagenes-sitio-publico.md`](./docs/imagenes-sitio-publico.md). Si alguna falta o se renombra, el componente `Photo` dibuja un placeholder con la ruta esperada, así el layout no se rompe.
@@ -206,35 +240,51 @@ Las fotos ya están en `public/img/` como WebP y el código apunta a cada archiv
 
 ```text
 src/
-├── App.jsx                 # rutas: sitio público, /login y panel
-├── main.jsx                # bootstrap CSS → tokens → public.css → panel
+├── App.jsx                 # rutas: sitio público, área de cliente y panel
+├── main.jsx                # bootstrap CSS → tokens → public.css → cliente.css → panel
 ├── components/
 │   ├── public/             # Topbar, Header (offcanvas), Footer (acordeones)
+│   ├── cliente/            # Campo, Cabeceras (header y tab bar), RequiereSesion
 │   ├── ui/                 # Icon, Button, Badge, Chip, Photo, SectionHeading,
 │   │                       # EmptyState, Rating, ToastBrand
 │   └── ScrollToTop.jsx
-├── content/sitio.js        # copy, datos de prueba y rutas de imágenes
-├── layout/                 # PublicLayout y PanelLayout
-├── lib/horario.js          # horarios, turnos y validación de fechas
+├── content/
+│   ├── sitio.js            # copy y datos del sitio público
+│   └── cliente.js          # copy de login, registro y flujo de reserva
+├── layout/                 # PublicLayout, AuthLayout, ClienteLayout y PanelLayout
+├── lib/
+│   ├── horario.js          # horarios, turnos y validación de fechas
+│   ├── cuenta.js           # validación de datos y huella de la contraseña
+│   └── reservas.js         # mesas, turnos, conflictos, folios y reglas
 ├── services/storage.js     # localStorage a prueba de fallos
-├── store/                  # Context + useReducer + persistencia
-├── styles/                 # tokens.css y public.css
-├── test/                   # setup de Vitest y helper de render
+├── store/                  # Context + useReducer + persistencia (sitio, cuenta, reservas)
+├── styles/                 # tokens.css, public.css y cliente.css
+├── test/                   # setup de Vitest y helpers de render
 └── views/
     ├── public/             # Inicio, Carta, Promociones, Nosotros, Contacto
-    └── Login.jsx, Panel.jsx, Listarmesa.jsx
+    ├── cliente/            # Login, Registro, Disponibilidad, Preorden,
+    │                       # ReservaDatos, Confirmación, MisReservas, Cuenta
+    └── Panel.jsx, Listarmesa.jsx
 ```
 
 ### Accesibilidad
 
-Un `h1` por página, jerarquía de encabezados sin saltos, foco visible propio del tema, targets táctiles de 44 px como mínimo, errores de formulario con `role="alert"` asociados por `aria-describedby`, contadores y avisos con `role="status"`, `prefers-reduced-motion` respetado en el carrusel y en las transiciones, y ningún estado comunicado solo por color (siempre hay texto o ícono: «Agotado hoy», «Abierto ahora», mensaje de error escrito).
+Un `h1` por página, jerarquía de encabezados sin saltos, foco visible propio del tema, targets táctiles de 44 px como mínimo, errores de formulario con `role="alert"` asociados por `aria-describedby`, contadores y avisos con `role="status"`, `prefers-reduced-motion` respetado en el carrusel y en las transiciones, y ningún estado comunicado solo por color (siempre hay texto o ícono: «Agotado hoy», «Abierto ahora», «ocupado», «alta demanda», mensaje de error escrito).
+
+En el área de cliente, además: los campos inválidos reciben el foco en el primer error, el ítem activo de la navegación se marca con color **y** con una barra de forma, los turnos ocupados se tachan y llevan el texto «ocupado», el resumen de la reserva se anuncia con `role="status"`, y las tablas de selección son botones con `aria-pressed`.
 
 ### Tests
 
-`npm test` ejecuta 56 tests con Vitest y React Testing Library:
+`npm test` ejecuta 141 tests con Vitest y React Testing Library:
 
 - `services/storage.test.js` — persistencia tolerante a fallos.
 - `store/siteReducer.test.js` — acciones, acotado de valores y saneamiento de lo hidratado.
 - `lib/horario.test.js` — horarios, próxima apertura, turnos por día y fechas.
 - `views/public/*.test.jsx` — búsqueda y filtros de la carta, validación y envío de contacto, copiado de códigos y guardado de promos, reglas del widget de reserva.
 - `layout/PublicLayout.test.jsx` — navegación del shell y barra de promoción.
+- `lib/cuenta.test.js` y `lib/reservas.test.js` — validaciones de la cuenta, mesas y capacidad, conflictos de 90 minutos, umbrales de ocupación, folios, cancelación y reservas de ejemplo.
+- `store/cuentaReducer.test.js` y `store/reservasReducer.test.js` — acciones e hidratación tolerante de las dos claves nuevas.
+- `views/cliente/auth.test.jsx` — errores de formato, foco, credenciales, cuenta demo, correo duplicado y siembra de reservas.
+- `views/cliente/disponibilidad.test.jsx` — lista de espera, resumen al elegir mesa, capacidad del grupo y preorden.
+- `views/cliente/datos-confirmacion.test.jsx` — teléfono inválido sin alta, reserva confirmada, folio inexistente y deshacer.
+- `views/cliente/mis-reservas-cuenta.test.jsx` — cancelación confirmada y rechazada, pasadas finalizadas y cierre de sesión.
