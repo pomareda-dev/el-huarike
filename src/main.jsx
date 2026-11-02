@@ -7,6 +7,8 @@ import "./styles/tokens.css";
 // Estilos del sitio publico (se importan antes que los del panel para que
 // `styles.css` conserve la ultima palabra en el panel de administracion).
 import "./styles/public.css";
+// Area de cliente: autenticacion y app de reservas.
+import "./styles/cliente.css";
 import "./styles.css";
 
 import App from "./App.jsx";
