@@ -29,7 +29,15 @@ Pantallas del prototipo cubiertas: `cliente-login-desktop|mobile` (`2056:1686`, 
 | T7 | S1 | `/reservar/datos` y `/reservar/confirmacion/:folio` | `src/views/cliente/ReservaDatos.jsx`, `Confirmacion.jsx` | hecho · `20b444d` |
 | T7b | S1 | `/mis-reservas` y `/cuenta` | `src/views/cliente/MisReservas.jsx`, `Cuenta.jsx` | hecho · `a41008c` |
 | T8 | S3, S4 | Rutas, guardas de sesión y retiro del login heredado | `src/App.jsx`, `src/main.jsx` | hecho · `3be8d27` |
-| T9 | S3 | README y este documento | `README.md`, `odd/tasks/` | hecho · commit de docs |
+| T9 | S3 | README y este documento | `README.md`, `odd/tasks/` | hecho · `d23eb7a`, `66b498e` |
+
+## Estado final
+
+Feature **cerrada y verificada** el 2026-11-02 sobre `feature/cliente-autenticacion-y-reservas` (12 commits desde `main` `093a3c5`). El usuario validó el funcionamiento en el navegador (L15).
+
+- **Push y pull request:** decisión y ejecución del usuario. Esta rama no se pusheó ni se abrió PR desde la sesión.
+- **Alcance entregado:** login, registro, disponibilidad, preorden opcional, datos, confirmación, mis reservas y cuenta, en escritorio y mobile, sin backend.
+- **Fuera de alcance:** panel de administración (S1, otra solicitud).
 
 ### Verificación
 
@@ -65,4 +73,6 @@ Pantallas del prototipo cubiertas: `cliente-login-desktop|mobile` (`2056:1686`, 
 - **L11.** Ajuste de negocio: `reservasProximas` y `reservasPasadas` dejan fuera las canceladas; sin eso, una reserva cancelada seguía apareciendo en «Mis reservas». Cubierto por un test en `lib/reservas.test.js`.
 - **L12.** Los tests de vista se separaron en `auth`, `disponibilidad`, `datos-confirmacion` y `mis-reservas-cuenta` para que cada commit lleve el comportamiento y su prueba juntos.
 - **L13.** Cortes de commits (unidad revisable, línea base 400 líneas autoradas): `7f2247f` lib + storage (1152 líneas, el corte más grande; se aceptó porque es código puro con sus tests y no toca interfaz), `a6635a8` stores + contenido, `ec9582e` CSS del área, `bab883a` layouts y componentes, `162bd2e` login y registro, `3f69325` disponibilidad y preorden, `20b444d` datos y confirmación, `a41008c` mis reservas y cuenta, `3be8d27` rutas y retiro del login heredado. El total de la rama supera las 400 líneas (≈6,5k): es una feature completa de ocho pantallas con su design system, no un cambio único; el README documenta el flujo para que la revisión pueda ir commit por commit.
-- **L14.** Verificación final: `npm test` (141 tests), `npm run lint` y `npm run build` en verde sobre `HEAD`. No se verificó visualmente en navegador (el entorno no tiene navegador); la fidelidad se apoya en las capturas del prototipo, los tokens del design system y los tests de comportamiento.
+- **L14.** Verificación final: `npm test` (141 tests), `npm run lint` y `npm run build` en verde sobre `HEAD`. No se verificó visualmente en navegador desde la sesión (el entorno no tiene navegador); la fidelidad se apoya en las capturas del prototipo, los tokens del design system y los tests de comportamiento.
+- **L15.** Validación del usuario, verbatim: "Listo si funciona, puedes finalizar esta tarea, yo hará el push y pr respectivos". La verificación en navegador la hizo el usuario y quedó conforme: la feature se cierra y el push y el PR quedan a su cargo.
+- **L16.** Cierre: no queda ninguna tarea pendiente en esta rama. La única deuda documentada es la del panel de administración, que pertenece a otra solicitud.
