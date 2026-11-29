@@ -190,6 +190,20 @@ export const cuentaReducer = (estado, accion) => {
     case "sesion/cerrar":
       return estado.sesion === null ? estado : { ...estado, sesion: null };
 
+    /** Sesión que llega del API (login, registro o `auth/me` al arrancar). */
+    case "sesion/establecer": {
+      const sesion = accion.payload;
+      if (!esObjeto(sesion) || !sesion.correo || !sesion.nombre) return estado;
+      return {
+        ...estado,
+        sesion: {
+          ...sesion,
+          correo: normalizarCorreo(sesion.correo),
+          rol: sesion.rol === "admin" ? "admin" : "cliente",
+        },
+      };
+    }
+
     default:
       return estado;
   }

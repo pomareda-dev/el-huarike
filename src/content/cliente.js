@@ -78,6 +78,15 @@ export const CAMPOS_AUTH = {
     label: "Contraseña",
     ayuda: "Mínimo 8 caracteres",
   },
+  telefono: {
+    label: "Teléfono",
+    ayuda: "9 dígitos, con o sin +51",
+    placeholder: "987 654 321",
+  },
+  confirmacion: {
+    label: "Confirma tu contraseña",
+    ayuda: "Repite la contraseña para confirmarla",
+  },
 };
 
 /** Navegacion del area de cliente. «Ayuda» lleva al contacto del sitio. */

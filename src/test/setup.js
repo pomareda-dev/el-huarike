@@ -1,6 +1,12 @@
 import "@testing-library/jest-dom/vitest";
-import { afterEach } from "vitest";
+import { afterAll, afterEach, beforeAll } from "vitest";
 import { cleanup } from "@testing-library/react";
+import { server } from "./msw/server.js";
+
+// MSW intercepta el fetch global: cualquier llamada real al API falla el test.
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
 
 // jsdom no trae `matchMedia` ni `scrollTo`: se stubean para que los componentes
 // que consultan preferencias de movimiento o el scroll puedan montarse.

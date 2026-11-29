@@ -150,13 +150,20 @@ El sitio público de El Huarike está implementado en este repositorio con **Vit
 ### Puesta en marcha
 
 ```bash
-npm install       # instala dependencias
-npm run dev       # servidor de desarrollo en http://localhost:5173
-npm run build     # build de producción en dist/
-npm run preview   # sirve el build
-npm test          # 251 tests (Vitest + React Testing Library)
-npm run lint      # ESLint sobre todo el repositorio
+npm install             # instala dependencias
+node scripts/crear-env.mjs  # crea .env.development con VITE_API_URL (no sobrescribe)
+npm run dev             # servidor de desarrollo en http://localhost:5173
+npm run build           # build de producción en dist/
+npm run preview         # sirve el build
+npm test                # suite de Vitest + React Testing Library
+npm run lint            # ESLint sobre todo el repositorio
 ```
+
+La variable de entorno **`VITE_API_URL`** define la base URL del API de El Huarike
+(sin barra final), p. ej. `https://huarike-api.pomareda.dev/api/v1` para el deploy de
+pruebas o `http://localhost:8000/api/v1` para un backend local. El script copia la
+plantilla `env.example`; editá el `.env.development` generado para apuntar a otro
+entorno (los `.env*.local` siguen ignorados por git).
 
 ### Rutas
 
@@ -195,7 +202,7 @@ Tipografía: **Fraunces** para títulos (`display/*`) e **Inter** para la interf
 
 `src/styles/public.css` contiene el shell y las secciones; el tema de Bootstrap se armó sobre los tokens con la API de custom properties, sin recompilar SCSS.
 
-### Estado y persistencia (sin backend)
+### Estado y persistencia
 
 La rúbrica no pide backend y sí nombra `localStorage` para la persistencia, así que el sitio usa:
 
@@ -205,13 +212,62 @@ La rúbrica no pide backend y sí nombra `localStorage` para la persistencia, as
 
 La lógica de negocio pura vive en `src/lib/horario.js` (horarios, turnos por día, fechas sin pasado) y está cubierta por tests.
 
+### Capa común de integración con el API
+
+Todo el frontend habla con el backend a través de una capa común que construyó
+el senior y que **las demás áreas consumen de solo lectura** (los cambios se
+piden por comentario en el PR, no se editan directo). Vive en
+`src/services/api.js`, `src/services/auth.js` y `src/services/foto.js`.
+
+```js
+import { apiFetch, ApiError, paginacion } from "@/services/api";
+import { fotoUrl } from "@/services/foto";
+
+// GET con query y token; POST con cuerpo:
+const carta = await apiFetch("carta");
+const mis = await apiFetch("mis-reservas", { token });
+const creada = await apiFetch("reservas", {
+  metodo: "POST",
+  cuerpo: { fecha: "2026-12-01" },
+  token,
+});
+
+// Toda falla lanza ApiError ya normalizado:
+try {
+  const { datos, meta } = paginacion(await apiFetch("panel/reservas", { token }));
+} catch (error) {
+  if (error instanceof ApiError) {
+    error.status;   // HTTP, 0 si la red falló
+    error.message;  // mensaje listo para mostrar
+    error.errors;   // 422: { campo: [mensajes] }
+    error.campo;    // 401 de login: "correo" | "password"
+    error.motivo;  error.mesas;  // 409 de reservas
+  }
+}
+
+// Fotos: el API guarda rutas relativas ("storage/platos/abc.jpg").
+const src = fotoUrl(plato.foto); // "" si no hay -> Photo muestra su placeholder
+```
+
+- **Sesión**: `useCuenta()` expone `sesion`, `entrar(correo, clave)`,
+  `registrar({nombre, correo, telefono, clave, confirmacion})`, `salir()` y
+  `cargando` (true solo mientras se valida el token guardado al arrancar; las
+  guardas lo respetan). El token se persiste solo en `elhuarike.token.v1`.
+- **Tests**: MSW intercepta `fetch` en Vitest (`src/test/msw/`). Las peticiones
+  no mockadas **fallan el test**. Para un endpoint nuevo: agregá el handler en
+  `src/test/msw/handlers.js` (o `server.use(...)` puntual en tu test) siguiendo
+  el contrato del OpenAPI del backend.
+- **Paginación**: el API pagina de a 6 con `{ data, meta }`; usá
+  `paginacion(respuesta)` en vez de leer el formato a mano.
+
 ### Área de cliente: login, registro y reservas
 
-El área de cliente replica las pantallas de Figma `cliente-login`, `cliente-registro`, `cliente-disponibilidad`, `cliente-seleccion-platos`, `cliente-reserva-nueva`, `cliente-confirmacion`, `cliente-mis-reservas` y el estado `cliente-alta-demanda`, en escritorio y mobile. **Sigue sin backend**: cuentas, sesión, borrador del flujo, reservas y preorden viven en `localStorage`.
+El área de cliente replica las pantallas de Figma `cliente-login`, `cliente-registro`, `cliente-disponibilidad`, `cliente-seleccion-platos`, `cliente-reserva-nueva`, `cliente-confirmacion`, `cliente-mis-reservas` y el estado `cliente-alta-demanda`, en escritorio y mobile. **La sesión ya es real**: login y registro llaman al API (`POST auth/login`, `POST auth/register`), la sesión se abre con el token Bearer devuelto y al arrancar la app se hidrata con `GET auth/me` (un 401 descarta el token). El resto — borrador del flujo, reservas y preorden — sigue en `localStorage` hasta que cada área migre en su fase.
 
 | Clave | Contenido |
 | --- | --- |
-| `elhuarike.cuenta.v1` | Cuentas creadas (correo, nombre, huella de la contraseña) y la sesión activa |
+| `elhuarike.token.v1` | Token Bearer de Sanctum: la única credencial persistida de la sesión |
+| `elhuarike.cuenta.v1` | Lista local de cuentas y sesión activa (superficie de transición que el panel aún consume; ya no se usa para validar credenciales) |
 | `elhuarike.reservas.v1` | Reservas de todas las cuentas del navegador, borrador del flujo y preorden |
 | `elhuarike.mesas.v1` | Las 12 mesas del salón con zona, capacidad y si reciben reservas |
 | `elhuarike.carta.v1` | Categorías y platos de la carta, con su disponibilidad |
@@ -228,8 +284,8 @@ Reglas de negocio, todas en `src/lib/reservas.js` y cubiertas por tests:
 Decisiones de la demostración, para que el jurado no se sorprenda:
 
 - **«Continuar con Google»** no abre ninguna ventana: entra con la cuenta de demostración (`demo@elhuarike.com` / `reservas2024`). La interfaz lo dice con un texto de ayuda.
-- **Cuenta nueva** arranca con dos reservas próximas y una pasada de ejemplo, como la pantalla «Mis reservas» del prototipo. Se pueden cancelar y no vuelven.
-- **La contraseña se guarda como huella no reversible** (`huellaClave()`), no en texto plano. **No es seguridad real**: cualquiera con acceso al navegador puede leer y editar `localStorage`. Es una maqueta de examen parcial, sin servidor ni datos personales reales.
+- **Cuenta nueva** arranca con dos reservas próximas y una pasada de ejemplo, como la pantalla «Mis reservas» del prototipo. Se pueden cancelar y no vuelven. Transición conocida: «Mis reservas» sigue leyendo el store local hasta migrar a `GET mis-reservas`.
+- **El token vive en `localStorage` sin expiración configurada** (decisión documentada del plan de integración). Es un límite conocido y aceptado para este proyecto: la contraseña nunca llega al frontend y la huella local (`huellaClave()`) quedó solo como respaldo de la lista de transición del panel, ya no valida credenciales.
 - **«Ayuda»** del área de cliente lleva a `/contacto` del sitio público, porque el prototipo no tiene pantalla de ayuda propia.
 
 El flujo completo, en orden: `/reservar` (fecha, turno y mesa) → `/reservar/platos` (opcional) → `/reservar/datos` (datos y confirmación) → `/reservar/confirmacion/:folio` → `/mis-reservas`.

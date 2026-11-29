@@ -3,37 +3,24 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { Button, Campo, ToastBrand } from "@/components/ui";
 import { AUTH_LOGIN, CAMPOS_AUTH } from "@/content/cliente";
-import { CUENTA_ADMIN_DEMO } from "@/content/panel";
 import { CONTACTO } from "@/content/sitio";
 import { AuthLayout } from "@/layout/AuthLayout";
-import {
-  buscarCuenta,
-  normalizarCorreo,
-  validarAcceso,
-  validarClave,
-  validarCorreo,
-} from "@/lib/cuenta";
+import { validarClave, validarCorreo } from "@/lib/cuenta";
 import { hoyISO } from "@/lib/horario";
 import { reservasDemoPanel } from "@/lib/panelDemo";
+import { ApiError } from "@/services/api";
 import { useCuenta } from "@/store/cuentaContexto";
 import { useReservas } from "@/store/reservasContexto";
 
 /**
- * Login único de cliente y administrador.
+ * Login único de cliente y administrador contra el API.
  *
- * No hay backend: se validan los datos y se busca la cuenta en el estado
- * guardado. Si el acceso es correcto, la sesión queda en `localStorage` y se
- * retoma la ruta que el cliente había pedido (`/reservar` por defecto).
+ * Las credenciales se validan en el backend: el 401 dice qué campo falló
+ * (`campo`) y el 429 pide esperar. La redirección sigue decidida por el rol
+ * (`admin` → `/panel`, `cliente` → `/reservar`).
  */
 export const Login = () => {
-  const {
-    cuentas,
-    sesion,
-    estaLogueado,
-    entrar,
-    entrarConAdminDemo,
-    entrarConDemo,
-  } = useCuenta();
+  const { sesion, estaLogueado, entrar, entrarConDemo } = useCuenta();
   const { sembrarDemoPanel } = useReservas();
   const navegar = useNavigate();
   const ubicacion = useLocation();
@@ -52,7 +39,8 @@ export const Login = () => {
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
   const [errores, setErrores] = useState({});
-  const [aviso, setAviso] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState(null);
 
   const correoRef = useRef(null);
   const claveRef = useRef(null);
@@ -62,13 +50,30 @@ export const Login = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [estaLogueado, sesion, pedido, navegar]);
 
-  /** Credenciales de demostración del panel, solo si la cuenta no existe. */
-  const esAdminDemo = (correoIngresado, claveIngresada) =>
-    !buscarCuenta(cuentas, correoIngresado) &&
-    normalizarCorreo(correoIngresado) === CUENTA_ADMIN_DEMO.correo &&
-    claveIngresada === CUENTA_ADMIN_DEMO.clave;
+  /** Traduce un fallo del API al formulario (campo) o a un aviso general. */
+  const manejarError = (error) => {
+    if (!(error instanceof ApiError)) {
+      setAviso({ titulo: "Algo falló", mensaje: "Intentá de nuevo en unos instantes." });
+      return;
+    }
+    if (error.deRed) {
+      setAviso({ titulo: "Problema de conexión", mensaje: error.message });
+      return;
+    }
+    if (error.status === 429) {
+      setAviso({ titulo: "Demasiados intentos", mensaje: error.message });
+      return;
+    }
+    if (error.status === 401) {
+      const campo = error.campo === "correo" ? "correo" : "clave";
+      setErrores({ [campo]: error.message });
+      (campo === "correo" ? correoRef : claveRef).current?.focus();
+      return;
+    }
+    setAviso({ titulo: "Algo falló", mensaje: error.message });
+  };
 
-  const enviar = (evento) => {
+  const enviar = async (evento) => {
     evento.preventDefault();
 
     const errorCorreo = validarCorreo(correo);
@@ -79,26 +84,31 @@ export const Login = () => {
       return;
     }
 
-    const resultado = validarAcceso(cuentas, correo, clave);
-    if (resultado.error) {
-      if (esAdminDemo(correo, clave)) {
-        setErrores({});
-        entrarConAdminDemo(CUENTA_ADMIN_DEMO);
-        sembrarDemoPanel(reservasDemoPanel(), hoyISO());
-        return;
-      }
-      setErrores({ [resultado.campo]: resultado.error });
-      (resultado.campo === "correo" ? correoRef : claveRef).current?.focus();
-      return;
-    }
-
     setErrores({});
-    entrar(resultado.cuenta.correo);
+    setEnviando(true);
+    try {
+      const usuario = await entrar(correo, clave);
+      // Transición: el panel aún lee reservas locales hasta migrar al API.
+      if (usuario.rol === "admin") {
+        sembrarDemoPanel(reservasDemoPanel(), hoyISO());
+      }
+    } catch (error) {
+      manejarError(error);
+    } finally {
+      setEnviando(false);
+    }
   };
 
-  const entrarConGoogle = () => {
+  const entrarConGoogle = async () => {
     setErrores({});
-    entrarConDemo();
+    setEnviando(true);
+    try {
+      await entrarConDemo();
+    } catch (error) {
+      manejarError(error);
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -136,11 +146,15 @@ export const Login = () => {
           requerido
         />
 
-        <button type="button" className="auth__link" onClick={() => setAviso(true)}>
+        <button
+          type="button"
+          className="auth__link"
+          onClick={() => setAviso({ titulo: AUTH_LOGIN.recuperarTitulo, mensaje: AUTH_LOGIN.recuperarMensaje(CONTACTO.correo) })}
+        >
           {AUTH_LOGIN.olvide}
         </button>
 
-        <Button type="submit" className="btn-block-brand">
+        <Button type="submit" className="btn-block-brand" disabled={enviando}>
           {AUTH_LOGIN.boton}
         </Button>
 
@@ -151,6 +165,7 @@ export const Login = () => {
           className="btn-block-brand"
           type="button"
           onClick={entrarConGoogle}
+          disabled={enviando}
         >
           {AUTH_LOGIN.google}
         </Button>
@@ -163,11 +178,11 @@ export const Login = () => {
       </form>
 
       <ToastBrand
-        mostrar={aviso}
+        mostrar={Boolean(aviso)}
         tono="info"
-        titulo={AUTH_LOGIN.recuperarTitulo}
-        mensaje={AUTH_LOGIN.recuperarMensaje(CONTACTO.correo)}
-        onClose={() => setAviso(false)}
+        titulo={aviso?.titulo ?? ""}
+        mensaje={aviso?.mensaje ?? ""}
+        onClose={() => setAviso(null)}
       />
     </AuthLayout>
   );

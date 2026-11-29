@@ -4,8 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 
 import { RequiereAdmin } from "@/components/cliente/RequiereAdmin";
-import { CUENTA_ADMIN_DEMO } from "@/content/panel";
-import { huellaClave } from "@/lib/cuenta";
+import { useCuenta } from "@/store/cuentaContexto";
 import {
   estadoCuentaGuardado,
   estadoReservasGuardado,
@@ -13,19 +12,9 @@ import {
 } from "@/test/renderCliente";
 import { Login } from "./Login";
 
-const acceso = (rol, cambios = {}) => ({
+const sinSesion = (cuentas = []) => ({
   version: 1,
-  cuentas: [
-    {
-      correo: "ana.quispe@elhuarike.pe",
-      nombre: "Ana Quispe",
-      clave: huellaClave("reserva2024"),
-      rol,
-      activa: true,
-      creadoEn: "2024-10-24T10:00:00.000Z",
-      ...cambios,
-    },
-  ],
+  cuentas,
   sesion: null,
 });
 
@@ -53,61 +42,17 @@ const escribir = async (correo, clave) => {
 };
 
 describe("login único por rol", () => {
-  it("lleva al panel cuando la cuenta es administradora", async () => {
-    renderCliente(<AppDePrueba />, {
-      route: "/login",
-      cuenta: acceso("admin"),
-    });
+  it("lleva al panel cuando el API devuelve rol admin y siembra el día del panel", async () => {
+    renderCliente(<AppDePrueba />, { route: "/login", cuenta: sinSesion() });
 
-    await escribir("ana.quispe@elhuarike.pe", "reserva2024");
-
-    await waitFor(() => {
-      expect(screen.getByText("Panel administrativo")).toBeInTheDocument();
-    });
-    expect(estadoCuentaGuardado().sesion.rol).toBe("admin");
-  });
-
-  it("lleva al área de cliente cuando la cuenta es de cliente", async () => {
-    renderCliente(<AppDePrueba />, {
-      route: "/login",
-      cuenta: acceso("cliente"),
-    });
-
-    await escribir("ana.quispe@elhuarike.pe", "reserva2024");
-
-    await waitFor(() => {
-      expect(screen.getByText("Área de cliente")).toBeInTheDocument();
-    });
-  });
-
-  it("retoma una ruta del panel pedida antes del login", async () => {
-    renderCliente(<AppDePrueba />, {
-      route: "/login",
-      cuenta: acceso("admin"),
-    });
-
-    // El guard recuerda /panel/protegido en el estado de la navegación; se
-    // prueba el destino directo del login con la misma regla.
-    await escribir("ana.quispe@elhuarike.pe", "reserva2024");
-
-    await waitFor(() => {
-      expect(screen.getByText("Panel administrativo")).toBeInTheDocument();
-    });
-  });
-
-  it("crea la cuenta de demostración y siembra el día del panel", async () => {
-    renderCliente(<AppDePrueba />, {
-      route: "/login",
-      cuenta: { version: 1, cuentas: [], sesion: null },
-    });
-
-    await escribir(CUENTA_ADMIN_DEMO.correo, CUENTA_ADMIN_DEMO.clave);
+    await escribir("ana.quispe@elhuarike.pe", "panel2026");
 
     await waitFor(() => {
       expect(screen.getByText("Panel administrativo")).toBeInTheDocument();
     });
     expect(estadoCuentaGuardado().sesion).toMatchObject({
-      correo: CUENTA_ADMIN_DEMO.correo,
+      correo: "ana.quispe@elhuarike.pe",
+      nombre: "Ana Quispe",
       rol: "admin",
     });
     await waitFor(() => {
@@ -117,20 +62,67 @@ describe("login único por rol", () => {
     });
   });
 
+  it("lleva al área de cliente cuando el API devuelve rol cliente", async () => {
+    renderCliente(<AppDePrueba />, { route: "/login", cuenta: sinSesion() });
+
+    await escribir("demo@elhuarike.com", "reservas2024");
+
+    await waitFor(() => {
+      expect(screen.getByText("Área de cliente")).toBeInTheDocument();
+    });
+    expect(estadoCuentaGuardado().sesion.rol).toBe("cliente");
+  });
+
+  it("retoma el área del rol tras el login (regla de destino por rol)", async () => {
+    renderCliente(<AppDePrueba />, { route: "/login", cuenta: sinSesion() });
+
+    await escribir("ana.quispe@elhuarike.pe", "panel2026");
+
+    // El guard recuerda /panel/protegido en el estado de la navegación; se
+    // prueba el destino directo del login con la misma regla.
+    await waitFor(() => {
+      expect(screen.getByText("Panel administrativo")).toBeInTheDocument();
+    });
+  });
+
   it("explica que la cuenta está desactivada y no abre sesión", async () => {
-    renderCliente(<AppDePrueba />, {
-      route: "/login",
-      cuenta: acceso("cliente", { activa: false }),
+    renderCliente(<AppDePrueba />, { route: "/login", cuenta: sinSesion() });
+
+    await escribir("apagada@elhuarike.com", "clave1234");
+
+    expect(screen.getByText("La cuenta está desactivada.")).toBeInTheDocument();
+    expect(estadoCuentaGuardado().sesion).toBeNull();
+  });
+
+  it("cierra la sesión del API y limpia el token al salir", async () => {
+    const Salir = () => {
+      const { salir } = useCuenta();
+      return (
+        <button type="button" onClick={() => salir()}>
+          Cerrar sesión
+        </button>
+      );
+    };
+    const AppConSalida = () => (
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/reservar" element={<Salir />} />
+      </Routes>
+    );
+    renderCliente(<AppConSalida />, { route: "/login", cuenta: sinSesion() });
+
+    await escribir("demo@elhuarike.com", "reservas2024");
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
     });
 
-    await escribir("ana.quispe@elhuarike.pe", "reserva2024");
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole("button", { name: "Cerrar sesión" }));
 
-    expect(
-      screen.getByText(
-        "Tu cuenta está desactivada. Pide a un administrador que la reactive.",
-      ),
-    ).toBeInTheDocument();
-    expect(estadoCuentaGuardado().sesion).toBeNull();
+    await waitFor(() => {
+      expect(estadoCuentaGuardado().sesion).toBeNull();
+    });
+    expect(window.localStorage.getItem("elhuarike.token.v1")).toBeNull();
   });
 });
 
@@ -138,7 +130,7 @@ describe("guard del panel", () => {
   it("manda al login sin sesión", () => {
     renderCliente(<AppDePrueba />, {
       route: "/panel/protegido",
-      cuenta: { version: 1, cuentas: [], sesion: null },
+      cuenta: sinSesion(),
     });
 
     expect(screen.getByLabelText(/Correo electrónico/i)).toBeInTheDocument();
@@ -163,5 +155,26 @@ describe("guard del panel", () => {
     });
 
     expect(screen.getByText("Área de cliente")).toBeInTheDocument();
+  });
+
+  it("deja pasar a un admin con sesión inyectada", () => {
+    renderCliente(<AppDePrueba />, {
+      route: "/panel/protegido",
+      cuenta: {
+        version: 1,
+        cuentas: [
+          {
+            correo: "ana.quispe@elhuarike.pe",
+            nombre: "Ana Quispe",
+            clave: "x",
+            rol: "admin",
+            activa: true,
+          },
+        ],
+        sesion: { correo: "ana.quispe@elhuarike.pe", nombre: "Ana Quispe", rol: "admin" },
+      },
+    });
+
+    expect(screen.getByText("Panel privado")).toBeInTheDocument();
   });
 });
