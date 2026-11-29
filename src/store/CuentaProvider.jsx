@@ -49,15 +49,19 @@ export const CuentaProvider = ({ children, valorInicial }) => {
     if (!token) return;
 
     let vigente = true;
+    // Solo se aplica el resultado si el token hidratado sigue siendo el
+    // actual: un login nuevo durante la hidratación no debe ser deshecho.
+    const sigueSiendoElToken = () => leer(CLAVE_TOKEN, null) === token;
     meApi(token)
       .then((respuesta) => {
-        if (!vigente) return;
+        if (!vigente || !sigueSiendoElToken()) return;
         dispatch({
           type: "sesion/establecer",
           payload: sesionDeUsuario(respuesta.data),
         });
       })
       .catch((error) => {
+        if (!sigueSiendoElToken()) return;
         // Token inválido o expirado: se descarta y la app queda sin sesión.
         // Un fallo de red NO borra el token: el próximo arranque reintenta.
         if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
