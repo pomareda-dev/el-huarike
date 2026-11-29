@@ -150,13 +150,20 @@ El sitio público de El Huarike está implementado en este repositorio con **Vit
 ### Puesta en marcha
 
 ```bash
-npm install       # instala dependencias
-npm run dev       # servidor de desarrollo en http://localhost:5173
-npm run build     # build de producción en dist/
-npm run preview   # sirve el build
-npm test          # 251 tests (Vitest + React Testing Library)
-npm run lint      # ESLint sobre todo el repositorio
+npm install             # instala dependencias
+node scripts/crear-env.mjs  # crea .env.development con VITE_API_URL (no sobrescribe)
+npm run dev             # servidor de desarrollo en http://localhost:5173
+npm run build           # build de producción en dist/
+npm run preview         # sirve el build
+npm test                # suite de Vitest + React Testing Library
+npm run lint            # ESLint sobre todo el repositorio
 ```
+
+La variable de entorno **`VITE_API_URL`** define la base URL del API de El Huarike
+(sin barra final), p. ej. `https://huarike-api.pomareda.dev/api/v1` para el deploy de
+pruebas o `http://localhost:8000/api/v1` para un backend local. El script copia la
+plantilla `env.example`; editá el `.env.development` generado para apuntar a otro
+entorno (los `.env*.local` siguen ignorados por git).
 
 ### Rutas
 
