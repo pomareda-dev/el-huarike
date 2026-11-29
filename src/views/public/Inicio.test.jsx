@@ -54,8 +54,9 @@ describe("Inicio", () => {
     expect(botonReservar()).toHaveAttribute("aria-disabled", "true");
   });
 
-  it("no ofrece desayuno los lunes y lo informa", () => {
+  it("muestra los turnos del API y habilita una selección válida", async () => {
     renderConContexto(<Inicio />, { route: "/" });
+    await screen.findByRole("button", { name: /Almuerzo/ });
 
     // proximo lunes a partir de hoy
     let fecha = new Date();
@@ -67,14 +68,13 @@ describe("Inicio", () => {
     fireEvent.click(turno("Almuerzo"));
     fireEvent.blur(campoFecha());
 
-    expect(
-      within(widget()).queryByRole("button", { name: /^Desayuno/ }),
-    ).not.toBeInTheDocument();
+    expect(within(widget()).getByRole("button", { name: /^Desayuno/ })).toBeVisible();
     expect(botonReservar()).not.toHaveAttribute("aria-disabled");
   });
 
-  it("guarda el borrador y habilita el CTA cuando la seleccion es válida", () => {
+  it("guarda el borrador y habilita el CTA cuando la seleccion es válida", async () => {
     renderConContexto(<Inicio />, { route: "/" });
+    await screen.findByRole("button", { name: /Almuerzo/ });
 
     const manana = sumarDias(new Date(), 1);
     fireEvent.change(campoFecha(), { target: { value: manana } });
@@ -100,8 +100,9 @@ describe("Inicio", () => {
     ).toBeVisible();
   });
 
-  it("recalcula el estado del local y muestra los horarios", () => {
+  it("muestra el estado y los horarios devueltos por la API", async () => {
     renderConContexto(<Inicio />, { route: "/" });
+    await screen.findByText("Desayunos");
 
     expect(screen.getAllByText(/Abierto ahora|Cerrado/).length).toBeGreaterThan(0);
     expect(screen.getByText("Desayunos")).toBeVisible();

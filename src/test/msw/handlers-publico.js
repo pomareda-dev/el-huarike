@@ -19,8 +19,8 @@ export const promocionesPublicas = [
 ];
 
 export const handlersPublico = [
-  http.get(`${base}/horarios`, () => HttpResponse.json({ estado: { abierto: true, mensaje: "Abierto ahora · cierra a las 17:00" }, horarios: [{ id: 1, nombre: "Almuerzos", dias: [1, 2, 3, 4, 5, 6, 0], abre: "12:00", cierra: "17:00" }] })),
-  http.get(`${base}/turnos`, () => HttpResponse.json({ turnos: [{ id: "almuerzo", nombre: "Almuerzo", slots: ["12:00", "12:30"] }] })),
+  http.get(`${base}/horarios`, () => HttpResponse.json({ estado: { abierto: true, mensaje: "Abierto ahora · cierra a las 17:00" }, horarios: [{ id: 1, nombre: "Desayunos", dias: [2, 3, 4, 5, 6, 0], abre: "08:00", cierra: "12:00" }, { id: 2, nombre: "Almuerzos", dias: [1, 2, 3, 4, 5, 6, 0], abre: "12:00", cierra: "17:00" }] })),
+  http.get(`${base}/turnos`, () => HttpResponse.json({ turnos: [{ id: "desayuno", nombre: "Desayuno", slots: ["08:00"] }, { id: "almuerzo", nombre: "Almuerzo", slots: ["12:00", "12:30"] }] })),
   http.get(`${base}/disponibilidad`, () => HttpResponse.json({ slots: [{ turno: "almuerzo", hora: "12:00", resumen: "Quedan 3 mesas" }] })),
   http.get(`${base}/carta`, () => HttpResponse.json(cartaPublica)),
   http.get(`${base}/promociones`, () => HttpResponse.json({ promociones: promocionesPublicas, filtros: ["desayunos", "almuerzos"] })),
