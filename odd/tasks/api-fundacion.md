@@ -1,0 +1,70 @@
+# Fase 0 — Infraestructura de integración con la API (capa común)
+
+Ejecución del plan `docs/plan-senior-fase-0-infraestructura-api.md` en la rama única
+`feature/api-fundacion`. El usuario revisa antes del push y del PR: **no push, no PR**.
+
+## Specs
+
+- S1: «Crea la rama que se solicita en el plan y haz los commits correspondientes, yo
+  necesito revisarlo antes de hacer el push y PR.» → rama `feature/api-fundacion` desde
+  `main`; commits por unidad de trabajo; sin push/PR.
+- S2 (T0.1): «Verificar en vivo el deploy de pruebas (cURL) y anotar qué datos hay
+  realmente.» → `/up`, `GET carta`, ambos logins demo verificados; hallazgos anotados en el
+  Log y para el cuerpo del PR.
+- S3 (T0.2): «Normalizar fines de línea del repo» → `.gitattributes` con `* text=auto
+  eol=lf`, `git add --renormalize .`, commit `chore` separado y primero de la rama.
+- S4 (T0.3): «Configurar `VITE_API_URL` (`.env.example` / `.env.development`)» con valor
+  `https://huarike-api.pomareda.dev/api/v1` y documentación en la sección instalación del
+  README.
+- S5 (T0.4): Cliente HTTP `apiFetch(ruta, {metodo, cuerpo, query, token})` sobre `fetch`
+  nativo, clase `ApiError` normalizando el contrato de errores (422 `errors`, 401 `campo`,
+  409 `motivo`+`mesas`, 403/404 `message`, 429), error genérico de red accionable, helper
+  `paginacion(respuesta)`. Sin axios. Tests: 200, 401 con campo, 422, 409, 429, red caída.
+- S6 (T0.5): `fotoUrl(rutaRelativa)` en `src/services/foto.js` — prefija el origen del API,
+  vacías → placeholder de `Photo`. Tests: relativa, vacía, absoluta.
+- S7 (T0.6): `src/services/auth.js` con `login`, `registro`, `logout`, `me` contra
+  `auth/*`; el store de cuenta **conserva su interfaz pública** pero llama al API y persiste
+  solo el token (`elhuarike.token.v1`); hidratación al arranque con `GET auth/me` (401 →
+  limpiar token); redirección por rol intacta; `RequiereSesion`/`RequiereAdmin` sin cambios
+  de comportamiento; registro suma teléfono peruano obligatorio y `password_confirmation`;
+  422 mapeado por campo con `role="alert"`; quitar siembra de cuenta local.
+- S8 (T0.7): `npm i -D msw`; `src/test/msw/server.js` con handlers de auth (éxito, 401 con
+  `campo`, 422, 429) y `/up`; tests de sesión/auth reescritos sobre MSW; resto de la suite
+  sin tocar y en verde.
+- S9: «mini-guía de uso» de `apiFetch`/`ApiError`/`fotoUrl` en el **README** (decisión del
+  usuario), más los hallazgos del deploy para el cuerpo del PR (no se escribe el PR).
+- S10: `npm test` completo en verde y `npm run lint` limpio.
+
+## Tasks
+
+| ID | Spec | Ruta | Commit |
+|---|---|---|---|
+| T1 | S1, S3 | Rama `feature/api-fundacion` + `.gitattributes` + renormalize | chore |
+| T2 | S4 | `.env.example`, `.env.development`, README (instalación) | feat |
+| T3 | S5 | `src/services/api.js` + `api.test.js` | feat |
+| T4 | S6 | `src/services/foto.js` + `foto.test.js` | feat |
+| T5 | S7 | `src/services/auth.js`, slice de cuenta en `src/store/`, `Login.jsx`, `Registro.jsx`, hidratación en arranque | feat |
+| T6 | S8 | `npm i -D msw`, `src/test/msw/`, tests de auth reescritos | feat |
+| T7 | S9 | Mini-guía en README, ajustes finales de suite/lint | docs/feat |
+| T8 | S2, S10 | Cierre: checklist del plan, hallazgos del deploy en el Log | (reporte) |
+
+## Log
+
+- L1 (usuario, verbatim): «Empecemos con la implementación de la fase 0 detallada en el plan
+  @docs/plan-senior-fase-0-infraestructura-api.md . Crea la rama que se solicita en el plan y
+  haz los commits correspondientes, yo necesito revisarlo antes de hacer el push y PR. Hazme
+  todas las preguntas necesarias.»
+- L2 (usuario, decisiones): autorizado a leer `/home/laucian/idat/huarike-api/docs/openapi.yaml`
+  y `routes/api.php` como referencia autoritativa; mini-guía de la capa común va en el
+  README del repo.
+- L3 (evidencia T0.1): `/up` OK («Application up»); `GET carta` OK — 8 categorías, 22 platos
+  (21 disponibles, 1 agotado), fotos `null`; login demo `demo@elhuarike.com`/`reservas2024`
+  OK → token `1|…`, rol `cliente`; login admin `ana.quispe@elhuarike.pe`/`panel2026` OK →
+  token `2|…`, rol `admin`. Seeders corrieron en el deploy. El diff fantasma de 108 archivos
+  esperado por el plan no existe hoy (árbol limpio); hay 3 archivos indexados con CRLF que la
+  renormalización de T0.2 corrige.
+- L4 (evidencia OpenAPI): contrato del plan §1 confirmado contra
+  `~/idat/huarike-api/docs/openapi.yaml` y `routes/api.php` (register exige `nombre,
+  correo, telefono, password, password_confirmation`; login 401 con `campo` correo/password;
+  422 con `errors` por campo; 409 con `motivo` y `mesas?`; sin cookies; throttle auth
+  5/min/IP; User snake_case sin contraseña).
