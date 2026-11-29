@@ -43,7 +43,7 @@ Ejecución del plan `docs/plan-senior-fase-0-infraestructura-api.md` en la rama 
 | T2 | S4 | `env.example` + `scripts/crear-env.mjs` + README instalación | `f229947` feat |
 | T3 | S5 | `src/services/api.js` + `api.test.js` | `c71588e` test + `eeefa0a` feat |
 | T4 | S6 | `src/services/foto.js` + `foto.test.js` | `eeefa0a` feat (misma unidad que T3) |
-| T5 | S7 | `src/services/auth.js`, slice de cuenta, `Login`, `Registro`, guardas | `967acae` feat |
+| T5 | S7 | `src/services/auth.js`, slice de cuenta, `Login`, `Registro`, guardas | `967acae` + fixes `b40aa7b`/`bc60070` |
 | T6 | S8 | msw + handlers + tests de auth reescritos | `c71588e` (base) + `967acae` (tests) |
 | T7 | S9 | Mini-guía README + secciones de sesión | `ee562bd` docs |
 | T8 | S2, S10 | Cierre: checklist + hallazgos para el PR | este Log |
@@ -88,3 +88,24 @@ como un único PR de la Fase 0, revisable commit por commit.
 - L8 (evidencia de cierre): suite completa 275 tests en verde (35 archivos),
   `npm run lint` limpio, `npm run build` OK. MSW 3.0.8 (v3 es la major actual;
   `setupServer`/`http` compatibles con el plan que mencionaba v2).
+
+- L9 (revisión nativa, RDD): assess escaló item 2 (seguridad: auth/token/guardas) →
+  tier high, review due. Revisión nativa (lentes risk/resilience/reliability + refuter,
+  linaje review-b6ebb85637fdc910) halló dos CRITICAL que describen la misma carrera:
+  respuestas tardías del token viejo durante la hidratación podían borrar el token
+  nuevo (401) o sobreescribir la sesión nueva (200). Corrección acotada (7 líneas):
+  commit `b40aa7b` — el resultado solo se aplica si el token hidratado sigue siendo
+  el actual. Validador dirigido aprobó y la revisión cerró **approved** (autoridad
+  quemada). Advisory no bloqueantes: R1-001 (handlers MSW persisten las credenciales
+  demo reales del deploy — ya públicas en el plan de main; decisión del dueño del
+  backend rotarlas), R3-003 (tokens mock derivan solo del rol: registros nuevos no
+  tienen identidad propia en tests), R4-002 refuted (logout best-effort).
+- L10 (post-approval): fix `bc60070` — R3-001 advisory: en dev, StrictMode doble-dispara
+  el efecto y `hidratado` dejaba `cargando` en true al recargar con token (rutas
+  guardadas en blanco en `npm run dev`). Corregido sin la guardia de ref; la corrida
+  descartada se anula por su cleanup. Suite serial 275/275 verde, lint limpio. Este
+  commit es posterior al receipt aprobado: revisión manual del usuario pendiente igual.
+- L11 (verificador independiente): PASS en S5/S6/S7; su FAIL de suite fue falso negativo
+  por contención de carga del sistema (load avg 10.46 durante corridas en paralelo
+  con los revisores nativos y el árbol a mitad de corrección): los 9 tests marcados
+  pasan aislados y la suite completa pasa serial (275/275, 44s).
