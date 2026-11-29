@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useState } from "react";
 
 import { CUENTA_DEMO } from "@/content/cliente";
 import { normalizarCorreo, sesionDeUsuario } from "@/lib/cuenta";
@@ -38,11 +38,11 @@ export const CuentaProvider = ({ children, valorInicial }) => {
   const [cargando, setCargando] = useState(
     () => !valorInicial && Boolean(leer(CLAVE_TOKEN, null)),
   );
-  const hidratado = useRef(false);
-
+  // Sin `hidratado`: en desarrollo StrictMode re-dispara el efecto y la
+  // segunda corrida debe volver a hidratar (la primera se descarta por su
+  // cleanup). Sin eso, `cargando` queda en true y las guardas no renderizan.
   useEffect(() => {
-    if (valorInicial || hidratado.current) return;
-    hidratado.current = true;
+    if (valorInicial) return;
 
     // Sin token, `cargando` ya nació en false: no hay nada que validar.
     const token = leer(CLAVE_TOKEN, null);
