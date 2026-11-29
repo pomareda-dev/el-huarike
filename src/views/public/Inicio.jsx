@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Chip,
+  EmptyState,
   Icon,
   Photo,
   Rating,
@@ -14,19 +15,14 @@ import {
   CONTACTO,
   ESPECIALIDADES,
   HERO_SLIDES,
-  HORARIOS_TEXTO,
   IMAGENES,
   PASOS_RESERVA,
-  PROMOCIONES,
   RESENAS,
 } from "@/content/sitio";
-import {
-  esFechaValida,
-  estadoLocal,
-  hoyISO,
-  turnosDeLaFecha,
-} from "@/lib/horario";
+import { esFechaValida, hoyISO } from "@/lib/horario";
 import { useSite } from "@/store/siteContexto";
+import { fotoUrl } from "@/services/foto";
+import { useRecursoPublico } from "./useRecursoPublico";
 
 const INTERVALO_HERO = 6000;
 
@@ -43,21 +39,6 @@ const useMovimientoReducido = () => {
   }, []);
 
   return reducido;
-};
-
-/** Reloj del estado del local, actualizado cada minuto. */
-const useEstadoDelLocal = () => {
-  const [estado, setEstado] = useState(() => estadoLocal());
-
-  useEffect(() => {
-    const temporizador = window.setInterval(
-      () => setEstado(estadoLocal()),
-      60_000,
-    );
-    return () => window.clearInterval(temporizador);
-  }, []);
-
-  return estado;
 };
 
 const Hero = () => {
@@ -157,8 +138,9 @@ const Hero = () => {
   );
 };
 
-const TiraDeEstado = () => {
-  const estado = useEstadoDelLocal();
+const TiraDeEstado = ({ estado, cargando, error, reintentar }) => {
+  if (cargando) return <div className="status-strip" role="status"> <div className="shell status-strip__inner">Cargando estado del local…</div></div>;
+  if (error) return <div className="status-strip"><div className="shell status-strip__inner" role="alert">No pudimos cargar el estado. <Button variante="ghost" tamano="sm" onClick={reintentar}>Reintentar</Button></div></div>;
 
   return (
     <div className="status-strip">
@@ -277,7 +259,15 @@ const WidgetReserva = () => {
   );
   const [tocado, setTocado] = useState(false);
 
-  const turnos = turnosDeLaFecha(borrador.fecha || hoyISO());
+  const fecha = borrador.fecha || hoyISO();
+  const personas = Number(borrador.personas) || 1;
+  const { datos: datosTurnos, cargando: cargandoTurnos, error: errorTurnos, recargar: recargarTurnos } = useRecursoPublico("turnos");
+  const { datos: disponibilidad, cargando: cargandoDisponibilidad } = useRecursoPublico("disponibilidad", { query: { fecha, personas } });
+  const turnos = datosTurnos?.turnos ?? [];
+  const slotsPorTurno = (disponibilidad?.slots ?? []).reduce((resultado, slot) => {
+    resultado[slot.turno] = [...(resultado[slot.turno] ?? []), slot];
+    return resultado;
+  }, {});
   const errores = {};
 
   if (!borrador.fecha) {
@@ -346,7 +336,7 @@ const WidgetReserva = () => {
           id="reserva-personas"
           type="number"
           min={1}
-          max={20}
+          max={6}
           value={borrador.personas}
           onChange={(evento) =>
             actualizarBorrador({ personas: evento.target.value })
@@ -371,6 +361,8 @@ const WidgetReserva = () => {
             *
           </span>
         </span>
+        {cargandoTurnos ? <p className="field__hint" role="status">Cargando turnos…</p> : null}
+        {errorTurnos ? <EmptyState icono="alert" titulo="No pudimos cargar los turnos" accion={<Button variante="secondary" onClick={recargarTurnos}>Reintentar</Button>} /> : null}
         <div
           className="chip-row"
           role="group"
@@ -385,10 +377,11 @@ const WidgetReserva = () => {
               activo={borrador.turno === turno.id}
               onClick={() => actualizarBorrador({ turno: turno.id })}
             >
-              {turno.nombre} · {turno.rango}
+              {turno.nombre} · {turno.slots?.join(" · ")}
             </Chip>
           ))}
         </div>
+        {!cargandoDisponibilidad && borrador.turno && slotsPorTurno[borrador.turno] ? <p className="field__hint" role="status">{slotsPorTurno[borrador.turno].map((slot) => `${slot.hora}: ${slot.resumen}`).join(" · ")}</p> : null}
         {tocado && errores.turno ? (
           <span className="field__error" id="reserva-turno-error" role="alert">
             <Icon name="alert" size={14} />
@@ -445,7 +438,8 @@ const ReservaEnPasos = () => (
 );
 
 const PromocionesVigentes = () => {
-  const destacadas = PROMOCIONES.slice(0, 2);
+  const { datos, cargando, error, recargar } = useRecursoPublico("promociones");
+  const destacadas = (datos?.promociones ?? []).slice(0, 2);
 
   return (
     <section className="band band--surface" aria-labelledby="inicio-promos">
@@ -461,26 +455,25 @@ const PromocionesVigentes = () => {
           }
         />
 
-        <div className="row g-3">
+        {cargando ? <p className="text-body text-muted-ink" role="status">Cargando promociones…</p> : null}
+        {error ? <EmptyState icono="alert" titulo="No pudimos cargar las promociones" mensaje="Inténtalo de nuevo en un momento." accion={<Button variante="secondary" onClick={recargar}>Reintentar</Button>} /> : null}
+        {!cargando && !error && destacadas.length === 0 ? <EmptyState icono="book" titulo="No hay promociones vigentes" mensaje="Vuelve pronto para conocer nuevas ofertas." /> : null}
+        {!cargando && !error ? <div className="row g-3">
           {destacadas.map((promo) => (
             <div className="col-12 col-lg-6" key={promo.id}>
               <article className="promo-card">
                 <Photo
-                  src={promo.foto}
-                  alt={promo.label}
-                  label={promo.label}
+                  src={fotoUrl(promo.foto)}
+                  alt={promo.nombre}
+                  label={promo.nombre}
                   ratio="landscape"
                   className="promo-card__media"
                 />
                 <div className="promo-card__body">
                   <Badge tono="info">{promo.vigencia}</Badge>
                   <h3 className="text-card-title">{promo.nombre}</h3>
-                  <p className="text-body text-muted-ink">{promo.horario}</p>
-                  <p className="text-body text-muted-ink">
-                    {promo.descripcion}
-                  </p>
                   <div className="card-brand__footer">
-                    <span className="price price--lg">{promo.precio}</span>
+                    <span className="price price--lg">{promo.precio_texto}</span>
                     <Button as={Link} to="/promociones" variante="secondary">
                       Ver la promo
                     </Button>
@@ -489,7 +482,7 @@ const PromocionesVigentes = () => {
               </article>
             </div>
           ))}
-        </div>
+        </div> : null}
       </div>
     </section>
   );
@@ -525,8 +518,7 @@ const Resenas = () => (
   </section>
 );
 
-const Ubicacion = () => {
-  const estado = useEstadoDelLocal();
+const Ubicacion = ({ estado, horarios = [] }) => {
 
   return (
     <section
@@ -593,11 +585,11 @@ const Ubicacion = () => {
 
           <hr className="divider" />
 
-          {HORARIOS_TEXTO.map((horario) => (
+          {horarios.map((horario) => (
             <span key={horario.nombre} className="d-flex flex-column">
               <span className="text-body-strong">{horario.nombre}</span>
               <span className="text-body text-muted-ink">
-                {horario.detalle}
+              {horario.dias?.map((dia) => ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"][dia]).join(", ")} · {horario.abre} a {horario.cierra}
               </span>
             </span>
           ))}
@@ -618,16 +610,18 @@ const Ubicacion = () => {
   );
 };
 
-export const Inicio = () => (
-  <>
+export const Inicio = () => {
+  const { datos, cargando, error, recargar } = useRecursoPublico("horarios");
+  const estado = datos?.estado;
+  return <>
     <Hero />
-    <TiraDeEstado />
+    <TiraDeEstado estado={estado} cargando={cargando} error={error} reintentar={recargar} />
     <Historia />
     <Especialidades />
     <ReservaEnPasos />
     <PromocionesVigentes />
     <Resenas />
-    <Ubicacion />
+    <Ubicacion estado={estado ?? { abierto: false }} horarios={datos?.horarios} />
 
     <section className="band band--ink" aria-labelledby="inicio-cta">
       <div className="shell text-center d-flex flex-column align-items-center gap-3">
@@ -653,5 +647,5 @@ export const Inicio = () => (
         </div>
       </div>
     </section>
-  </>
-);
+  </>;
+};

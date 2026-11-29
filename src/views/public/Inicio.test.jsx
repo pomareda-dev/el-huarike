@@ -1,9 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
 
 import { Inicio } from "./Inicio";
 import { estadoGuardado, renderConContexto } from "@/test/renderConContexto";
 import { hoyISO, sumarDias } from "@/lib/horario";
+import { server } from "@/test/msw/server";
+import { handlersPublico } from "@/test/msw/handlers-publico";
+
+beforeEach(() => server.use(...handlersPublico));
 
 // El widget de reserva vive en la seccion "Reserva en 3 pasos".
 const widget = () => screen.getByRole("region", { name: "Reserva en 3 pasos" });

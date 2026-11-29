@@ -5,13 +5,16 @@ import {
   Badge,
   Button,
   Chip,
+  EmptyState,
   Icon,
   Photo,
   SectionHeading,
   ToastBrand,
 } from "@/components/ui";
-import { CONTACTO, FILTROS_PROMOCIONES, PROMOCIONES } from "@/content/sitio";
+import { CONTACTO, FILTROS_PROMOCIONES } from "@/content/sitio";
+import { fotoUrl } from "@/services/foto";
 import { useSite } from "@/store/siteContexto";
+import { useRecursoPublico } from "./useRecursoPublico";
 
 /** Copia al portapapeles con respaldo para navegadores sin `clipboard`. */
 const copiarAlPortapapeles = async (texto) => {
@@ -59,14 +62,26 @@ export const Promociones = () => {
   const [aviso, setAviso] = useState(null);
   const { seleccionarPromocion } = useSite();
   const navigate = useNavigate();
+  const { datos, cargando, error, recargar } = useRecursoPublico("promociones", {
+    query: filtro === "todas" ? undefined : { categoria: filtro },
+  });
+  const promociones = useMemo(
+    () => (datos?.promociones ?? []).map((promo) => ({
+      ...promo,
+      precio: promo.precio_texto,
+      foto: fotoUrl(promo.foto),
+      label: promo.nombre,
+    })),
+    [datos],
+  );
 
-  const destacada = PROMOCIONES.find((promo) => promo.destacada);
+  const destacada = promociones.find((promo) => promo.destacada);
   const resto = useMemo(
     () =>
-      PROMOCIONES.filter((promo) => !promo.destacada).filter(
+      promociones.filter((promo) => !promo.destacada).filter(
         (promo) => filtro === "todas" || promo.categoria === filtro,
       ),
-    [filtro],
+    [filtro, promociones],
   );
 
   const reservarConPromo = (promo) => {
@@ -124,7 +139,11 @@ export const Promociones = () => {
         </div>
       </div>
 
-      {destacada ? (
+      {cargando ? <p className="shell text-body text-muted-ink" role="status">Cargando promociones…</p> : null}
+      {error ? (
+        <div className="shell"><EmptyState icono="alert" titulo="No pudimos cargar las promociones" mensaje="Inténtalo de nuevo en un momento." accion={<Button variante="secondary" onClick={recargar}>Reintentar</Button>} /></div>
+      ) : null}
+      {!cargando && !error && destacada ? (
         <section
           className="band band--alt band--tight"
           aria-labelledby="promo-destacada"
@@ -144,9 +163,6 @@ export const Promociones = () => {
               <div className="promo-featured__body">
                 <Badge tono="accent">{destacada.vigencia}</Badge>
                 <h3 className="text-section">{destacada.nombre}</h3>
-                <p className="text-body text-muted-ink">{destacada.horario}</p>
-                <p className="text-body">{destacada.descripcion}</p>
-
                 <ul className="promo-conditions">
                   {destacada.condiciones.map((condicion) => (
                     <li key={condicion}>
@@ -192,11 +208,11 @@ export const Promociones = () => {
             descripcion="Cada promo tiene su horario y sus condiciones: están escritas para que no haya sorpresas al pagar."
           />
 
-          {resto.length === 0 ? (
+          {!cargando && !error && resto.length === 0 ? (
             <p className="text-body text-muted-ink" role="status">
               No hay promociones en este filtro. Prueba con “Todas”.
             </p>
-          ) : (
+          ) : !cargando && !error ? (
             <div className="row g-3">
               {resto.map((promo) => (
                 <div className="col-12 col-md-6" key={promo.id}>
@@ -211,12 +227,6 @@ export const Promociones = () => {
                     <div className="promo-card__body">
                       <Badge tono="info">{promo.vigencia}</Badge>
                       <h3 className="text-card-title">{promo.nombre}</h3>
-                      <p className="text-caption text-muted-ink">
-                        {promo.horario}
-                      </p>
-                      <p className="text-body text-muted-ink">
-                        {promo.descripcion}
-                      </p>
                       <ul className="promo-conditions">
                         {promo.condiciones.map((condicion) => (
                           <li key={condicion}>
@@ -240,7 +250,7 @@ export const Promociones = () => {
                 </div>
               ))}
             </div>
-          )}
+          ) : null}
         </div>
       </section>
 
