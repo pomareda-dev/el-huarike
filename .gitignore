@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Entorno local generado por scripts/crear-env.mjs (la plantilla versionada es env.example)
+.env
+.env.development
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
