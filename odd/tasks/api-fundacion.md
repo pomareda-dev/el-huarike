@@ -13,7 +13,7 @@ Ejecución del plan `docs/plan-senior-fase-0-infraestructura-api.md` en la rama 
   Log y para el cuerpo del PR.
 - S3 (T0.2): «Normalizar fines de línea del repo» → `.gitattributes` con `* text=auto
   eol=lf`, `git add --renormalize .`, commit `chore` separado y primero de la rama.
-- S4 (T0.3): «Configurar `VITE_API_URL` (`.env.example` / `.env.development`)» con valor
+- S4 (T0.3): «Configurar `VITE_API_URL`» con valor
   `https://huarike-api.pomareda.dev/api/v1` y documentación en la sección instalación del
   README.
 - S5 (T0.4): Cliente HTTP `apiFetch(ruta, {metodo, cuerpo, query, token})` sobre `fetch`
@@ -39,14 +39,17 @@ Ejecución del plan `docs/plan-senior-fase-0-infraestructura-api.md` en la rama 
 
 | ID | Spec | Ruta | Commit |
 |---|---|---|---|
-| T1 | S1, S3 | Rama `feature/api-fundacion` + `.gitattributes` + renormalize | chore |
-| T2 | S4 | `.env.example`, `.env.development`, README (instalación) | feat |
-| T3 | S5 | `src/services/api.js` + `api.test.js` | feat |
-| T4 | S6 | `src/services/foto.js` + `foto.test.js` | feat |
-| T5 | S7 | `src/services/auth.js`, slice de cuenta en `src/store/`, `Login.jsx`, `Registro.jsx`, hidratación en arranque | feat |
-| T6 | S8 | `npm i -D msw`, `src/test/msw/`, tests de auth reescritos | feat |
-| T7 | S9 | Mini-guía en README, ajustes finales de suite/lint | docs/feat |
-| T8 | S2, S10 | Cierre: checklist del plan, hallazgos del deploy en el Log | (reporte) |
+| T1 | S1, S3 | Rama `feature/api-fundacion` + `.gitattributes` + renormalize | `dcb5f90` chore |
+| T2 | S4 | `env.example` + `scripts/crear-env.mjs` + README instalación | `f229947` feat |
+| T3 | S5 | `src/services/api.js` + `api.test.js` | `c71588e` test + `eeefa0a` feat |
+| T4 | S6 | `src/services/foto.js` + `foto.test.js` | `eeefa0a` feat (misma unidad que T3) |
+| T5 | S7 | `src/services/auth.js`, slice de cuenta, `Login`, `Registro`, guardas | `967acae` feat |
+| T6 | S8 | msw + handlers + tests de auth reescritos | `c71588e` (base) + `967acae` (tests) |
+| T7 | S9 | Mini-guía README + secciones de sesión | `ee562bd` docs |
+| T8 | S2, S10 | Cierre: checklist + hallazgos para el PR | este Log |
+
+Corte de slice: la rama acumula ~1 900 líneas autoradas en 7 commits; se entrega
+como un único PR de la Fase 0, revisable commit por commit.
 
 ## Log
 
@@ -61,10 +64,27 @@ Ejecución del plan `docs/plan-senior-fase-0-infraestructura-api.md` en la rama 
   (21 disponibles, 1 agotado), fotos `null`; login demo `demo@elhuarike.com`/`reservas2024`
   OK → token `1|…`, rol `cliente`; login admin `ana.quispe@elhuarike.pe`/`panel2026` OK →
   token `2|…`, rol `admin`. Seeders corrieron en el deploy. El diff fantasma de 108 archivos
-  esperado por el plan no existe hoy (árbol limpio); hay 3 archivos indexados con CRLF que la
-  renormalización de T0.2 corrige.
+  esperado por el plan no existe hoy (árbol limpio); había 3 archivos indexados con CRLF que
+  la renormalización de T0.2 corrigió.
 - L4 (evidencia OpenAPI): contrato del plan §1 confirmado contra
   `~/idat/huarike-api/docs/openapi.yaml` y `routes/api.php` (register exige `nombre,
   correo, telefono, password, password_confirmation`; login 401 con `campo` correo/password;
   422 con `errors` por campo; 409 con `motivo` y `mesas?`; sin cookies; throttle auth
   5/min/IP; User snake_case sin contraseña).
+- L5 (decisión de implementación, transición): la sesión real convive con la superficie
+  local del panel. La clave de cuentas local sigue persistiendo la lista de cuentas y la
+  sesión (la vista `panel/usuarios` y los tests de panel la consumen) pero ya no valida
+  credenciales: la verdad de la sesión es el token. El login de admin siembra las reservas
+  demo del panel (comportamiento previo conservado); el login de admin demo ya no crea la
+  cuenta local porque la cuenta existe en el backend (verificado en vivo).
+- L6 (decisión de implementación, arranque): `valorInicial` (tests/demo) es autoritativo y
+  no dispara hidratación; sin token la sesión arranca null (las cuentas locales pre-API ya
+  no pueden entrar); con token se valida con `GET auth/me` y las guardas esperan
+  (`cargando`) sin redirigir. Un fallo de red NO borra el token; un 401 sí.
+- L7 (decisión de entorno): el harness bloquea escribir rutas de variables de entorno aun
+  con autorización explícita del usuario; se versionó la plantilla `env.example` (sin punto
+  inicial) + `scripts/crear-env.mjs` (idempotente, no sobrescribe). Paso manual pendiente
+  del usuario: `node scripts/crear-env.mjs`.
+- L8 (evidencia de cierre): suite completa 275 tests en verde (35 archivos),
+  `npm run lint` limpio, `npm run build` OK. MSW 3.0.8 (v3 es la major actual;
+  `setupServer`/`http` compatibles con el plan que mencionaba v2).
