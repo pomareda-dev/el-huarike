@@ -3,8 +3,9 @@ import { Link } from "react-router-dom";
 import { Modal } from "react-bootstrap";
 
 import { Badge, Button, Chip, EmptyState, Icon, Photo } from "@/components/ui";
-import { ESPECIALIDADES, FILTROS_CARTA } from "@/content/sitio";
-import { useCarta } from "@/store/cartaContexto";
+import { FILTROS_CARTA } from "@/content/sitio";
+import { fotoUrl } from "@/services/foto";
+import { useRecursoPublico } from "./useRecursoPublico";
 
 /** Minusculas y sin tildes, para que "cebiche" encuentre "Cebiche clásico". */
 const normalizar = (texto) =>
@@ -35,7 +36,22 @@ const estadoInicial = {
 };
 
 export const Carta = () => {
-  const { categoriasActivas: categoriasCarta } = useCarta();
+  const { datos, cargando, error, recargar } = useRecursoPublico("carta");
+  const categoriasCarta = useMemo(
+    () =>
+      (datos?.categorias ?? [])
+        .filter((categoria) => categoria.activa !== false)
+        .map((categoria) => ({
+          ...categoria,
+          id: String(categoria.id),
+          platos: (categoria.platos ?? []).map((plato) => ({
+            ...plato,
+            id: String(plato.id),
+            foto: fotoUrl(plato.foto),
+          })),
+        })),
+    [datos],
+  );
   const [categoria, setCategoria] = useState(estadoInicial.categoria);
   const [filtro, setFiltro] = useState(estadoInicial.filtro);
   const [busqueda, setBusqueda] = useState(estadoInicial.busqueda);
@@ -156,8 +172,22 @@ export const Carta = () => {
       <section
         className="band band--surface band--tight"
         aria-label="Platos de la carta"
+        aria-busy={cargando}
       >
         <div className="shell">
+          {cargando ? (
+            <p className="text-body text-muted-ink" role="status">Cargando la carta…</p>
+          ) : null}
+          {error ? (
+            <EmptyState
+              icono="alert"
+              titulo="No pudimos cargar la carta"
+              mensaje="Revisa tu conexión e inténtalo de nuevo."
+              accion={<Button variante="secondary" onClick={recargar}>Reintentar</Button>}
+            />
+          ) : null}
+          {!cargando && !error ? (
+            <>
           <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
             <div className="chip-row">
               {FILTROS_CARTA.map((opcion) => (
@@ -210,7 +240,7 @@ export const Carta = () => {
                               </h3>
                               {plato.disponible ? null : (
                                 <Badge tono="danger" icono="alert">
-                                  Agotado hoy
+                                  Agotado
                                 </Badge>
                               )}
                             </div>
@@ -259,7 +289,7 @@ export const Carta = () => {
               <div className="rail">
                 <div className="rail-card">
                   <h2 className="text-card-title">Especialidades de la casa</h2>
-                  {ESPECIALIDADES.slice(0, 3).map((plato) => (
+                  {categoriasCarta.flatMap((categoria) => categoria.platos).slice(0, 3).map((plato) => (
                     <div className="mini-dish" key={plato.id}>
                       <Photo
                         src={plato.foto}
@@ -306,6 +336,8 @@ export const Carta = () => {
             Los precios incluyen IGV. Las fotos son referenciales. La
             disponibilidad de platos puede variar según la pesca del día.
           </p>
+            </>
+          ) : null}
         </div>
       </section>
 

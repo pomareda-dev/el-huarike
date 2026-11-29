@@ -1,16 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 
 import { Promociones } from "./Promociones";
+import { server } from "@/test/msw/server";
+import { handlersPublico } from "@/test/msw/handlers-publico";
 import {
   estadoGuardado,
   renderConContexto,
   stubPortapapeles,
 } from "@/test/renderConContexto";
 
+beforeEach(() => server.use(...handlersPublico));
+
 describe("Promociones", () => {
-  it("muestra la promo destacada con su código y sus condiciones", () => {
+  it("muestra la promo destacada con su código y sus condiciones", async () => {
     renderConContexto(<Promociones />, { route: "/promociones" });
+    await screen.findByRole("heading", { name: "Martes de cebiche 2×1" });
 
     expect(
       screen.getByRole("heading", { name: "Martes de cebiche 2×1" }),
@@ -24,6 +29,7 @@ describe("Promociones", () => {
   it("copia el código al portapapeles y lo confirma con un aviso", async () => {
     const writeText = stubPortapapeles();
     renderConContexto(<Promociones />, { route: "/promociones" });
+    await screen.findByRole("button", { name: "Copiar código" });
 
     fireEvent.click(screen.getByRole("button", { name: "Copiar código" }));
 
@@ -33,8 +39,9 @@ describe("Promociones", () => {
     expect(writeText).toHaveBeenCalledWith("CEBICHE2X1");
   });
 
-  it("guarda la promoción elegida para la reserva", () => {
+  it("guarda la promoción elegida para la reserva", async () => {
     renderConContexto(<Promociones />, { route: "/promociones" });
+    await screen.findByRole("button", { name: "Reservar con esta promo" });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Reservar con esta promo" }),
@@ -46,8 +53,9 @@ describe("Promociones", () => {
     });
   });
 
-  it("filtra la grilla por categoría sin ocultar la promo destacada", () => {
+  it("filtra la grilla por categoría sin ocultar la promo destacada", async () => {
     renderConContexto(<Promociones />, { route: "/promociones" });
+    await screen.findByRole("heading", { name: "Martes de cebiche 2×1" });
 
     fireEvent.click(screen.getByRole("button", { name: "Desayunos" }));
 
@@ -62,8 +70,9 @@ describe("Promociones", () => {
     ).toBeVisible();
   });
 
-  it("avisa cuando el filtro elegido no tiene promociones", () => {
+  it("avisa cuando el filtro elegido no tiene promociones", async () => {
     renderConContexto(<Promociones />, { route: "/promociones" });
+    await screen.findByRole("heading", { name: "Martes de cebiche 2×1" });
 
     fireEvent.click(screen.getByRole("button", { name: "Familia" }));
     fireEvent.click(screen.getByRole("button", { name: "Almuerzos" }));

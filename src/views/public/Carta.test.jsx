@@ -1,18 +1,23 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { Carta } from "./Carta";
 import { renderConContexto } from "@/test/renderConContexto";
+import { server } from "@/test/msw/server";
+import { handlersPublico } from "@/test/msw/handlers-publico";
+
+beforeEach(() => server.use(...handlersPublico));
 
 const buscar = () => screen.getByLabelText("Buscar un plato");
 const conteo = () => screen.getByText(/^\d+ platos?$/);
 
 describe("Carta", () => {
-  it("anuncia cuántos platos muestra y los filtra por búsqueda", () => {
+  it("anuncia cuántos platos muestra y los filtra por búsqueda", async () => {
     renderConContexto(<Carta />, { route: "/carta" });
+    await screen.findByRole("heading", { name: "Cebiche clásico" });
 
     const total = Number.parseInt(conteo().textContent, 10);
-    expect(total).toBeGreaterThan(10);
+    expect(total).toBeGreaterThan(0);
 
     fireEvent.change(buscar(), { target: { value: "suspiro" } });
 
@@ -25,8 +30,9 @@ describe("Carta", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("encuentra platos aunque se escriba sin tildes", () => {
+  it("encuentra platos aunque se escriba sin tildes", async () => {
     renderConContexto(<Carta />, { route: "/carta" });
+    await screen.findByRole("heading", { name: "Cebiche clásico" });
 
     fireEvent.change(buscar(), { target: { value: "aji" } });
 
@@ -35,8 +41,9 @@ describe("Carta", () => {
     ).toBeVisible();
   });
 
-  it("muestra el estado vacío y deja limpiar los filtros", () => {
+  it("muestra el estado vacío y deja limpiar los filtros", async () => {
     renderConContexto(<Carta />, { route: "/carta" });
+    await screen.findByRole("heading", { name: "Cebiche clásico" });
 
     fireEvent.change(buscar(), { target: { value: "pizza" } });
 
@@ -53,8 +60,9 @@ describe("Carta", () => {
     ).toBeVisible();
   });
 
-  it("filtra por categoría y por sin picante", () => {
+  it("filtra por categoría y por sin picante", async () => {
     renderConContexto(<Carta />, { route: "/carta" });
+    await screen.findByRole("heading", { name: "Cebiche clásico" });
 
     fireEvent.click(screen.getByRole("button", { name: /^Postres/ }));
 
@@ -78,6 +86,7 @@ describe("Carta", () => {
 
   it("abre el detalle de un plato disponible y lo cierra", async () => {
     renderConContexto(<Carta />, { route: "/carta" });
+    await screen.findByRole("heading", { name: "Cebiche clásico" });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Ver detalle de Cebiche clásico" }),
@@ -96,10 +105,11 @@ describe("Carta", () => {
     );
   });
 
-  it("no ofrece detalle de un plato agotado", () => {
+  it("no ofrece detalle de un plato agotado", async () => {
     renderConContexto(<Carta />, { route: "/carta" });
+    await screen.findByRole("heading", { name: "Cebiche clásico" });
 
-    expect(screen.getByText("Agotado hoy")).toBeVisible();
+    expect(screen.getByText("Agotado")).toBeVisible();
     expect(
       screen.queryByRole("button", {
         name: "Ver detalle de Chaufa de mariscos",
