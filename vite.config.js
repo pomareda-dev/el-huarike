@@ -15,5 +15,9 @@ export default defineConfig({
     css: false,
     setupFiles: ["./src/test/setup.js"],
     include: ["src/**/*.test.{js,jsx}"],
+    // El API de los tests es el deploy de pruebas; los handlers de MSW lo interceptan.
+    env: {
+      VITE_API_URL: "https://huarike-api.pomareda.dev/api/v1",
+    },
   },
 });
