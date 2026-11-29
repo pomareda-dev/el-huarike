@@ -9,8 +9,12 @@ import { useCuenta } from "@/store/cuentaContexto";
  * vuelve a su área: el panel no es una pantalla que el cliente pueda ver.
  */
 export const RequiereAdmin = ({ children }) => {
-  const { sesion } = useCuenta();
+  const { sesion, cargando } = useCuenta();
   const ubicacion = useLocation();
+
+  // Mientras se valida el token guardado no se decide nada: la sesión
+  // todavía puede hidratarse desde el API.
+  if (cargando) return null;
 
   if (!sesion) {
     return (

@@ -9,8 +9,12 @@ import { useCuenta } from "@/store/cuentaContexto";
  * se recuerda la ruta pedida para retomarla después de ingresar.
  */
 export const RequiereSesion = ({ children }) => {
-  const { estaLogueado } = useCuenta();
+  const { estaLogueado, cargando } = useCuenta();
   const ubicacion = useLocation();
+
+  // Mientras se valida el token guardado no se decide nada: la sesión
+  // todavía puede hidratarse desde el API.
+  if (cargando) return null;
 
   if (!estaLogueado) {
     return (

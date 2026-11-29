@@ -9,6 +9,8 @@
 const CLAVE_SITIO = "elhuarike.sitio.v1";
 /** Cuentas de demostración del área de cliente y sesión activa. */
 const CLAVE_CUENTA = "elhuarike.cuenta.v1";
+/** Token Bearer de Sanctum: la única credencial persistida de la sesión. */
+const CLAVE_TOKEN = "elhuarike.token.v1";
 /** Reservas y borrador del flujo de reserva del cliente. */
 const CLAVE_RESERVAS = "elhuarike.reservas.v1";
 /** Mesas del salon editables por el panel administrativo. */
@@ -65,4 +67,4 @@ export const borrar = (clave) => {
   }
 };
 
-export { CLAVE_SITIO, CLAVE_CUENTA, CLAVE_RESERVAS, CLAVE_MESAS, CLAVE_CARTA };
+export { CLAVE_SITIO, CLAVE_CUENTA, CLAVE_TOKEN, CLAVE_RESERVAS, CLAVE_MESAS, CLAVE_CARTA };

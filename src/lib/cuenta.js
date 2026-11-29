@@ -140,3 +140,17 @@ export const sesionDeCuenta = (cuenta) => ({
   nombre: cuenta.nombre,
   rol: cuenta.rol ?? "cliente",
 });
+
+/**
+ * Sesión a partir del usuario que devuelve el API (snake_case).
+ * Mantiene los campos que ya consumen vistas y guardas (`correo`, `nombre`,
+ * `rol`) y agrega los que trae el backend: teléfono e id.
+ */
+export const sesionDeUsuario = (usuario = {}) => ({
+  id: typeof usuario.id === "number" ? usuario.id : null,
+  correo: normalizarCorreo(usuario.correo),
+  nombre: String(usuario.nombre ?? "").trim(),
+  telefono: usuario.telefono ?? null,
+  rol: usuario.rol === "admin" ? "admin" : "cliente",
+  activa: usuario.activa !== false,
+});

@@ -252,3 +252,51 @@ describe("cuentaReducer · defensas de la hidratación y la demo", () => {
     expect(intento.cuentas[0].rol).toBe("cliente");
   });
 });
+
+describe("cuentaReducer · sesión desde el API", () => {
+  const sesionApi = (cambios = {}) => ({
+    id: 2,
+    correo: "Lucia.Ramirez@Correo.PE ",
+    nombre: "Lucía Ramírez",
+    telefono: "+51 987 654 321",
+    rol: "cliente",
+    activa: true,
+    ...cambios,
+  });
+
+  it("sesion/establecer deja la sesión del usuario del API", () => {
+    const resultado = cuentaReducer(estado(), {
+      type: "sesion/establecer",
+      payload: sesionApi({ rol: "admin" }),
+    });
+
+    expect(resultado.sesion).toMatchObject({
+      correo: "lucia.ramirez@correo.pe",
+      nombre: "Lucía Ramírez",
+      rol: "admin",
+    });
+    expect(resultado.cuentas).toHaveLength(0);
+  });
+
+  it("ignora una sesión sin correo o sin nombre", () => {
+    const sinCorreo = cuentaReducer(estado(), {
+      type: "sesion/establecer",
+      payload: sesionApi({ correo: "" }),
+    });
+    expect(sinCorreo.sesion).toBeNull();
+
+    const sinNombre = cuentaReducer(estado(), {
+      type: "sesion/establecer",
+      payload: { correo: "a@b.pe", nombre: "" },
+    });
+    expect(sinNombre.sesion).toBeNull();
+  });
+
+  it("un rol desconocido no se promueve a admin", () => {
+    const resultado = cuentaReducer(estado(), {
+      type: "sesion/establecer",
+      payload: sesionApi({ rol: "superusuario" }),
+    });
+    expect(resultado.sesion.rol).toBe("cliente");
+  });
+});

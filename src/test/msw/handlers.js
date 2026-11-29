@@ -39,6 +39,11 @@ function noAutorizado(cuerpo) {
   return HttpResponse.json(cuerpo, { status: 401 });
 }
 
+function digitosPeruanos(telefono) {
+  const digitos = String(telefono ?? "").replace(/\D/g, "");
+  return digitos.startsWith("51") ? digitos.slice(2) : digitos;
+}
+
 export const handlers = [
   // POST auth/login
   http.post(`${base}/auth/login`, async ({ request }) => {
@@ -69,14 +74,20 @@ export const handlers = [
     const { nombre, correo, telefono, password, password_confirmation } =
       await request.json();
     const errors = {};
-    if (!nombre || nombre.length < 3) errors.nombre = ["El nombre debe tener al menos 3 caracteres."];
-    if (!correo?.includes("@")) errors.correo = ["El correo no es válido."];
+    if (!nombre || nombre.length < 3) {
+      errors.nombre = ["El nombre debe tener al menos 3 caracteres."];
+    }
+    if (!correo || !correo.includes("@")) errors.correo = ["El correo no es válido."];
     if (correosRegistrados.has(correo)) errors.correo = ["El correo ya está registrado."];
-    if (!/^\+?51\d{0,2}[\s-]?\d{3}[\s-]?\d{3}$|^\d{9}$/.test(telefono ?? "")) {
+    if (digitosPeruanos(telefono).length !== 9) {
       errors.telefono = ["El teléfono debe tener 9 dígitos."];
     }
-    if (!password || password.length < 8) errors.password = ["La contraseña debe tener al menos 8 caracteres."];
-    if (password !== password_confirmation) errors.password_confirmation = ["Las contraseñas no coinciden."];
+    if (!password || password.length < 8) {
+      errors.password = ["La contraseña debe tener al menos 8 caracteres."];
+    }
+    if (password !== password_confirmation) {
+      errors.password_confirmation = ["Las contraseñas no coinciden."];
+    }
     if (Object.keys(errors).length > 0) {
       return HttpResponse.json(
         { message: "Los datos enviados no son válidos", errors },
