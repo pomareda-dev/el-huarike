@@ -17,7 +17,7 @@ import { useCuenta } from "@/store/cuentaContexto";
  * (`admin` → `/panel`, `cliente` → `/reservar`).
  */
 export const Login = () => {
-  const { sesion, estaLogueado, entrar, entrarConDemo } = useCuenta();
+  const { sesion, estaLogueado, entrar } = useCuenta();
   const navegar = useNavigate();
   const ubicacion = useLocation();
   const pedido = ubicacion.state?.desde ?? null;
@@ -91,18 +91,6 @@ export const Login = () => {
     }
   };
 
-  const entrarConGoogle = async () => {
-    setErrores({});
-    setEnviando(true);
-    try {
-      await entrarConDemo();
-    } catch (error) {
-      manejarError(error);
-    } finally {
-      setEnviando(false);
-    }
-  };
-
   return (
     <AuthLayout titulo="Ingresar" pie={AUTH_LOGIN.pieLegal}>
       <h1 className="auth__title">{AUTH_LOGIN.titulo}</h1>
@@ -151,17 +139,6 @@ export const Login = () => {
         </Button>
 
         <p className="auth__separador">o</p>
-
-        <Button
-          variante="secondary"
-          className="btn-block-brand"
-          type="button"
-          onClick={entrarConGoogle}
-          disabled={enviando}
-        >
-          {AUTH_LOGIN.google}
-        </Button>
-        <p className="field__hint">{AUTH_LOGIN.demoNota}</p>
 
         <p className="auth__cuenta">
           {AUTH_LOGIN.preguntaCuenta}

@@ -273,7 +273,7 @@ export const Preorden = () => {
               <Button variante="secondary" onClick={() => seguir(true)}>
                 {PREORDEN.sinPreorden}
               </Button>
-              <Link className="auth__link" to="/reservar">
+              <Link className="auth__link mx-auto" to="/reservar">
                 {PREORDEN.volver}
               </Link>
             </div>

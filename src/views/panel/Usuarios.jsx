@@ -276,7 +276,7 @@ export const Usuarios = () => {
       />
 
       <section className="panel-card" aria-label="Filtros de usuarios">
-        <div className="panel-filtros">
+        <div className="panel-filtros align-items-start">
           <div className="panel-filtros__campo">
             <Campo
               id="usuarios-buscar"
