@@ -149,7 +149,7 @@ describe("Login", () => {
 });
 
 describe("Registro", () => {
-  it("crea la cuenta con token, abre la sesión y siembra las reservas de ejemplo", async () => {
+  it("crea la cuenta con token y abre la sesión sin sembrar reservas locales", async () => {
     renderCliente(<Registro />, { route: "/registro", cuenta: sinSesion() });
     const usuario = await escribirRegistro();
 
@@ -163,12 +163,7 @@ describe("Registro", () => {
       rol: "cliente",
     });
     expect(tokenGuardado()).toBe("mock-token-cliente");
-    await waitFor(() => {
-      expect(estadoReservasGuardado().reservas).toHaveLength(3);
-    });
-    expect(
-      estadoReservasGuardado().reservas.every((r) => r.correo === "lucia.ramirez@correo.pe"),
-    ).toBe(true);
+    expect(estadoReservasGuardado().reservas).toHaveLength(0);
   });
 
   it("mapea el 422 de correo duplicado al campo del formulario", async () => {
