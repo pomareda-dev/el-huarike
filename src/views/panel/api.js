@@ -78,6 +78,22 @@ export const crearPlatoPanel = (token, cuerpo) =>
 export const editarPlatoPanel = (token, id, cuerpo) =>
   apiFetch(`panel/platos/${id}`, { metodo: "PUT", cuerpo, token });
 
+/** Crea una categoría; la posición por defecto la resuelve el servidor. */
+export const crearCategoriaPanel = (token, cuerpo) =>
+  apiFetch("panel/categorias", { metodo: "POST", cuerpo, token });
+
+/** Renombra una categoría. */
+export const renombrarCategoriaPanel = (token, id, cuerpo) =>
+  apiFetch(`panel/categorias/${id}`, { metodo: "PUT", cuerpo, token });
+
+/** Edita posición/activación de una categoría (requiere nombre). */
+export const editarCategoriaPanel = (token, id, cuerpo) =>
+  apiFetch(`panel/categorias/${id}`, { metodo: "PUT", cuerpo, token });
+
+/** Borra una categoría; el servidor la rechaza si tiene platos. */
+export const borrarCategoriaPanel = (token, id) =>
+  apiFetch(`panel/categorias/${id}`, { metodo: "DELETE", token });
+
 /**
  * Descarga el CSV de reservas con el token (blob + `<a download>`): un
  * `<a href>` directo no llevaría el header de autorización. Los fallos se

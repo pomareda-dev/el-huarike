@@ -322,6 +322,17 @@ export const COPY_CATEGORIAS = {
   exitoRenombrar: "Categoría renombrada",
   exitoEstado: "Categoría actualizada",
   vacio: "Todavía no hay categorías",
+  cargando: "Cargando las categorías…",
+  errorTitulo: "No pudimos cargar las categorías",
+  errorTexto:
+    "El servidor no respondió. Puedes reintentar; si sigue fallando, revisa tu conexión.",
+  reintentar: "Reintentar",
+  borrar: "Borrar",
+  confirmarBorrar: (nombre) => `¿Borrar ${nombre}?`,
+  borrarTexto:
+    "La categoría desaparece de la carta. El servidor rechaza el borrado si todavía tiene platos.",
+  borrarConfirmar: "Borrar categoría",
+  exitoBorrar: "Categoría borrada",
 };
 
 export const COPY_REPORTES = {

@@ -1,11 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
+import { http, HttpResponse } from "msw";
 
-import { cuentaAdmin, estadoCartaGuardado, renderPanel } from "@/test/renderPanel";
+import { urlApi } from "@/services/api";
+import { server } from "@/test/msw/server";
+import {
+  handlersPanel,
+  reiniciarFixturasPanel,
+  sembrarCartaPanel,
+} from "@/test/handlers-panel";
+import { cuentaAdmin, conTokenPanel, estadoCartaGuardado, renderPanel } from "@/test/renderPanel";
 import { Categorias } from "./Categorias";
 import { PlatoEditar } from "./PlatoEditar";
+
+const base = urlApi();
 
 const plato = (id, nombre, categoria = {}) => ({
   id,
@@ -52,30 +62,59 @@ const montar = (route, valorCarta = carta()) =>
     carta: valorCarta,
   });
 
-const filaCategoria = (nombre) =>
-  screen.getByText(nombre).closest(".panel-categorias__fila");
+describe("Categorías de la carta contra /panel/categorias", () => {
+  beforeEach(() => {
+    reiniciarFixturasPanel();
+    conTokenPanel();
+    server.use(...handlersPanel);
+  });
 
-describe("Categorías de la carta", () => {
-  it("crea una categoría con identificador único", async () => {
-    montar("/panel/carta/categorias");
+  const montar = () =>
+    renderPanel(
+      <Routes>
+        <Route path="/panel/carta/categorias" element={<Categorias />} />
+      </Routes>,
+      { route: "/panel/carta/categorias", cuenta: cuentaAdmin() },
+    );
+
+  const filaCategoria = (nombre) =>
+    screen.getByText(nombre).closest(".panel-categorias__fila");
+
+  const esperarLista = async () => {
+    await screen.findByText("Cebiches y tiraditos");
+    await screen.findByText("4 categorías · 12 platos");
+  };
+
+  it("lista las categorías del servidor con su conteo", async () => {
+    montar();
+
+    await esperarLista();
+    expect(within(filaCategoria("Piqueos")).getByText("Activa")).toBeInTheDocument();
+    expect(
+      within(filaCategoria("Cebiches y tiraditos")).getByRole("button", {
+        name: "Subir categoría",
+      }),
+    ).toBeDisabled();
+  });
+
+  it("crea una categoría vía POST y la muestra", async () => {
+    montar();
     const usuario = userEvent.setup();
+    await esperarLista();
 
     await usuario.click(screen.getByRole("button", { name: "Nueva categoría" }));
     const dialogo = within(screen.getByRole("dialog"));
-    await usuario.type(dialogo.getByLabelText(/Nombre de la categoría/), "Combos");
+    await usuario.type(dialogo.getByLabelText(/Nombre de la categoría/), "Bebidas");
     await usuario.click(dialogo.getByRole("button", { name: "Crear" }));
 
-    await waitFor(() => {
-      expect(
-        estadoCartaGuardado().categorias.find((categoria) => categoria.id === "combos"),
-      ).toMatchObject({ nombre: "Combos", activa: true, platos: [] });
-    });
-    expect(screen.getByText("Combos")).toBeInTheDocument();
+    expect(await screen.findByText("Bebidas")).toBeInTheDocument();
+    expect(await screen.findByText("5 categorías · 12 platos")).toBeInTheDocument();
   });
 
-  it("no crea una categoría con un nombre demasiado corto", async () => {
-    montar("/panel/carta/categorias");
+  it("pinta el 422 del servidor al crear con un nombre corto", async () => {
+    montar();
     const usuario = userEvent.setup();
+    await esperarLista();
 
     await usuario.click(screen.getByRole("button", { name: "Nueva categoría" }));
     const dialogo = within(screen.getByRole("dialog"));
@@ -83,53 +122,120 @@ describe("Categorías de la carta", () => {
     await usuario.click(dialogo.getByRole("button", { name: "Crear" }));
 
     expect(
-      dialogo.getByText("El nombre debe tener al menos 3 letras"),
+      await within(screen.getByRole("dialog")).findByText(
+        "El nombre debe tener al menos 3 letras.",
+      ),
     ).toBeInTheDocument();
-    expect(estadoCartaGuardado().categorias).toHaveLength(2);
+    expect(await screen.findByText("4 categorías · 12 platos")).toBeInTheDocument();
   });
 
-  it("renombra y ordena las categorías", async () => {
-    montar("/panel/carta/categorias");
+  it("renombra una categoría vía PUT", async () => {
+    montar();
     const usuario = userEvent.setup();
+    await esperarLista();
 
     await usuario.click(
-      within(filaCategoria("Entradas")).getByRole("button", { name: "Renombrar" }),
+      within(filaCategoria("Piqueos")).getByRole("button", { name: "Renombrar" }),
     );
     const dialogo = within(screen.getByRole("dialog"));
     await usuario.clear(dialogo.getByLabelText(/Nombre de la categoría/));
-    await usuario.type(dialogo.getByLabelText(/Nombre de la categoría/), "Entradas frías");
+    await usuario.type(dialogo.getByLabelText(/Nombre de la categoría/), "Piqueos de mar");
     await usuario.click(dialogo.getByRole("button", { name: "Guardar" }));
 
-    await waitFor(() => {
-      expect(estadoCartaGuardado().categorias[0].nombre).toBe("Entradas frías");
-    });
+    expect(await screen.findByText("Piqueos de mar")).toBeInTheDocument();
+  });
+
+  it("ordena vía PUT con posicion y refresca", async () => {
+    montar();
+    const usuario = userEvent.setup();
+    await esperarLista();
 
     await usuario.click(
-      screen.getAllByRole("button", { name: "Bajar categoría" })[0],
+      within(filaCategoria("Cebiches y tiraditos")).getByRole("button", {
+        name: "Bajar categoría",
+      }),
     );
+
     await waitFor(() => {
-      expect(estadoCartaGuardado().categorias.map((categoria) => categoria.id)).toEqual([
-        "fondos",
-        "entradas",
-      ]);
+      const arriba = filaCategoria("Piqueos");
+      const abajo = filaCategoria("Cebiches y tiraditos");
+      expect(arriba.compareDocumentPosition(abajo)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
     });
   });
 
-  it("desactiva una categoría y lo muestra en la fila", async () => {
-    montar("/panel/carta/categorias");
+  it("desactiva una categoría vía PUT activa", async () => {
+    montar();
     const usuario = userEvent.setup();
+    await esperarLista();
 
     await usuario.click(
-      within(filaCategoria("Entradas")).getByRole("button", { name: "Desactivar" }),
+      within(filaCategoria("Arroces")).getByRole("button", { name: "Desactivar" }),
     );
 
-    await waitFor(() => {
-      expect(
-        estadoCartaGuardado().categorias.find((categoria) => categoria.id === "entradas")
-          .activa,
-      ).toBe(false);
-    });
-    expect(within(filaCategoria("Entradas")).getByText("Inactiva")).toBeInTheDocument();
+    expect(await within(filaCategoria("Arroces")).findByText("Inactiva")).toBeInTheDocument();
+  });
+
+  it("borra una categoría vacía con confirmación", async () => {
+    montar();
+    const usuario = userEvent.setup();
+    await esperarLista();
+
+    await usuario.click(screen.getByRole("button", { name: "Nueva categoría" }));
+    const dialogo = within(screen.getByRole("dialog"));
+    await usuario.type(dialogo.getByLabelText(/Nombre de la categoría/), "Bebidas");
+    await usuario.click(dialogo.getByRole("button", { name: "Crear" }));
+    await screen.findByText("Bebidas");
+
+    await usuario.click(
+      within(filaCategoria("Bebidas")).getByRole("button", { name: "Borrar" }),
+    );
+    await usuario.click(screen.getByRole("button", { name: "Borrar categoría" }));
+
+    expect(screen.queryByText("Bebidas")).not.toBeInTheDocument();
+    expect(await screen.findByText("4 categorías · 12 platos")).toBeInTheDocument();
+  });
+
+  it("muestra el 409 del servidor al borrar una categoría con platos", async () => {
+    montar();
+    const usuario = userEvent.setup();
+    await esperarLista();
+
+    await usuario.click(
+      within(filaCategoria("Postres")).getByRole("button", { name: "Borrar" }),
+    );
+    await usuario.click(screen.getByRole("button", { name: "Borrar categoría" }));
+
+    expect(
+      await screen.findByText(
+        "La categoría Postres todavía tiene platos. Muévelos o bórralos antes.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Postres")).toBeInTheDocument();
+  });
+
+  it("muestra el estado vacío cuando el servidor no tiene carta", async () => {
+    reiniciarFixturasPanel();
+    sembrarCartaPanel([]);
+    montar();
+
+    expect(await screen.findByText("Todavía no hay categorías")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Nueva categoría" }).length).toBe(2);
+  });
+
+  it("muestra el error del servidor con reintentar y se recupera", async () => {
+    server.use(http.get(`${base}/panel/carta`, () => HttpResponse.error()));
+    montar();
+
+    expect(await screen.findByText("No pudimos cargar las categorías")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+
+    server.use(...handlersPanel);
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
+
+    await esperarLista();
   });
 });
 

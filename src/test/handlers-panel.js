@@ -270,6 +270,18 @@ const resumenCartaFixtura = () => {
   };
 };
 
+/** Validación de categoría igual que el servidor (422 por campo). */
+const validarCuerpoCategoria = (cuerpo) => {
+  const errores = {};
+  const nombre = String(cuerpo.nombre ?? "").trim();
+  if (nombre.length < 3) {
+    errores.nombre = ["El nombre debe tener al menos 3 letras."];
+  } else if (nombre.length > 120) {
+    errores.nombre = ["El nombre no puede pasar de 120 caracteres."];
+  }
+  return errores;
+};
+
 /** Validación de plato igual que el servidor (422 por campo). */
 const validarCuerpoPlato = (cuerpo) => {
   const errores = {};
@@ -737,6 +749,77 @@ export const handlersPanel = [
     });
     destino.platos.push(plato);
     return HttpResponse.json({ data: plato });
+  }),
+
+  // POST panel/categorias — crea con posicion por defecto (max + 1).
+  http.post(`${base}/panel/categorias`, async ({ request }) => {
+    const cuerpo = await request.json();
+    const errores = validarCuerpoCategoria(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const categoria = {
+      id: Math.max(0, ...cartaFixturas.map((candidata) => candidata.id)) + 1,
+      nombre: String(cuerpo.nombre).trim(),
+      posicion: cartaFixturas.length + 1,
+      activa: true,
+      platos: [],
+    };
+    cartaFixturas.push(categoria);
+    return HttpResponse.json({ data: categoria }, { status: 201 });
+  }),
+
+  // PUT panel/categorias/{id} — renombra, activa/desactiva y reordena por
+  // posicion (el array queda reindexado 1..n como hace el servidor).
+  http.put(`${base}/panel/categorias/:id`, async ({ params, request }) => {
+    const categoria = porIdCategoria(params.id);
+    if (!categoria) return noEncontrado();
+    const cuerpo = await request.json();
+    const errores = validarCuerpoCategoria(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    categoria.nombre = String(cuerpo.nombre).trim();
+    if (cuerpo.activa !== undefined) categoria.activa = Boolean(cuerpo.activa);
+    if (cuerpo.posicion !== undefined) {
+      const desde = cartaFixturas.indexOf(categoria);
+      const hasta = Math.min(
+        Math.max(0, Number(cuerpo.posicion) - 1),
+        cartaFixturas.length - 1,
+      );
+      cartaFixturas.splice(desde, 1);
+      cartaFixturas.splice(hasta, 0, categoria);
+    }
+    cartaFixturas.forEach((candidata, indice) => {
+      candidata.posicion = indice + 1;
+    });
+    return HttpResponse.json({ data: categoria });
+  }),
+
+  // DELETE panel/categorias/{id} — 409 si todavía tiene platos.
+  http.delete(`${base}/panel/categorias/:id`, ({ params }) => {
+    const categoria = porIdCategoria(params.id);
+    if (!categoria) return noEncontrado();
+    if (categoria.platos.length > 0) {
+      return HttpResponse.json(
+        {
+          message: `La categoría ${categoria.nombre} todavía tiene platos. Muévelos o bórralos antes.`,
+          motivo: "categoria-con-platos",
+        },
+        { status: 409 },
+      );
+    }
+    cartaFixturas = cartaFixturas.filter((candidata) => candidata.id !== categoria.id);
+    cartaFixturas.forEach((candidata, indice) => {
+      candidata.posicion = indice + 1;
+    });
+    return HttpResponse.json({ message: "Categoría eliminada." });
   }),
 
   // DELETE panel/mesas/{id} — 409 si tiene reservas activas.
