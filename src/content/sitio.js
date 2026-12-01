@@ -99,41 +99,6 @@ export const HERO_SLIDES = [
   },
 ];
 
-export const ESPECIALIDADES = [
-  {
-    id: "cebiche-clasico",
-    nombre: "Cebiche clásico",
-    descripcion:
-      "Delicioso y fresco pescado preparado de la forma tradicional con el toque de El Huarike.",
-    precio: 45,
-    foto: IMAGENES.platoCebiche,
-    etiqueta: "Más pedido",
-  },
-  {
-    id: "arroz-mariscos",
-    nombre: "Arroz con mariscos",
-    descripcion: "Tradicional plato marino bañado en nuestra salsa secreta.",
-    precio: 48,
-    foto: IMAGENES.platoArroz,
-  },
-  {
-    id: "causa-crocante",
-    nombre: "Causa crocante",
-    descripcion:
-      "Rellena con una deliciosa pulpa de cangrejo, palta y mayonesa, acompañada de una salsa de maracuyá.",
-    precio: 32,
-    foto: IMAGENES.platoCausa,
-  },
-  {
-    id: "el-marinero",
-    nombre: "El marinero",
-    descripcion:
-      "Piqueo de cebiche mixto, causa Huarike, tiradito de pescado, chicharrón de calamar y pulpo al olivo.",
-    precio: 68,
-    foto: IMAGENES.platoMarinero,
-  },
-];
-
 export const PASOS_RESERVA = [
   {
     numero: 1,

@@ -13,7 +13,6 @@ import {
 } from "@/components/ui";
 import {
   CONTACTO,
-  ESPECIALIDADES,
   HERO_SLIDES,
   IMAGENES,
   PASOS_RESERVA,
@@ -202,54 +201,62 @@ const Historia = () => (
   </section>
 );
 
-const Especialidades = () => (
-  <section
-    className="band band--surface"
-    aria-labelledby="inicio-especialidades"
-  >
-    <div className="shell">
-      <SectionHeading
-        eyebrow="Nuestras especialidades"
-        titulo="Lo que más se pide"
-        descripcion="Ven y prueba los mejores platos marinos de nuestra carta con una sazón que sólo en El Huarike podrás encontrar."
-        id="inicio-especialidades"
-        accion={
-          <Button as={Link} to="/carta" variante="secondary">
-            Ver la carta completa
-          </Button>
-        }
-      />
+const Especialidades = () => {
+  const { datos, cargando, error, recargar } = useRecursoPublico("especialidades");
+  const platos = datos?.especialidades ?? [];
 
-      <div className="row g-3">
-        {ESPECIALIDADES.map((plato) => (
-          <div className="col-12 col-md-6 col-xl-3" key={plato.id}>
-            <article className="card-brand card-brand--hover">
-              <Photo
-                src={plato.foto}
-                alt={plato.nombre}
-                label={plato.nombre}
-                ratio="card"
-                className="card-brand__media"
-              />
-              <div className="card-brand__body">
-                <div className="d-flex align-items-start justify-content-between gap-2">
-                  <h3 className="text-card-title">{plato.nombre}</h3>
-                  <span className="price">S/ {plato.precio}</span>
-                </div>
-                <p className="text-body text-muted-ink">{plato.descripcion}</p>
-                {plato.etiqueta ? (
-                  <div>
-                    <Badge tono="accent">{plato.etiqueta}</Badge>
+  return (
+    <section
+      className="band band--surface"
+      aria-labelledby="inicio-especialidades"
+    >
+      <div className="shell">
+        <SectionHeading
+          eyebrow="Nuestras especialidades"
+          titulo="Lo que más se pide"
+          descripcion="Ven y prueba los mejores platos marinos de nuestra carta con una sazón que sólo en El Huarike podrás encontrar."
+          id="inicio-especialidades"
+          accion={
+            <Button as={Link} to="/carta" variante="secondary">
+              Ver la carta completa
+            </Button>
+          }
+        />
+
+        {cargando ? <p className="text-body text-muted-ink" role="status">Cargando especialidades…</p> : null}
+        {error ? <EmptyState icono="alert" titulo="No pudimos cargar las especialidades" mensaje="Inténtalo de nuevo en un momento." accion={<Button variante="secondary" onClick={recargar}>Reintentar</Button>} /> : null}
+        {!cargando && !error && platos.length === 0 ? <EmptyState icono="book" titulo="No hay especialidades disponibles" mensaje="Vuelve pronto para conocer nuestros platos destacados." /> : null}
+        {!cargando && !error ? <div className="row g-3">
+          {platos.map((plato) => (
+            <div className="col-12 col-md-6 col-xl-3" key={plato.id}>
+              <article className="card-brand card-brand--hover">
+                <Photo
+                  src={fotoUrl(plato.foto)}
+                  alt={plato.nombre}
+                  label={plato.nombre}
+                  ratio="card"
+                  className="card-brand__media"
+                />
+                <div className="card-brand__body">
+                  <div className="d-flex align-items-start justify-content-between gap-2">
+                    <h3 className="text-card-title">{plato.nombre}</h3>
+                    <span className="price">S/ {plato.precio}</span>
                   </div>
-                ) : null}
-              </div>
-            </article>
-          </div>
-        ))}
+                  <p className="text-body text-muted-ink">{plato.descripcion}</p>
+                  {plato.etiquetas?.[0] ? (
+                    <div>
+                      <Badge tono="accent">{plato.etiquetas[0]}</Badge>
+                    </div>
+                  ) : null}
+                </div>
+              </article>
+            </div>
+          ))}
+        </div> : null}
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 const WidgetReserva = () => {
   const { borrador, actualizarBorrador } = useSite();
