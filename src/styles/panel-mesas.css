@@ -36,6 +36,12 @@
   flex-wrap: wrap;
 }
 
+/* Skeleton de la carga: el `.panel-skeleton` base da el shimmer y acá se le
+   da la altura de una tarjeta de mesa (deuda saldada de la Fase 2). */
+.panel-mesa__skeleton {
+  height: 150px;
+}
+
 @media (max-width: 1023px) {
   .panel-mesas {
     grid-template-columns: minmax(0, 1fr);

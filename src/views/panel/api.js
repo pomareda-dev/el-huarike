@@ -44,7 +44,11 @@ export const editarReservaPanel = (token, folio, cuerpo) =>
     token,
   });
 
-/** Mesas del salón para el select del alta: `{ mesas, asientos_activos }`. */
+/**
+ * Mesas del panel: `{ mesas, asientos_activos }` (schema `MesaPanel`), cada
+ * mesa con su `ocupacion` (`{ ocupada, libre_a, proxima_reserva }`) tal como
+ * la calcula el servidor; el cliente solo la muestra.
+ */
 export const listarMesasPanel = (token) => apiFetch("panel/mesas", { token });
 
 /** Crea una mesa; el número lo asigna el servidor. */

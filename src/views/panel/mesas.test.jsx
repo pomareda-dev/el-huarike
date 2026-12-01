@@ -202,3 +202,64 @@ describe("Mesas del panel contra /panel/mesas", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("Indicador de ocupación por mesa (campo `ocupacion` del servidor)", () => {
+  it("muestra «Ocupada ahora · libre HH:MM» en las mesas con reserva en curso", async () => {
+    montar();
+    await screen.findByRole("heading", { name: "Mesa 1" });
+
+    // Con el «ahora» fijo del mock (13:15): la reserva de las 12:30 (mesa 4)
+    // libera a las 14:00 y la de las 13:00 (mesa 2) a las 14:30.
+    expect(
+      await within(tarjeta(4)).findByText("Ocupada ahora · libre 14:00"),
+    ).toBeInTheDocument();
+    expect(
+      within(tarjeta(2)).getByText("Ocupada ahora · libre 14:30"),
+    ).toBeInTheDocument();
+  });
+
+  it("muestra «Próxima reserva HH:MM» en la mesa libre con reserva después", async () => {
+    montar();
+    await screen.findByRole("heading", { name: "Mesa 1" });
+
+    expect(
+      within(tarjeta(3)).getByText("Próxima reserva 19:00"),
+    ).toBeInTheDocument();
+  });
+
+  it("no muestra indicador en mesas sin reservas que cuenten", async () => {
+    montar();
+    await screen.findByRole("heading", { name: "Mesa 1" });
+
+    // Mesa 1: sin reservas. Mesa 5: su única reserva está cancelada (no cuenta).
+    for (const numero of [1, 5]) {
+      expect(
+        within(tarjeta(numero)).queryByText(/Ocupada ahora|Próxima reserva/),
+      ).not.toBeInTheDocument();
+    }
+  });
+
+  it("no aparece el indicador antes de que lleguen los datos (carga)", async () => {
+    montar();
+
+    // Durante el skeleton todavía no hay datos ni indicador.
+    expect(
+      screen.queryByText(/Ocupada ahora|Próxima reserva/),
+    ).not.toBeInTheDocument();
+
+    await screen.findByRole("heading", { name: "Mesa 1" });
+    expect(
+      within(tarjeta(4)).getByText("Ocupada ahora · libre 14:00"),
+    ).toBeInTheDocument();
+  });
+
+  it("no aparece el indicador si la carga falla", async () => {
+    server.use(http.get(`${base}/panel/mesas`, () => HttpResponse.error()));
+    montar();
+
+    expect(await screen.findByText("No pudimos cargar las mesas")).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Ocupada ahora|Próxima reserva/),
+    ).not.toBeInTheDocument();
+  });
+});
