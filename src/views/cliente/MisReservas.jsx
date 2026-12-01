@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { Modal } from "react-bootstrap";
 
 import { AppHeader } from "@/components/cliente/Cabeceras";
 import { Badge, Button, EmptyState, Icon, ToastBrand } from "@/components/ui";
 import { MIS_RESERVAS } from "@/content/cliente";
+import { adaptarReserva, cancelarReservaApi, cargarMisReservasApi } from "@/lib/clienteApi";
 import {
   descripcionMesa,
   diaCorto,
@@ -13,14 +14,10 @@ import {
   fechaLargaConAnio,
   horaConTurno,
   mesCorto,
-  puedeCancelar,
-  reservasPasadas,
-  reservasProximas,
   soles,
   totalPreorden,
 } from "@/lib/reservas";
 import { useCuenta } from "@/store/cuentaContexto";
-import { useReservas } from "@/store/reservasContexto";
 
 /**
  * «Mis reservas» del cliente: próximas con acciones y pasadas atenuadas.
@@ -30,25 +27,41 @@ import { useReservas } from "@/store/reservasContexto";
  */
 export const MisReservas = () => {
   const { sesion } = useCuenta();
-  const { reservas, cancelarReserva } = useReservas();
-
   const [detalle, setDetalle] = useState(null);
   const [aviso, setAviso] = useState(null);
+  const [estado, setEstado] = useState({ cargando: true, proximas: [], pasadas: [], error: null });
+
+  const cargar = () => {
+    setEstado((anterior) => ({ ...anterior, cargando: true, error: null }));
+    cargarMisReservasApi()
+      .then((respuesta) => setEstado({
+        cargando: false,
+        proximas: (respuesta.proximas ?? respuesta.data?.proximas ?? []).map(adaptarReserva),
+        pasadas: (respuesta.pasadas ?? respuesta.data?.pasadas ?? []).map(adaptarReserva),
+        error: null,
+      }))
+      .catch((error) => setEstado({ cargando: false, proximas: [], pasadas: [], error }));
+  };
+
+  useEffect(() => { void Promise.resolve().then(cargar); }, []);
+  const { proximas, pasadas } = estado;
 
   if (!sesion) return <Navigate to="/login" replace />;
 
-  const proximas = reservasProximas(reservas, sesion.correo);
-  const pasadas = reservasPasadas(reservas, sesion.correo);
-
-  const cancelar = (reserva) => {
+  const cancelar = async (reserva) => {
     const confirmado =
       typeof window !== "undefined" &&
       typeof window.confirm === "function" &&
       window.confirm(MIS_RESERVAS.confirmarCancelacion(reserva.folio));
     if (!confirmado) return;
 
-    cancelarReserva(reserva.folio);
-    setAviso(reserva.folio);
+    try {
+      await cancelarReservaApi(reserva.folio);
+      setAviso(reserva.folio);
+      cargar();
+    } catch (error) {
+      setAviso({ error: error.message });
+    }
   };
 
   const filasDetalle = (reserva) => {
@@ -140,7 +153,7 @@ export const MisReservas = () => {
           <div className="resa-list">
             {proximas.map((reserva) => {
               const estado = estadoReserva(reserva);
-              const cancelable = puedeCancelar(reserva);
+              const cancelable = reserva.estado !== "cancelada";
 
               return (
                 <article className="resa-card" key={reserva.folio}>
@@ -190,6 +203,8 @@ export const MisReservas = () => {
           </div>
         ) : null}
 
+        {estado.cargando ? <p role="status">Cargando tus reservas…</p> : null}
+        {estado.error ? <div role="alert" className="field__error">{estado.error.message} <button type="button" className="auth__link" onClick={cargar}>Reintentar</button></div> : null}
         {pasadas.length > 0 ? listaPasadas(MIS_RESERVAS.pasadas) : null}
       </div>
 
@@ -226,8 +241,8 @@ export const MisReservas = () => {
       <ToastBrand
         mostrar={Boolean(aviso)}
         tono="info"
-        titulo={aviso ? MIS_RESERVAS.cancelada(aviso) : ""}
-        mensaje={MIS_RESERVAS.canceladaMensaje}
+        titulo={typeof aviso === "string" ? MIS_RESERVAS.cancelada(aviso) : "No pudimos cancelar"}
+        mensaje={typeof aviso === "string" ? MIS_RESERVAS.canceladaMensaje : aviso?.error}
         onClose={() => setAviso(null)}
       />
     </>

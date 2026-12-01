@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { AppHeader } from "@/components/cliente/Cabeceras";
 import { Badge, Button, EmptyState, Icon, ToastBrand } from "@/components/ui";
 import { CONFIRMACION } from "@/content/cliente";
 import { CONTACTO } from "@/content/sitio";
+import { adaptarReserva, cancelarReservaApi, cargarReservaApi } from "@/lib/clienteApi";
 import {
   DURACION_MINUTOS,
   descripcionMesa,
@@ -15,7 +16,6 @@ import {
   soles,
   totalPreorden,
 } from "@/lib/reservas";
-import { useReservas } from "@/store/reservasContexto";
 
 /** Fecha local en el formato compacto que pide el estándar iCalendar. */
 const formatoIcs = (fecha) => {
@@ -36,14 +36,32 @@ const puedeDescargar = () =>
  */
 export const Confirmacion = () => {
   const { folio } = useParams();
-  const { reservas } = useReservas();
+  const navegar = useNavigate();
 
   const [calendarioDescargado, setCalendarioDescargado] = useState(false);
+  const [estado, setEstado] = useState({ cargando: true, reserva: null, error: null });
+  const [cancelando, setCancelando] = useState(false);
 
-  const reserva = useMemo(
-    () => reservas.find((candidata) => candidata.folio === folio) ?? null,
-    [reservas, folio],
-  );
+  useEffect(() => {
+    let vigente = true;
+    void Promise.resolve().then(() => {
+      setEstado({ cargando: true, reserva: null, error: null });
+      return cargarReservaApi(folio);
+    })
+      .then((respuesta) => {
+        if (vigente) setEstado({ cargando: false, reserva: adaptarReserva(respuesta.data ?? respuesta), error: null });
+      })
+      .catch((error) => {
+        if (vigente) setEstado({ cargando: false, reserva: null, error });
+      });
+    return () => { vigente = false; };
+  }, [folio]);
+
+  if (estado.cargando) {
+    return <div className="app-page app-page--center" role="status">Cargando tu reserva…</div>;
+  }
+
+  const reserva = estado.reserva;
 
   if (!reserva) {
     return (
@@ -53,7 +71,7 @@ export const Confirmacion = () => {
           <EmptyState
             icono="alert"
             titulo={CONFIRMACION.sinReserva.titulo}
-            mensaje={CONFIRMACION.sinReserva.mensaje}
+            mensaje={estado.error?.message ?? CONFIRMACION.sinReserva.mensaje}
             accion={
               <Button as={Link} to="/reservar">
                 {CONFIRMACION.sinReserva.accion}
@@ -67,7 +85,7 @@ export const Confirmacion = () => {
 
   const enEspera = reserva.estado === "lista-espera";
   const { porciones, subtotal } = totalPreorden(reserva.platos);
-  const estado = estadoReserva(reserva);
+  const etiquetaEstado = estadoReserva(reserva);
 
   const descargarCalendario = () => {
     const inicio = inicioDeReserva(reserva);
@@ -102,6 +120,16 @@ export const Confirmacion = () => {
     setCalendarioDescargado(true);
   };
 
+  const deshacer = async () => {
+    setCancelando(true);
+    try {
+      await cancelarReservaApi(reserva.folio);
+      navegar("/reservar", { replace: true });
+    } finally {
+      setCancelando(false);
+    }
+  };
+
   return (
     <>
       <AppHeader titulo={CONFIRMACION.titulo} />
@@ -124,7 +152,7 @@ export const Confirmacion = () => {
             <p className="confirm-card__folio">
               {CONFIRMACION.folio(reserva.folio)}
             </p>
-            <Badge tono={estado.tono}>{estado.etiqueta}</Badge>
+            <Badge tono={etiquetaEstado.tono}>{etiquetaEstado.etiqueta}</Badge>
           </div>
 
           <div className="confirm-card__rows">
@@ -181,6 +209,9 @@ export const Confirmacion = () => {
             </Button>
             <Button variante="secondary" as={Link} to="/mis-reservas">
               {CONFIRMACION.verReservas}
+            </Button>
+            <Button variante="ghost" onClick={deshacer} disabled={cancelando}>
+              Deshacer
             </Button>
           </div>
         </div>
