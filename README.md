@@ -174,9 +174,9 @@ entorno (los `.env*.local` siguen ignorados por git).
 | `/promociones` | `views/public/Promociones.jsx` | Promo destacada con código copiable, grilla filtrable y cómo usar una promo |
 | `/nosotros` | `views/public/Nosotros.jsx` | Historia, línea de tiempo, diferenciales y equipo |
 | `/contacto` | `views/public/Contacto.jsx` | Formulario con validación en vivo, historial local de mensajes, horarios, mapa y libro de reclamaciones |
-| `/login` | `views/cliente/Login.jsx` | Login único de cliente y administrador: valida el correo y la contraseña guardados y **el rol decide el destino** (`admin` → `/panel`, `cliente` → `/reservar`) |
-| `/registro` | `views/cliente/Registro.jsx` | Crear cuenta de cliente con nombre, correo y contraseña; siembra las reservas de ejemplo |
-| `/reservar` | `views/cliente/Disponibilidad.jsx` | Filtros de fecha y personas, turnos de almuerzo y cena, mesas libres, resumen en vivo y estado de alta demanda con lista de espera |
+| `/login` | `views/cliente/Login.jsx` | Login único contra la API; el rol devuelto decide el destino (`admin` → `/panel`, `cliente` → `/reservar`) |
+| `/registro` | `views/cliente/Registro.jsx` | Crear cuenta de cliente con la API y abrir su sesión, sin reservas de ejemplo |
+| `/reservar` | `views/cliente/Disponibilidad.jsx` | Filtros de fecha y personas, turnos y mesas disponibles consultados al API, con resumen en vivo |
 | `/reservar/platos` | `views/cliente/Preorden.jsx` | Preorden **opcional** de platos con buscador, categorías, carrito y subtotal |
 | `/reservar/datos` | `views/cliente/ReservaDatos.jsx` | Datos del cliente con validación en vivo y confirmación de la reserva |
 | `/reservar/confirmacion/:folio` | `views/cliente/Confirmacion.jsx` | Folio, detalle de la reserva, descarga `.ics` y «deshacer» del alta |
@@ -204,11 +204,11 @@ Tipografía: **Fraunces** para títulos (`display/*`) e **Inter** para la interf
 
 ### Estado y persistencia
 
-La rúbrica no pide backend y sí nombra `localStorage` para la persistencia, así que el sitio usa:
+El sitio público usa persistencia local limitada y tolerante a almacenamiento bloqueado:
 
 - **`useState` / `useEffect`** para el estado de cada vista: carrusel, búsqueda, filtros, modal, validación del formulario, reloj de «abierto ahora».
 - **Context + `useReducer`** (`src/store/`) para el estado compartido: la promoción elegida, el borrador de reserva del bloque «Reserva en 3 pasos» y el historial de mensajes enviados.
-- **`localStorage`** (`src/services/storage.js`, clave `elhuarike.sitio.v1`) a través de un `useEffect` del provider, con lectura tolerante a JSON roto, cuota excedida o almacenamiento bloqueado.
+- **`localStorage`** (`src/services/storage.js`) solo para el borrador del widget público y el historial local de Contacto. La promoción elegida se mantiene solo durante la sesión.
 
 La lógica de negocio pura vive en `src/lib/horario.js` (horarios, turnos por día, fechas sin pasado) y está cubierta por tests.
 
@@ -262,16 +262,15 @@ const src = fotoUrl(plato.foto); // "" si no hay -> Photo muestra su placeholder
 
 ### Área de cliente: login, registro y reservas
 
-El área de cliente replica las pantallas de Figma `cliente-login`, `cliente-registro`, `cliente-disponibilidad`, `cliente-seleccion-platos`, `cliente-reserva-nueva`, `cliente-confirmacion`, `cliente-mis-reservas` y el estado `cliente-alta-demanda`, en escritorio y mobile. **La sesión ya es real**: login y registro llaman al API (`POST auth/login`, `POST auth/register`), la sesión se abre con el token Bearer devuelto y al arrancar la app se hidrata con `GET auth/me` (un 401 descarta el token). El resto — borrador del flujo, reservas y preorden — sigue en `localStorage` hasta que cada área migre en su fase.
+El área de cliente replica las pantallas de Figma `cliente-login`, `cliente-registro`, `cliente-disponibilidad`, `cliente-seleccion-platos`, `cliente-reserva-nueva`, `cliente-confirmacion` y `cliente-mis-reservas`, en escritorio y mobile. **La sesión es real**: login y registro llaman al API (`POST auth/login`, `POST auth/register`), la sesión se abre con el token Bearer devuelto y al arrancar la app se hidrata con `GET auth/me` (un 401 descarta el token). El borrador del flujo y la preorden viven únicamente en memoria; reservas, disponibilidad y cancelación se resuelven contra el API.
 
 | Clave | Contenido |
 | --- | --- |
-| `elhuarike.token.v1` | Token Bearer de Sanctum: la única credencial persistida de la sesión |
-| `elhuarike.cuenta.v1` | Lista local de cuentas y sesión activa (superficie de transición que el panel aún consume; ya no se usa para validar credenciales) |
-| `elhuarike.reservas.v1` | Reservas de todas las cuentas del navegador, borrador del flujo y preorden |
-| `elhuarike.mesas.v1` | Las 12 mesas del salón con zona, capacidad y si reciben reservas |
-| `elhuarike.carta.v1` | Categorías y platos de la carta, con su disponibilidad |
-| `elhuarike.sitio.v1` | Promoción elegida, borrador del widget público y mensajes de contacto |
+| `elhuarike.token.v1` | Token Bearer de Sanctum: la única credencial persistida por la superficie cliente |
+| `elhuarike.widget-reserva.v1` | Borrador del widget de reserva del sitio público |
+| `elhuarike.contacto.v1` | Historial local de mensajes enviados desde Contacto |
+
+> Dependencia pendiente de Junior B: el panel administrativo conserva de forma transitoria sus claves locales (`elhuarike.cuenta.v1`, `elhuarike.reservas.v1`, `elhuarike.mesas.v1` y `elhuarike.carta.v1`). No las consume ni las escribe la superficie público/cliente; deben retirarse al completar la migración del panel a la API.
 
 Reglas de negocio, todas en `src/lib/reservas.js` y cubiertas por tests:
 
@@ -313,8 +312,7 @@ El panel implementa los frames `admin-*-desktop` y las pantallas `F - Admin mobi
 
 Reglas del panel, cubiertas por tests:
 
-- **Las 12 mesas son las mismas del cliente.** Una mesa desactivada deja de ofrecerse en `/reservar`; sus reservas existentes se conservan.
-- **La carta es una sola.** `/carta` y `/reservar/platos` leen el store: un plato agotado sigue visible como «Agotado» en el sitio y no se ofrece en la preorden; una categoría inactiva no se muestra.
+- El panel conserva sus datos locales de transición hasta que Junior B concluya su migración. El cliente consulta su propia disponibilidad y carta directamente al API.
 - **No se puede desactivar la propia cuenta** ni quedarse sin administradores activos; una cuenta inactiva no puede iniciar sesión.
 - **No-show y cancelaciones** alimentan el KPI de Reportes; el detalle agrega cada cambio al historial.
 
