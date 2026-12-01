@@ -317,7 +317,7 @@ export const ReservaDatos = () => {
               {preorden.length > 0 ? (
                 <button
                   type="button"
-                  className="auth__link"
+                  className="auth__link mx-auto"
                   onClick={() => navegar("/reservar/platos")}
                 >
                   {DATOS_RESERVA.modificar}

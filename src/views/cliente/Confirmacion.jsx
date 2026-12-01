@@ -210,13 +210,15 @@ export const Confirmacion = () => {
             <Button variante="secondary" as={Link} to="/mis-reservas">
               {CONFIRMACION.verReservas}
             </Button>
+          </div>
+          <div className="d-grid">
             <Button variante="ghost" onClick={deshacer} disabled={cancelando}>
               Deshacer
             </Button>
           </div>
         </div>
 
-        <Link className="auth__link" to="/reservar">
+        <Link className="auth__link mx-auto" to="/reservar">
           {CONFIRMACION.otraReserva}
         </Link>
       </div>
