@@ -72,6 +72,18 @@ export const estadoMesasGuardado = () => {
   return crudo ? JSON.parse(crudo) : null;
 };
 
+/**
+ * Siembra el token de sesión para que las vistas del panel (que leen el
+ * token del almacenamiento) llamen al API en los tests.
+ */
+export const conTokenPanel = () => {
+  window.localStorage.setItem(
+    "elhuarike.token.v1",
+    JSON.stringify("token-panel-prueba"),
+  );
+  return "token-panel-prueba";
+};
+
 export const estadoCartaGuardado = () => {
   const crudo = window.localStorage.getItem("elhuarike.carta.v1");
   return crudo ? JSON.parse(crudo) : null;

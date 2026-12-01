@@ -1,40 +1,36 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { EstadoReserva, Paginacion, PanelEncabezado } from "@/components/panel";
 import { Button, Campo, Chip, EmptyState, Icon, ToastBrand } from "@/components/ui";
 import { COPY_RESERVAS } from "@/content/panel";
 import { hoyISO } from "@/lib/horario";
-import {
-  ESTADOS_FILTRO,
-  POR_PAGINA_RESERVAS,
-  TURNOS_FILTRO,
-  filtrarReservas,
-  paginar,
-  resumenReservas,
-} from "@/lib/panel";
+import { ESTADOS_FILTRO, TURNOS_FILTRO } from "@/lib/panel";
 import { fechaLargaConAnio } from "@/lib/reservas";
-import { useReservas } from "@/store/reservasContexto";
+
+import { descargarCsvReservasPanel, tokenPanel } from "./api";
+import { useRecursoPanel } from "./useRecursoPanel";
 
 const textoMesa = (reserva) =>
-  reserva.mesaNumero
-    ? `Mesa ${reserva.mesaNumero}${reserva.zona ? ` · ${reserva.zona}` : ""}`
+  reserva.mesa
+    ? `Mesa ${reserva.mesa.numero}${reserva.mesa.zona ? ` · ${reserva.mesa.zona}` : ""}`
     : COPY_RESERVAS.sinMesa;
 
 /**
- * Lista de reservas del día.
+ * Lista de reservas del día, contra `GET /panel/reservas`.
  *
  * Un solo DOM semántico: la tabla se convierte en tarjetas por CSS en mobile
- * (cada celda muestra su `data-label`). Los filtros son de la vista; los datos
- * y la paginación salen de `lib/panel`, así que la regla queda testeada aparte.
+ * (cada celda muestra su `data-label`). Los filtros y la paginación los
+ * resuelve el servidor: la vista pinta `data`, `meta` y `meta.resumen`, y
+ * ofrece reintentar si la carga falla (estado que el prototipo no alcanzaba).
  */
 export const Reservas = () => {
-  const { reservas } = useReservas();
   const ubicacion = useLocation();
   const navegar = useNavigate();
   const hoy = hoyISO();
-  const fecha = ubicacion.state?.fecha ?? hoy;
+  const [fecha, setFecha] = useState(ubicacion.state?.fecha ?? hoy);
 
+  const [textoTipeado, setTextoTipeado] = useState("");
   const [texto, setTexto] = useState("");
   const [turno, setTurno] = useState("todos");
   const [estado, setEstado] = useState("todas");
@@ -44,21 +40,32 @@ export const Reservas = () => {
     pagina: 1,
   });
   const pagina = paginacion.clave === claveFiltros ? paginacion.pagina : 1;
-  const [aviso, setAviso] = useState(ubicacion.state?.aviso ?? null);
-
-  const filtradas = useMemo(
-    () => filtrarReservas(reservas, { fecha, turno, estado, texto }),
-    [reservas, fecha, turno, estado, texto],
+  const [aviso, setAviso] = useState(
+    ubicacion.state?.aviso ? { titulo: ubicacion.state.aviso, tono: "success" } : null,
   );
-  const resumen = resumenReservas(filtradas);
-  const paginado = paginar(filtradas, {
-    pagina,
-    porPagina: POR_PAGINA_RESERVAS,
-  });
+  const [exportando, setExportando] = useState(false);
 
-  const reservasDelTurno = useMemo(
-    () => filtrarReservas(reservas, { fecha, turno }),
-    [reservas, fecha, turno],
+  // La búsqueda viaja al servidor: asentar el tipeo evita una petición por tecla.
+  useEffect(() => {
+    const temporizador = setTimeout(() => setTexto(textoTipeado), 300);
+    return () => clearTimeout(temporizador);
+  }, [textoTipeado]);
+
+  const { cargando, datos, error, recargar } = useRecursoPanel(
+    "panel/reservas",
+    {
+      query: {
+        fecha,
+        turno: turno === "todos" ? undefined : turno,
+        estado: estado === "todas" ? "todos" : estado,
+        texto: texto || undefined,
+        page: pagina,
+      },
+      alSinSesion: () =>
+        navegar("/login", {
+          state: { desde: `${ubicacion.pathname}${ubicacion.search}` },
+        }),
+    },
   );
 
   // El aviso viene del alta o de la edición; se limpia del historial para que
@@ -69,8 +76,13 @@ export const Reservas = () => {
     }
   }, [ubicacion.state?.aviso, ubicacion.pathname, fecha, navegar]);
 
+  const reservas = datos?.data ?? [];
+  const meta = datos?.meta ?? null;
+  const total = meta?.total ?? 0;
+
   const hayFiltros = texto !== "" || turno !== "todos" || estado !== "todas";
   const limpiar = () => {
+    setTextoTipeado("");
     setTexto("");
     setTurno("todos");
     setEstado("todas");
@@ -81,16 +93,45 @@ export const Reservas = () => {
       ? "todos los turnos"
       : `turno ${TURNOS_FILTRO.find((opcion) => opcion.id === turno)?.nombre.toLowerCase()}`;
 
+  const exportar = async () => {
+    setExportando(true);
+    try {
+      await descargarCsvReservasPanel(tokenPanel(), {
+        fecha,
+        turno: turno === "todos" ? undefined : turno,
+        estado: estado === "todas" ? "todos" : estado,
+        texto: texto || undefined,
+      });
+      setAviso({ titulo: COPY_RESERVAS.exportado, tono: "success" });
+    } catch (fallo) {
+      setAviso({ titulo: fallo.message, tono: "danger" });
+    } finally {
+      setExportando(false);
+    }
+  };
+
   return (
     <>
       <PanelEncabezado
         titulo={COPY_RESERVAS.titulo}
-        badge={`${filtradas.length} ${filtradas.length === 1 ? "reserva" : "reservas"}`}
+        badge={
+          meta ? `${total} ${total === 1 ? "reserva" : "reservas"}` : undefined
+        }
         subtitulo={`${fechaLargaConAnio(fecha)} · ${nombreTurno}`}
         acciones={
-          <Button as={Link} to="/panel/reservas/nueva" variante="primary">
-            {COPY_RESERVAS.nueva}
-          </Button>
+          <>
+            <Button
+              variante="secondary"
+              type="button"
+              onClick={exportar}
+              disabled={exportando}
+            >
+              {COPY_RESERVAS.exportar}
+            </Button>
+            <Button as={Link} to="/panel/reservas/nueva" variante="primary">
+              {COPY_RESERVAS.nueva}
+            </Button>
+          </>
         }
       />
 
@@ -102,9 +143,19 @@ export const Reservas = () => {
               label={COPY_RESERVAS.buscar}
               ayuda={COPY_RESERVAS.buscarAyuda}
               type="search"
-              value={texto}
-              onChange={(evento) => setTexto(evento.target.value)}
+              value={textoTipeado}
+              onChange={(evento) => setTextoTipeado(evento.target.value)}
               placeholder="Lucía Ramírez"
+            />
+          </div>
+          <div className="panel-filtros__campo">
+            <Campo
+              id="reservas-fecha"
+              label={COPY_RESERVAS.fecha}
+              ayuda={COPY_RESERVAS.fechaAyuda}
+              type="date"
+              value={fecha}
+              onChange={(evento) => setFecha(evento.target.value)}
             />
           </div>
           <div className="panel-filtros__campo">
@@ -114,7 +165,7 @@ export const Reservas = () => {
               select
               value={turno}
               onChange={(evento) => setTurno(evento.target.value)}
-              ayuda={`${TURNOS_FILTRO.find((opcion) => opcion.id === turno)?.nombre} · ${reservasDelTurno.length} ${reservasDelTurno.length === 1 ? "reserva" : "reservas"}`}
+              ayuda={nombreTurno}
             >
               {TURNOS_FILTRO.map((opcion) => (
                 <option key={opcion.id} value={opcion.id}>
@@ -141,7 +192,30 @@ export const Reservas = () => {
       </section>
 
       <section className="panel-card panel-reservas" aria-label="Reservas del día">
-        {paginado.total === 0 ? (
+        {cargando && !datos ? (
+          <div className="panel-reservas__cargando" role="status">
+            <span className="panel-sr-only">{COPY_RESERVAS.cargando}</span>
+            {Array.from({ length: 6 }).map((_, indice) => (
+              <span
+                key={indice}
+                className="panel-skeleton panel-reservas__skeleton"
+              />
+            ))}
+          </div>
+        ) : error ? (
+          <div className="panel-vacio">
+            <EmptyState
+              icono="alert"
+              titulo={COPY_RESERVAS.errorTitulo}
+              mensaje={COPY_RESERVAS.errorTexto}
+              accion={
+                <Button variante="primary" type="button" onClick={() => recargar()}>
+                  {COPY_RESERVAS.reintentar}
+                </Button>
+              }
+            />
+          </div>
+        ) : total === 0 ? (
           <div className="panel-vacio">
             <EmptyState
               icono="calendar"
@@ -149,9 +223,11 @@ export const Reservas = () => {
               mensaje={`${COPY_RESERVAS.vacioTexto} (${nombreTurno}, estado ${ESTADOS_FILTRO.find((opcion) => opcion.id === estado)?.etiqueta.toLowerCase()}).`}
               accion={
                 <div className="panel-vacio__acciones">
-                  <Button variante="secondary" type="button" onClick={limpiar}>
-                    {COPY_RESERVAS.limpiar}
-                  </Button>
+                  {hayFiltros ? (
+                    <Button variante="secondary" type="button" onClick={limpiar}>
+                      {COPY_RESERVAS.limpiar}
+                    </Button>
+                  ) : null}
                   <Button as={Link} to="/panel/reservas/nueva" variante="primary">
                     {COPY_RESERVAS.nueva}
                   </Button>
@@ -176,7 +252,7 @@ export const Reservas = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {paginado.items.map((reserva) => (
+                  {reservas.map((reserva) => (
                     <tr key={reserva.folio}>
                       <td data-label="Hora">
                         <span className="panel-tabla__hora">{reserva.hora}</span>
@@ -218,9 +294,12 @@ export const Reservas = () => {
               </table>
             </div>
             <Paginacion
-              resumen={COPY_RESERVAS.resumen(resumen.reservas, resumen.personas)}
-              pagina={paginado.pagina}
-              totalPaginas={paginado.totalPaginas}
+              resumen={COPY_RESERVAS.resumen(
+                meta.resumen.reservas,
+                meta.resumen.personas,
+              )}
+              pagina={meta.pagina}
+              totalPaginas={meta.total_paginas}
               onCambio={(nueva) =>
                 setPaginacion({ clave: claveFiltros, pagina: nueva })
               }
@@ -234,7 +313,8 @@ export const Reservas = () => {
 
       <ToastBrand
         mostrar={Boolean(aviso)}
-        titulo={aviso}
+        titulo={aviso?.titulo}
+        tono={aviso?.tono ?? "success"}
         autoCierre={3000}
         onClose={() => setAviso(null)}
       />

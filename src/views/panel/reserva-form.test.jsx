@@ -1,42 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
+import { http, HttpResponse } from "msw";
 
-import { hoyISO } from "@/lib/horario";
-import { estadoReservasGuardado } from "@/test/renderCliente";
-import { cuentaAdmin, renderPanel, reservasPanel } from "@/test/renderPanel";
+import { urlApi } from "@/services/api";
+import { server } from "@/test/msw/server";
+import { handlersPanel, reiniciarFixturasPanel } from "@/test/handlers-panel";
+import { cuentaAdmin, conTokenPanel, renderPanel } from "@/test/renderPanel";
 import { ReservaDetalle } from "./ReservaDetalle";
 import { ReservaNueva } from "./ReservaNueva";
 
-const hoy = hoyISO();
+const base = urlApi();
 
-const reserva = (cambios = {}) => ({
-  folio: "HRK-9001",
-  correo: "lucia.ramirez@correo.pe",
-  nombre: "Lucía Ramírez",
-  telefono: "+51 987 654 321",
-  notas: "Cumpleaños: traer postre y una vela.",
-  platos: [],
-  subtotal: 0,
-  fecha: hoy,
-  hora: "19:00",
-  personas: 4,
-  mesaId: "mesa-4",
-  mesaNumero: 4,
-  zona: "Salón",
-  estado: "confirmada",
-  creadaEn: "2024-10-22T10:14:00.000Z",
-  creadaPor: "Ana Quispe",
-  historial: [
-    {
-      tipo: "estado",
-      texto: "Confirmada por WhatsApp al cliente",
-      autor: "Ana Quispe",
-      cuando: "2024-10-22T10:16:00.000Z",
-    },
-  ],
-  ...cambios,
+beforeEach(() => {
+  reiniciarFixturasPanel();
+  conTokenPanel();
+  server.use(...handlersPanel);
 });
 
 const App = () => (
@@ -48,185 +28,221 @@ const App = () => (
   </Routes>
 );
 
-const montar = (route, reservas = []) =>
-  renderPanel(<App />, {
-    route,
-    cuenta: cuentaAdmin(),
-    reservas: reservasPanel(reservas),
-  });
+const montar = (route) =>
+  renderPanel(<App />, { route, cuenta: cuentaAdmin() });
 
 const completar = async ({
   nombre = "Nueva Clienta",
   telefono = "+51 987 654 321",
+  correo = "nueva.clienta@correo.pe",
   hora = "20:00",
-  mesa = "mesa-5",
+  mesa = "5",
 } = {}) => {
   const usuario = userEvent.setup();
-  await usuario.type(screen.getByLabelText(/Nombre completo/), nombre);
+  await usuario.type(await screen.findByLabelText(/Nombre completo/), nombre);
   await usuario.type(screen.getByLabelText(/Teléfono/), telefono);
+  await usuario.type(screen.getByLabelText(/Correo/), correo);
   await usuario.selectOptions(screen.getByLabelText(/Hora/), hora);
   await usuario.selectOptions(screen.getByLabelText(/^Mesa/), mesa);
   return usuario;
 };
 
-describe("Nueva reserva del panel", () => {
+describe("Detalle de reserva del panel", () => {
+  it("muestra la reserva con historial del servidor y contacto intacto", async () => {
+    montar("/panel/reservas/HRK-2481");
+
+    expect(await screen.findByText("Lucía Ramírez")).toBeInTheDocument();
+    expect(screen.getByText("Confirmada")).toBeInTheDocument();
+    expect(screen.getByText("Mesa 4 · Salón")).toBeInTheDocument();
+    expect(screen.getByText("Reserva creada por teléfono")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Creada el .* por Ana Quispe/),
+    ).toBeInTheDocument();
+
+    const whatsapp = screen.getByRole("link", { name: "Enviar WhatsApp" });
+    expect(whatsapp).toHaveAttribute("href", "https://wa.me/51987654321");
+    expect(screen.getByRole("link", { name: "Llamar al cliente" })).toHaveAttribute(
+      "href",
+      "tel:+51987654321",
+    );
+  });
+
+  it("folio inexistente muestra el estado not-found", async () => {
+    montar("/panel/reservas/HRK-0000");
+
+    expect(await screen.findByText("No encontramos esa reserva")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Volver a las reservas" }),
+    ).toHaveAttribute("href", "/panel/reservas");
+  });
+
+  it("confirma una reserva por confirmar y refresca desde el servidor", async () => {
+    montar("/panel/reservas/HRK-2482");
+    const usuario = userEvent.setup();
+
+    expect(await screen.findByText("Jorge Mendoza")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Confirmar reserva" }));
+
+    expect(await screen.findByText("Reserva confirmada")).toBeInTheDocument();
+    expect(
+      screen.getByText("Estado cambiado a Confirmada"),
+    ).toBeInTheDocument();
+  });
+
+  it("marca no-show una reserva confirmada", async () => {
+    montar("/panel/reservas/HRK-2481");
+    const usuario = userEvent.setup();
+    await screen.findByText("Lucía Ramírez");
+
+    await usuario.click(screen.getByRole("button", { name: "Marcar no asistió" }));
+
+    expect(
+      await screen.findByText("Reserva marcada como no asistió"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("No asistió")).toBeInTheDocument();
+  });
+
+  it("cancela con confirmación explícita y refresca el estado", async () => {
+    montar("/panel/reservas/HRK-2483");
+    const usuario = userEvent.setup();
+    await screen.findByText("Rosa Ttito");
+
+    await usuario.click(screen.getAllByRole("button", { name: "Cancelar reserva" })[0]);
+
+    expect(screen.getByText("¿Cancelar esta reserva?")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Sí, cancelar reserva" }));
+
+    expect(await screen.findByText("Reserva cancelada")).toBeInTheDocument();
+    expect(screen.getByText("Cancelada")).toBeInTheDocument();
+  });
+
+  it("muestra el mensaje del servidor ante una transición inválida (409)", async () => {
+    server.use(
+      http.patch(`${base}/panel/reservas/:folio/estado`, () =>
+        HttpResponse.json(
+          {
+            message:
+              "Una reserva pasada solo puede marcarse como finalizada o no-show.",
+          },
+          { status: 409 },
+        ),
+      ),
+    );
+    montar("/panel/reservas/HRK-2482");
+    const usuario = userEvent.setup();
+    await screen.findByText("Jorge Mendoza");
+
+    await usuario.click(screen.getByRole("button", { name: "Confirmar reserva" }));
+
+    expect(
+      await screen.findByText(
+        "Una reserva pasada solo puede marcarse como finalizada o no-show.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Por confirmar")).toBeInTheDocument();
+  });
+});
+
+describe("Nueva reserva del panel (alta telefónica)", () => {
   it("crea la reserva con los datos del formulario y vuelve a la lista", async () => {
+    montar("/panel/reservas/nueva");
+    const usuario = await completar();
+
+    // El select de mesas viene de GET panel/mesas.
+    expect(
+      screen.getByRole("option", { name: "Mesa 5 · Terraza · 4 asientos" }),
+    ).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: "Confirmar reserva" }));
+
+    expect(await screen.findByText("Lista de reservas")).toBeInTheDocument();
+  });
+
+  it("muestra los errores 422 del servidor campo por campo", async () => {
+    server.use(
+      http.post(`${base}/panel/reservas`, () =>
+        HttpResponse.json(
+          {
+            message: "Los datos enviados no son válidos.",
+            errors: { correo: ["Ese correo ya está registrado."] },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
     montar("/panel/reservas/nueva");
     const usuario = await completar();
 
     await usuario.click(screen.getByRole("button", { name: "Confirmar reserva" }));
 
-    expect(await screen.findByText("Lista de reservas")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Ese correo ya está registrado."),
+    ).toBeInTheDocument();
     await waitFor(() => {
-      const guardadas = estadoReservasGuardado().reservas;
-      expect(guardadas).toHaveLength(1);
-      expect(guardadas[0]).toMatchObject({
-        nombre: "Nueva Clienta",
-        fecha: hoy,
-        hora: "20:00",
-        personas: 2,
-        mesaId: "mesa-5",
-        estado: "confirmada",
-        creadaPor: "Ana Quispe",
-      });
+      expect(document.activeElement).toHaveAccessibleName(/Correo/);
     });
   });
 
-  it("no crea nada con un teléfono inválido y enfoca el campo", async () => {
+  it("ofrece las mesas alternativas del 409 de conflicto", async () => {
+    server.use(
+      http.post(`${base}/panel/reservas`, () =>
+        HttpResponse.json(
+          {
+            message: "La mesa 4 ya tiene una reserva a esa hora.",
+            motivo: "conflicto",
+            mesas: [
+              { id: 6, numero: 6, zona: "Salón", capacidad: 6 },
+              { id: 8, numero: 8, zona: "Salón", capacidad: 2 },
+            ],
+          },
+          { status: 409 },
+        ),
+      ),
+    );
     montar("/panel/reservas/nueva");
-    const usuario = await completar({ telefono: "123" });
+    const usuario = await completar({ mesa: "4" });
 
     await usuario.click(screen.getByRole("button", { name: "Confirmar reserva" }));
 
     expect(
-      screen.getByText("El teléfono debe tener 9 dígitos"),
+      await screen.findByText("La mesa 4 ya tiene una reserva a esa hora."),
     ).toBeInTheDocument();
-    expect(document.activeElement).toBe(screen.getByLabelText(/Teléfono/));
-    expect(estadoReservasGuardado()?.reservas ?? []).toHaveLength(0);
-  });
+    expect(screen.getByText("Mesas alternativas a esa hora")).toBeInTheDocument();
 
-  it("no ofrece una mesa ocupada en la franja elegida", async () => {
-    montar("/panel/reservas/nueva", [reserva({ hora: "19:30" })]);
-    const usuario = userEvent.setup();
-    await usuario.selectOptions(screen.getByLabelText(/Hora/), "20:00");
-
-    const opciones = Array.from(
-      screen.getByLabelText(/^Mesa/).querySelectorAll("option"),
-    ).map((opcion) => opcion.value);
-
-    expect(opciones).not.toContain("mesa-4");
-    expect(opciones).toContain("mesa-5");
-  });
-
-  it("en edición precarga los datos y guarda con historial", async () => {
-    montar("/panel/reservas/HRK-9001/editar", [reserva()]);
-    const usuario = userEvent.setup();
-
-    expect(screen.getByLabelText(/Nombre completo/)).toHaveValue("Lucía Ramírez");
-    await usuario.clear(screen.getByLabelText(/Nombre completo/));
-    await usuario.type(screen.getByLabelText(/Nombre completo/), "Lucía R. Actualizada");
-
-    await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
-
-    expect(
-      await screen.findByRole("heading", { name: "Reserva HRK-9001" }),
-    ).toBeInTheDocument();
-    await waitFor(() => {
-      const guardada = estadoReservasGuardado().reservas[0];
-      expect(guardada.nombre).toBe("Lucía R. Actualizada");
-      expect(guardada.historial.at(-1).texto).toBe("Reserva editada");
-      expect(guardada.historial.at(-1).autor).toBe("Ana Quispe");
+    const alternativa = screen.getByRole("button", {
+      name: "Mesa 6 · Salón · 6 asientos",
     });
-  });
+    await usuario.click(alternativa);
 
-  it("al cambiar el grupo limpia la mesa y exige elegir una compatible", async () => {
-    montar("/panel/reservas/HRK-9001/editar", [
-      reserva({ personas: 2, mesaId: "mesa-1", mesaNumero: 1, zona: "Salón" }),
-    ]);
-    const usuario = userEvent.setup();
-
-    await usuario.click(screen.getByRole("button", { name: "6" }));
-    const opciones = Array.from(
-      screen.getByLabelText(/^Mesa/).querySelectorAll("option"),
-    ).map((opcion) => opcion.value);
-    expect(opciones).not.toContain("mesa-1");
-
-    await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
-    expect(screen.getAllByText("Elige una mesa").length).toBeGreaterThan(0);
-    expect(estadoReservasGuardado().reservas[0].personas).toBe(2);
+    // Elegir una alternativa limpia el conflicto y queda seleccionada.
+    expect(screen.queryByText("Mesas alternativas a esa hora")).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/^Mesa/)).toHaveValue("6");
+    expect(screen.getByText("Mesa 6 · Salón")).toBeInTheDocument();
   });
 });
 
-describe("Detalle de reserva", () => {
-  it("muestra los datos, las notas y el historial", () => {
-    montar("/panel/reservas/HRK-9001", [reserva()]);
-
-    expect(
-      screen.getByRole("heading", { name: "Reserva HRK-9001" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Lucía Ramírez")).toBeInTheDocument();
-    expect(screen.getByText("Mesa 4 · Salón")).toBeInTheDocument();
-    expect(
-      screen.getByText("Cumpleaños: traer postre y una vela."),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("Confirmada por WhatsApp al cliente"),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Enviar WhatsApp" })).toHaveAttribute(
-      "href",
-      "https://wa.me/51987654321",
-    );
-  });
-
-  it("cancela con el modal, actualiza el estado y avisa", async () => {
-    montar("/panel/reservas/HRK-9001", [reserva()]);
+describe("Edición de reserva del panel", () => {
+  it("carga la reserva por folio y guarda los cambios", async () => {
+    montar("/panel/reservas/HRK-2485/editar");
     const usuario = userEvent.setup();
 
-    await usuario.click(
-      screen.getAllByRole("button", { name: "Cancelar reserva" })[0],
+    const nombre = await screen.findByLabelText(/Nombre completo/);
+    expect(nombre).toHaveValue("Milagros Sosa");
+    expect(screen.getByLabelText(/Correo/)).toHaveValue(
+      "persona@correo.pe",
     );
-    expect(screen.getByText("¿Cancelar esta reserva?")).toBeInTheDocument();
+    expect(screen.getByLabelText(/Hora/)).toHaveValue("20:00");
 
-    await usuario.click(
-      screen.getByRole("button", { name: "Sí, cancelar reserva" }),
-    );
+    await usuario.selectOptions(screen.getByLabelText(/Hora/), "21:00");
+    await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
-    expect(screen.getAllByText("Reserva cancelada").length).toBeGreaterThan(0);
-    await waitFor(() => {
-      expect(estadoReservasGuardado().reservas[0].estado).toBe("cancelada");
-    });
+    expect(await screen.findByText("Reserva actualizada")).toBeInTheDocument();
+    expect(screen.getByText("Reserva editada")).toBeInTheDocument();
   });
 
-  it("confirma una reserva pendiente y muestra el aviso", async () => {
-    montar("/panel/reservas/HRK-9001", [reserva({ estado: "por-confirmar" })]);
-    const usuario = userEvent.setup();
+  it("folio inexistente muestra el estado not-found", async () => {
+    montar("/panel/reservas/HRK-0000/editar");
 
-    await usuario.click(screen.getByRole("button", { name: "Confirmar reserva" }));
-
-    expect(screen.getAllByText("Reserva confirmada").length).toBeGreaterThan(0);
-    await waitFor(() => {
-      expect(estadoReservasGuardado().reservas[0].estado).toBe("confirmada");
-    });
-  });
-
-  it("marca no asistió una reserva confirmada", async () => {
-    montar("/panel/reservas/HRK-9001", [reserva()]);
-    const usuario = userEvent.setup();
-
-    await usuario.click(screen.getByRole("button", { name: "Marcar no asistió" }));
-
-    expect(
-      screen.getAllByText("Reserva marcada como no asistió").length,
-    ).toBeGreaterThan(0);
-    await waitFor(() => {
-      expect(estadoReservasGuardado().reservas[0].estado).toBe("no-show");
-    });
-  });
-
-  it("avisa cuando el folio no existe", () => {
-    montar("/panel/reservas/HRK-9999", [reserva()]);
-
-    expect(screen.getByText("No encontramos esa reserva")).toBeInTheDocument();
-    expect(screen.queryByText("Reserva HRK-9001")).not.toBeInTheDocument();
+    expect(await screen.findByText("No encontramos esa reserva")).toBeInTheDocument();
   });
 });

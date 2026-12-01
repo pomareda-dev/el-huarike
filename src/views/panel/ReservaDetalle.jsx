@@ -9,14 +9,11 @@ import {
 } from "@/components/panel";
 import { Button, EmptyState, ToastBrand } from "@/components/ui";
 import { COPY_DETALLE } from "@/content/panel";
-import {
-  DURACION_MINUTOS,
-  fechaLargaConAnio,
-  horaConTurno,
-  turnoDeHora,
-} from "@/lib/reservas";
-import { useCuenta } from "@/store/cuentaContexto";
-import { useReservas } from "@/store/reservasContexto";
+import { DURACION_MINUTOS, horaConTurno } from "@/lib/reservas";
+import { TURNOS_FILTRO } from "@/lib/panel";
+
+import { cambiarEstadoReservaPanel, tokenPanel } from "./api";
+import { useRecursoPanel } from "./useRecursoPanel";
 
 const fechaHora = (iso) => {
   const fecha = new Date(iso);
@@ -43,25 +40,97 @@ const categoriaDe = (entrada) => {
 };
 
 /**
- * Detalle de una reserva con las acciones de recepción: editar, confirmar,
- * marcar no asistió y cancelar (con confirmación explícita y aviso).
+ * Detalle de una reserva contra `GET /panel/reservas/{folio}`, con las
+ * acciones de recepción: editar, confirmar, marcar no asistió y cancelar
+ * (con confirmación explícita). El historial viene del recurso: el servidor
+ * es el dueño del registro de cambios.
  */
 export const ReservaDetalle = () => {
   const { folio } = useParams();
-  const { reservas, actualizarReserva } = useReservas();
-  const { sesion } = useCuenta();
   const ubicacion = useLocation();
   const navegar = useNavigate();
   const [modal, setModal] = useState(false);
-  const [aviso, setAviso] = useState(ubicacion.state?.aviso ?? null);
+  const [aviso, setAviso] = useState(
+    ubicacion.state?.aviso ? { titulo: ubicacion.state.aviso, tono: "success" } : null,
+  );
+  const [cambiando, setCambiando] = useState(false);
 
-  const reserva = reservas.find((candidata) => candidata.folio === folio) ?? null;
+  const { cargando, datos, error, recargar } = useRecursoPanel(
+    `panel/reservas/${folio}`,
+    {
+      alSinSesion: () =>
+        navegar("/login", {
+          state: { desde: `${ubicacion.pathname}${ubicacion.search}` },
+        }),
+    },
+  );
 
+  // El aviso viene del alta o de la edición; se limpia del historial para que
+  // una recarga no lo repita.
   useEffect(() => {
     if (ubicacion.state?.aviso) {
       navegar(ubicacion.pathname, { replace: true });
     }
   }, [ubicacion.state?.aviso, ubicacion.pathname, navegar]);
+
+  if (cargando && !datos) {
+    return (
+      <>
+        <PanelMigas
+          items={[
+            { texto: "Reservas", ruta: "/panel/reservas" },
+            { texto: `Reserva ${folio}` },
+          ]}
+        />
+        <div className="panel-reservas__cargando" role="status">
+          <span className="panel-sr-only">{COPY_DETALLE.cargando}</span>
+          <span className="panel-skeleton panel-reservas__skeleton" />
+          <span className="panel-skeleton panel-reservas__skeleton" />
+        </div>
+      </>
+    );
+  }
+
+  if (error) {
+    const es404 = error.status === 404;
+    return (
+      <>
+        <PanelMigas
+          items={[
+            { texto: "Reservas", ruta: "/panel/reservas" },
+            { texto: `Reserva ${folio}` },
+          ]}
+        />
+        <EmptyState
+          icono="alert"
+          titulo={es404 ? COPY_DETALLE.sinReserva : COPY_DETALLE.errorTitulo}
+          mensaje={
+            es404
+              ? "Puede que el folio esté mal escrito o que la reserva se haya eliminado."
+              : COPY_DETALLE.errorTexto
+          }
+          accion={
+            <Button
+              as={Link}
+              to="/panel/reservas"
+              variante={es404 ? "primary" : "secondary"}
+            >
+              Volver a las reservas
+            </Button>
+          }
+        />
+        {!es404 ? (
+          <div className="panel-vacio__acciones">
+            <Button variante="primary" type="button" onClick={() => recargar()}>
+              {COPY_DETALLE.reintentar}
+            </Button>
+          </div>
+        ) : null}
+      </>
+    );
+  }
+
+  const reserva = datos?.data ?? null;
 
   if (!reserva) {
     return (
@@ -86,35 +155,39 @@ export const ReservaDetalle = () => {
     );
   }
 
-  const historial =
-    reserva.historial && reserva.historial.length > 0
-      ? reserva.historial
-      : [
-          {
-            tipo: "creacion",
-            texto: "Reserva creada",
-            autor: reserva.creadaPor ?? "Cliente",
-            cuando: reserva.creadaEn,
-          },
-        ];
+  const historial = reserva.historial ?? [];
+  const creacion = historial.find((entrada) => entrada.tipo === "creacion");
+  const lineaCreacion = creacion
+    ? COPY_DETALLE.creada(
+        fechaHora(creacion.cuando),
+        creacion.autor ?? reserva.creada_por,
+      )
+    : reserva.creada_por
+      ? `Creada por ${reserva.creada_por}`
+      : "";
 
-  const cambiarEstado = (estado, texto) => {
-    actualizarReserva(
-      reserva.folio,
-      { estado },
-      { autor: sesion?.nombre, tipo: "estado", texto },
-    );
-    setAviso(texto);
+  const cambiarEstado = async (estado, texto) => {
+    setCambiando(true);
+    try {
+      await cambiarEstadoReservaPanel(tokenPanel(), folio, estado);
+      setAviso({ titulo: texto, tono: "success" });
+      await recargar();
+    } catch (fallo) {
+      setAviso({ titulo: fallo.message, tono: "danger" });
+    } finally {
+      setCambiando(false);
+      setModal(false);
+    }
   };
 
-  const confirmarCancelacion = () => {
+  const confirmarCancelacion = () =>
     cambiarEstado("cancelada", COPY_DETALLE.exitoCancelar);
-    setModal(false);
-  };
 
   const digitos = String(reserva.telefono ?? "").replace(/\D/g, "");
   const whatsapp = digitos ? `https://wa.me/${digitos}` : null;
-  const turno = turnoDeHora(reserva.hora);
+  const turno = reserva.turno
+    ? TURNOS_FILTRO.find((opcion) => opcion.id === reserva.turno) ?? null
+    : null;
   const puedeConfirmar = ["por-confirmar", "lista-espera"].includes(
     reserva.estado,
   );
@@ -134,7 +207,7 @@ export const ReservaDetalle = () => {
       <PanelEncabezado
         titulo={COPY_DETALLE.titulo(reserva.folio)}
         badge={<EstadoReserva reserva={reserva} />}
-        subtitulo={COPY_DETALLE.creada(fechaHora(reserva.creadaEn), reserva.creadaPor)}
+        subtitulo={lineaCreacion}
         acciones={
           <>
             <Button
@@ -148,6 +221,7 @@ export const ReservaDetalle = () => {
               <Button
                 variante="primary"
                 type="button"
+                disabled={cambiando}
                 onClick={() =>
                   cambiarEstado("confirmada", COPY_DETALLE.exitoConfirmar)
                 }
@@ -159,9 +233,8 @@ export const ReservaDetalle = () => {
               <Button
                 variante="secondary"
                 type="button"
-                onClick={() =>
-                  cambiarEstado("no-show", COPY_DETALLE.exitoNoShow)
-                }
+                disabled={cambiando}
+                onClick={() => cambiarEstado("no-show", COPY_DETALLE.exitoNoShow)}
               >
                 {COPY_DETALLE.noShow}
               </Button>
@@ -170,6 +243,7 @@ export const ReservaDetalle = () => {
               <Button
                 variante="peligro"
                 type="button"
+                disabled={cambiando}
                 onClick={() => setModal(true)}
               >
                 {COPY_DETALLE.cancelar}
@@ -181,7 +255,10 @@ export const ReservaDetalle = () => {
 
       <div className="panel-detalle">
         <div className="panel-split">
-          <section className="panel-card panel-card__body" aria-label="Datos de la reserva">
+          <section
+            className="panel-card panel-card__body"
+            aria-label="Datos de la reserva"
+          >
             <p className="panel-dato__label">{COPY_DETALLE.folio}</p>
             <p className="panel-detalle__folio">{reserva.folio}</p>
             <hr className="panel-divider" />
@@ -194,12 +271,14 @@ export const ReservaDetalle = () => {
               <div className="panel-dato">
                 <span className="panel-dato__label">{COPY_DETALLE.fecha}</span>
                 <span className="panel-dato__valor">
-                  {fechaLargaConAnio(reserva.fecha)}
+                  {reserva.fecha_larga}
                 </span>
               </div>
               <div className="panel-dato">
                 <span className="panel-dato__label">{COPY_DETALLE.telefono}</span>
-                <span className="panel-dato__valor">{reserva.telefono || "—"}</span>
+                <span className="panel-dato__valor">
+                  {reserva.telefono || "—"}
+                </span>
               </div>
               <div className="panel-dato">
                 <span className="panel-dato__label">{COPY_DETALLE.hora}</span>
@@ -209,13 +288,15 @@ export const ReservaDetalle = () => {
               </div>
               <div className="panel-dato">
                 <span className="panel-dato__label">{COPY_DETALLE.correo}</span>
-                <span className="panel-dato__valor">{reserva.correo || "—"}</span>
+                <span className="panel-dato__valor">
+                  {reserva.correo || "—"}
+                </span>
               </div>
               <div className="panel-dato">
                 <span className="panel-dato__label">{COPY_DETALLE.mesa}</span>
                 <span className="panel-dato__valor">
-                  {reserva.mesaNumero
-                    ? `Mesa ${reserva.mesaNumero} · ${reserva.zona}`
+                  {reserva.mesa
+                    ? `Mesa ${reserva.mesa.numero} · ${reserva.mesa.zona}`
                     : "Sin mesa"}
                 </span>
               </div>
@@ -267,7 +348,10 @@ export const ReservaDetalle = () => {
             </ul>
           </section>
 
-          <aside className="panel-detalle__lateral" aria-label="Contacto y políticas">
+          <aside
+            className="panel-detalle__lateral"
+            aria-label="Contacto y políticas"
+          >
             <section className="panel-card panel-card__body">
               <p className="panel-resumen__titulo">{COPY_DETALLE.contacto}</p>
               <div className="panel-dato">
@@ -278,7 +362,9 @@ export const ReservaDetalle = () => {
               </div>
               <div className="panel-dato">
                 <span className="panel-dato__label">{COPY_DETALLE.correo}</span>
-                <span className="panel-dato__valor">{reserva.correo || "—"}</span>
+                <span className="panel-dato__valor">
+                  {reserva.correo || "—"}
+                </span>
               </div>
               <div className="panel-dato">
                 <span className="panel-dato__label">{COPY_DETALLE.canal}</span>
@@ -325,7 +411,6 @@ export const ReservaDetalle = () => {
               ) : null}
               <p className="panel-form__nota">{COPY_DETALLE.avisoCliente}</p>
             </section>
-
           </aside>
         </div>
       </div>
@@ -337,10 +422,19 @@ export const ReservaDetalle = () => {
         onClose={() => setModal(false)}
         acciones={
           <>
-            <Button variante="secondary" type="button" onClick={() => setModal(false)}>
+            <Button
+              variante="secondary"
+              type="button"
+              onClick={() => setModal(false)}
+            >
               {COPY_DETALLE.volver}
             </Button>
-            <Button variante="peligro" type="button" onClick={confirmarCancelacion}>
+            <Button
+              variante="peligro"
+              type="button"
+              disabled={cambiando}
+              onClick={confirmarCancelacion}
+            >
               {COPY_DETALLE.modalConfirmar}
             </Button>
           </>
@@ -354,7 +448,8 @@ export const ReservaDetalle = () => {
 
       <ToastBrand
         mostrar={Boolean(aviso)}
-        titulo={aviso}
+        titulo={aviso?.titulo}
+        tono={aviso?.tono ?? "success"}
         autoCierre={3000}
         onClose={() => setAviso(null)}
       />
