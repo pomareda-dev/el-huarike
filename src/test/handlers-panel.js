@@ -1538,9 +1538,12 @@ export const handlersPanel = [
         { status: 422 },
       );
     }
+    // Comparar instantes, no textos: `Date.parse` evita que un ISO con otro
+    // offset quede fuera de orden por su representación lexicográfica.
+    const desdeMs = Date.parse(desde);
     const cambios = [
       ...reservasFixturas
-        .filter((reserva) => String(reserva.actualizado_en) >= desde)
+        .filter((reserva) => Date.parse(reserva.actualizado_en) >= desdeMs)
         .map((reserva) => ({
           tipo: "reserva",
           id: idDeReserva(reserva.folio),
@@ -1549,7 +1552,7 @@ export const handlersPanel = [
           actualizado_en: reserva.actualizado_en,
         })),
       ...mesasFixturas
-        .filter((mesa) => String(mesa.actualizado_en) >= desde)
+        .filter((mesa) => Date.parse(mesa.actualizado_en) >= desdeMs)
         .map((mesa) => ({
           tipo: "mesa",
           id: mesa.id,

@@ -59,16 +59,16 @@ Commits en rebanadas; push y PR solo cuando el usuario lo autorice tras revisar.
 
 | ID | Spec | Ruta | Commit |
 |---|---|---|---|
-| T3.0 Preparación compartida: smoke fase 3 + handlers MSW nuevos + wrappers `api.js` + copy/nav/styles de soporte | S3.1–S3.5, S3.7 | inline | — |
-| T3.1 Calendario mes/semana contra `GET calendario(+/semana)` + panel del día según contrato | S3.1 | pendiente | — |
-| T3.2 Reportes (KPIs diarios + rango) contra `GET reportes(+/rango)` | S3.2 | pendiente | — |
-| T3.3 Usuarios: filtros/paginación/CRUD/rol/activar + `resumen` + `export.csv` blob | S3.3 | pendiente | — |
-| T3.4 Polling `GET cambios?desde` en la lista de reservas (~30 s) | S3.4 | pendiente | — |
-| T3.5 Promociones: pantalla nueva + CRUD + foto multipart | S3.5 | pendiente | — |
-| T3.5b Horarios y turnos: pantalla nueva + CRUD | S3.5 | pendiente | — |
-| T3.6 Limpieza: quitar `panelDemo.js` + stores muertos + README sección panel | S3.6 | pendiente | — |
-| T3.7 Tests: handlers MSW por endpoint + carga/vacío/error/reintentar por vista | S3.7 | distribuido en T3.1–T3.6 | — |
-| T3.9 Cierre: suite + lint verdes, evidencia de commits, reporte; push/PR solo con autorización | S3.7 | pendiente | — |
+| T3.0 Preparación compartida: smoke fase 3 + handlers MSW nuevos + wrappers `api.js` + copy/nav/styles de soporte | S3.1–S3.5, S3.7 | inline | 79047be |
+| T3.1 Calendario mes/semana contra `GET calendario(+/semana)` + franjas vía `/disponibilidad` | S3.1 | worker (mx47r0ch) + fix de lint del padre | 1beb7d0 |
+| T3.2 Reportes (KPIs diarios + rango) contra `GET reportes(+/rango)` | S3.2 | worker (mx47r0ck) | fb74a98 |
+| T3.3 Usuarios: filtros/paginación/CRUD/rol/activar + `resumen` + `export.csv` blob | S3.3 | worker (mx47r0cl) | 102d096 |
+| T3.4 Polling `GET cambios?desde` en la lista de reservas (~30 s) | S3.4 | worker (mx47rlyr) | 687b14f |
+| T3.5 Promociones: pantalla nueva + CRUD + foto multipart | S3.5 | worker (mx47rlyg) | 5da1458 |
+| T3.5b Horarios y turnos: pantalla nueva + CRUD | S3.5 | worker (mx47rlyi) | efb0ec4 |
+| T3.6 Limpieza: quitar `panelDemo.js` + muertos de `lib/panel.js` + stores sin consumidores + README panel + deudas CSS/handler | S3.6 | worker (mx484xps) | pendiente |
+| T3.7 Tests: handlers MSW por endpoint + carga/vacío/error/reintentar por vista | S3.7 | distribuido en T3.1–T3.6 | 1beb7d0…(cierre) |
+| T3.9 Cierre: suite + lint verdes, evidencia de commits, reporte; push/PR con autorización del usuario | S3.7 | inline | (docs de cierre) |
 
 ## Log
 
@@ -93,3 +93,21 @@ Commits en rebanadas; push y PR solo cuando el usuario lo autorice tras revisar.
   franja-con-reservas|turno-con-reservas`; promociones con `POST/{id}/foto` multipart.
   Forma en vivo de `calendario`, `reportes` y `usuarios` ya capturada en
   `odd/tasks/evidencia/panel-smoke-fase1.txt`.
+- L4 (2026-11-30, ejecución): seis rebanadas de vista implementadas por
+  workers paralelos con superficies disjuntas (T3.1–T3.5b), cada una con RED
+  observado por el worker y test enfocado + lint acotado reverificados por el
+  padre antes de cada commit (ver tabla). Corrección del padre en T3.1: las
+  franjas pasaron a `useRecursoPanel` porque el worker dejó un
+  `setState` síncrono en efecto (`react-hooks/set-state-in-effect`). T3.6 en
+  curso (worker mx484xps). Deuda acumulada de los workers (documentada, no
+  bloqueante): literales de copy fuera de `COPY_*` en Reportes/Calendario/
+  Promociones/Horarios/Usuarios (cargando, subiendo foto, confirmaciones,
+  "Limpiar filtros"), sin CSS dedicado para skeletons de promociones/serie de
+  reportes y tablas de horarios, `CuentaProvider` conserva partes muertas
+  (cuentas/cambiarRol/cambiarEstado) — slice de sesión del senior, se pide por
+  comentario en el PR; `lib/mesas.js`/`lib/carta.js` quedan con exports sin
+  consumidores (superficie de A). Nota de contrato: el handler MSW de
+  `cambios` comparaba ISO lexicográficamente; se corrige a `Date.parse`.
+- L5 (2026-11-30, usuario): "Completa el push y el pr" — push y PR autorizados
+  tras el cierre de T3.6; plan de cierre: suite completa + lint + `git pull
+  origin main`, PR siguiendo la convención del PR #18 (sin labels/issue).

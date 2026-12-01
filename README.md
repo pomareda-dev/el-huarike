@@ -270,7 +270,7 @@ El área de cliente replica las pantallas de Figma `cliente-login`, `cliente-reg
 | `elhuarike.widget-reserva.v1` | Borrador del widget de reserva del sitio público |
 | `elhuarike.contacto.v1` | Historial local de mensajes enviados desde Contacto |
 
-> Dependencia pendiente de Junior B: el panel administrativo conserva de forma transitoria sus claves locales (`elhuarike.cuenta.v1`, `elhuarike.reservas.v1`, `elhuarike.mesas.v1` y `elhuarike.carta.v1`). No las consume ni las escribe la superficie público/cliente; deben retirarse al completar la migración del panel a la API.
+> Migración del panel concluida: el panel ya no consume ni escribe ninguna clave local de datos (`elhuarike.cuenta.v1`, `elhuarike.reservas.v1`, `elhuarike.mesas.v1` y `elhuarike.carta.v1` quedaron retiradas); solo persiste el token de sesión.
 
 Reglas de negocio, todas en `src/lib/reservas.js` y cubiertas por tests:
 
@@ -291,9 +291,9 @@ El flujo completo, en orden: `/reservar` (fecha, turno y mesa) → `/reservar/pl
 
 ### Panel administrativo
 
-El panel implementa los frames `admin-*-desktop` y las pantallas `F - Admin mobile` del prototipo, con el mismo design system y sin backend. **El login es único**: la misma pantalla de `/login` valida la cuenta y el rol decide el destino. Las rutas `/panel/*` están protegidas: sin sesión vuelven al login y una cuenta de cliente vuelve a `/reservar`.
+El panel implementa los frames `admin-*-desktop` y las pantallas `F - Admin mobile` del prototipo, **100 % sobre el API real** (`/api/v1/panel/**`, Laravel + Sanctum, throttle de 120 req/min): las reglas de negocio (conflictos de mesa, capacidad, último admin activo, categorías con platos, franjas y turnos con reservas futuras) las valida el servidor y la UI pinta su respuesta o su error (`422` por campo, `409` con `motivo`, `403/404`, `429`). **El login es único**: la misma pantalla de `/login` valida la cuenta y el rol decide el destino. Las rutas `/panel/*` están protegidas: sin sesión o con cuenta de cliente se vuelve al login / `/reservar`.
 
-**Cuenta de administrador de demostración:** `ana.quispe@elhuarike.pe` / `panel2026`. Se crea la primera vez que se usan esas credenciales (no se siembra sola) y, en ese momento, siembra un día de reservas de ejemplo con folios `HRK-9001…` para que «Reservas de hoy» y Reportes no arranquen vacíos. Las reservas de demostración se regeneran cuando cambia el día; las reales no se tocan.
+**Cuenta de administrador de demostración:** `ana.quispe@elhuarike.pe` / `panel2026` (cuenta del seeder del backend). Si el deploy está vacío, todas las vistas del panel se ven correctas vacías y podés crear datos reales desde el propio panel.
 
 | Ruta | Vista | Contenido |
 | --- | --- | --- |
@@ -307,21 +307,24 @@ El panel implementa los frames `admin-*-desktop` y las pantallas `F - Admin mobi
 | `/panel/carta` | `views/panel/Carta.jsx` | Platos por categoría, buscador, disponibilidad, duplicar y paginación |
 | `/panel/carta/categorias` | `views/panel/Categorias.jsx` | Crear, renombrar, ordenar y activar/desactivar categorías |
 | `/panel/carta/nueva` y `/panel/carta/:platoId` | `views/panel/PlatoEditar.jsx` | Formulario de plato con vista previa, precio, descripción y disponibilidad |
-| `/panel/reportes` | `views/panel/Reportes.jsx` | Cuatro KPI del día, ocupación por turno, reservas del día, fecha, exportación CSV y vacío |
-| `/panel/usuarios` | `views/panel/Usuarios.jsx` | Cuentas, búsqueda, rol/estado, hacer/quitar admin, activar/desactivar y exportación |
+| `/panel/reportes` | `views/panel/Reportes.jsx` | KPIs del día y serie 7/30/90 días desde el server, reservas del día con paginación y confirmación |
+| `/panel/promociones` | `views/panel/Promociones.jsx` | CRUD de promociones del sitio público, con foto, destacadas y activación |
+| `/panel/horarios` | `views/panel/Horarios.jsx` | Franjas de atención y turnos con sus horarios de reserva |
+| `/panel/usuarios` | `views/panel/Usuarios.jsx` | Cuentas con filtros server-side, paginación, roles, alta/edición y exportación |
 
-Reglas del panel, cubiertas por tests:
+Reglas del panel, resueltas por el servidor y cubiertas por tests:
 
-- El panel conserva sus datos locales de transición hasta que Junior B concluya su migración. El cliente consulta su propia disponibilidad y carta directamente al API.
-- **No se puede desactivar la propia cuenta** ni quedarse sin administradores activos; una cuenta inactiva no puede iniciar sesión.
-- **No-show y cancelaciones** alimentan el KPI de Reportes; el detalle agrega cada cambio al historial.
+- **No se puede desactivar la propia cuenta** ni quedarse sin administradores activos: el servidor responde `409` con su motivo y la UI lo muestra escrito. Una cuenta inactiva no puede iniciar sesión.
+- **No-show y cancelaciones** alimentan el KPI de Reportes desde `GET /panel/reportes`; el historial de cada reserva lo agrega el servidor y el detalle solo lo muestra.
+- **Las exportaciones CSV** (reservas y usuarios) descargan por blob con el token de la sesión: un `<a href>` directo no llevaría autorización.
+- **«Cambiar foto» de plato y promoción** funciona: `multipart/form-data` jpg/png/webp de hasta 4 MB, con la respuesta del server como confirmación.
+- **La lista de reservas se refresca sola**: polling de `GET /panel/cambios` cada 30 s, en pausa si la pestaña está oculta y sin romper la vista si la red falla.
 
-Límites conocidos de esta demo (sin backend):
+Límites conocidos:
 
 - «Configuración» aparece en el sidebar del Figma pero no tiene frame ni requisito: no se implementa (ver `odd/tasks/panel-administrativo.md`, D4).
-- «Cambiar foto» del plato queda deshabilitado: no hay almacenamiento de archivos.
-- El estado «No pudimos cargar las reservas» del prototipo no es alcanzable sin servidor; sí existen vacío, validación, guardado y skeleton.
-- Los datos viven en el navegador. Cualquiera con acceso al equipo puede editarlos; el README lo declara como límite de una maqueta.
+- El calendario no muestra capacidad por turno (el API no la expone); se documentó como pedido al backend. Las franjas del día salen del endpoint público `/disponibilidad`.
+- El indicador de ocupación por mesa se retiró en la Fase 2 por la misma razón (pedido al backend anotado).
 
 ### Imágenes
 
@@ -349,11 +352,10 @@ src/
 │   ├── reservas.js         # mesas, turnos, conflictos, folios y reglas
 │   ├── mesas.js            # zonas, capacidad y validación de mesas
 │   ├── carta.js            # identificadores, precios y validación de platos
-│   ├── panel.js            # filtros, paginación, ocupación, KPIs, usuarios y CSV
-│   └── panelDemo.js        # reservas de ejemplo de la cuenta de demostración
+│   ├── panel.js            # filtros de reservas, paginación de carta, validación de alta telefónica
 ├── services/storage.js     # localStorage a prueba de fallos
-├── store/                  # Context + useReducer + persistencia (sitio, cuenta,
-│                           # reservas, mesas y carta)
+├── store/                  # Context + useReducer (sitio, cuenta y reservas del
+│                           # cliente); las vistas del panel ya no usan stores
 ├── styles/                 # tokens.css, public.css, cliente.css, panel.css y una
 │                           # hoja por sección del panel
 ├── test/                   # setup de Vitest y helpers de render (cliente, panel, sitio)
@@ -389,14 +391,15 @@ En el panel: los switches son `role="switch"` con nombre accesible por mesa o pl
 - `views/cliente/datos-confirmacion.test.jsx` — teléfono inválido sin alta, reserva confirmada, folio inexistente y deshacer.
 - `views/cliente/mis-reservas-cuenta.test.jsx` — cancelación confirmada y rechazada, pasadas finalizadas y cierre de sesión.
 - `views/cliente/login-rol.test.jsx` — destino por rol, guard del panel, cuenta de demostración con siembra y cuenta desactivada.
-- `lib/panel.test.js` — filtros, paginación, ocupación por turno, calendario, métricas, usuarios, validación de reserva y CSV.
-- `store/mesas-carta.test.js` — hidratación tolerante, alta/edición de mesas y platos, duplicado, categorías y orden.
-- `views/panel/reservas.test.jsx` — filtros, paginación, vacío, enlaces y fecha inicial del calendario.
+- `lib/panel.test.js` — validación de alta telefónica y helpers de filtros que siguen en uso.
+- `views/panel/reservas.test.jsx` — filtros, paginación, vacío, enlaces, fecha inicial y refresco automático vía polling de `GET /panel/cambios`.
 - `views/panel/reserva-form.test.jsx` — alta válida, teléfono inválido, mesa ocupada, edición con historial, cancelación, confirmación, no-show y folio inexistente.
-- `views/panel/calendario.test.jsx` — 42 celdas, cambio de mes, selección de día, enlace con fecha/hora, semana y días pasados.
-- `views/panel/mesas.test.jsx` — resumen, zona, desactivación, alta, validación, edición y reserva en curso.
-- `views/panel/carta.test.jsx` — resumen, disponibilidad persistida, filtros, duplicado, paginación y vacío.
-- `views/panel/categorias-plato.test.jsx` — categorías (crear, renombrar, ordenar, desactivar) y formulario de plato (editar, validar, crear, mover).
-- `views/panel/reportes.test.jsx` — KPIs, delta, no-show, cambio de fecha, gráfico, vacío, confirmación y enlaces.
-- `views/panel/usuarios.test.jsx` — filtros, ascenso/descenso de rol, activación, guardas y paginación.
+- `views/panel/calendario.test.jsx` — celdas del server, cambio de mes repreguntando al API, semana, franjas vía `/disponibilidad` y días pasados.
+- `views/panel/mesas.test.jsx` — resumen, zona, desactivación, alta, validación, edición, borrado y error con reintentar.
+- `views/panel/carta.test.jsx` — resumen del server, disponibilidad, filtros, duplicar, paginación y vacío.
+- `views/panel/categorias-plato.test.jsx` — categorías (crear, renombrar, ordenar, desactivar) y formulario de plato (editar, validar, crear, mover, foto).
+- `views/panel/reportes.test.jsx` — KPIs del server, serie diaria de rango, 422 >366 días, confirmación y 403→login.
+- `views/panel/promociones.test.jsx` — CRUD, foto multipart válida/inválida, 422 por campo, vacío, error y 403→login.
+- `views/panel/horarios.test.jsx` — franjas y turnos, 422 por campo, 409 de reservas futuras, vacío y 403→login.
+- `views/panel/usuarios.test.jsx` — filtros server-side, paginación meta, 409 último admin/autodesactivación, alta con 422, CSV con token y 403→login.
 - `layout/panel-shell.test.jsx` — sidebar activo, header mobile, hoja «Más» y cierre de sesión.

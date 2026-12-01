@@ -6,9 +6,7 @@ import { ScrollToTop } from "@/components/ScrollToTop";
 import { ClienteLayout } from "@/layout/ClienteLayout";
 import { PanelLayout } from "@/layout/PanelLayout";
 import { PublicLayout } from "@/layout/PublicLayout";
-import { CartaProvider } from "@/store/CartaProvider";
 import { CuentaProvider } from "@/store/CuentaProvider";
-import { MesasProvider } from "@/store/MesasProvider";
 import { ReservasProvider } from "@/store/ReservasProvider";
 import { SiteProvider } from "@/store/SiteProvider";
 
@@ -55,15 +53,10 @@ const ClienteScope = () => (
   </CuentaProvider>
 );
 
+// El panel lee todo del API con el token de la sesion: solo necesita la cuenta.
 const PanelScope = () => (
   <CuentaProvider>
-    <ReservasProvider>
-      <MesasProvider>
-        <CartaProvider>
-          <Outlet />
-        </CartaProvider>
-      </MesasProvider>
-    </ReservasProvider>
+    <Outlet />
   </CuentaProvider>
 );
 
