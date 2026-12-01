@@ -152,17 +152,6 @@ export const Login = () => {
 
         <p className="auth__separador">o</p>
 
-        <Button
-          variante="secondary"
-          className="btn-block-brand"
-          type="button"
-          onClick={entrarConGoogle}
-          disabled={enviando}
-        >
-          {AUTH_LOGIN.google}
-        </Button>
-        <p className="field__hint">{AUTH_LOGIN.demoNota}</p>
-
         <p className="auth__cuenta">
           {AUTH_LOGIN.preguntaCuenta}
           <Link to="/registro"> {AUTH_LOGIN.accionCuenta}</Link>
