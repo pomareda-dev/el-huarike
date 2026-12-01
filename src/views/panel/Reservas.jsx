@@ -28,7 +28,7 @@ export const Reservas = () => {
   const ubicacion = useLocation();
   const navegar = useNavigate();
   const hoy = hoyISO();
-  const fecha = ubicacion.state?.fecha ?? hoy;
+  const [fecha, setFecha] = useState(ubicacion.state?.fecha ?? hoy);
 
   const [textoTipeado, setTextoTipeado] = useState("");
   const [texto, setTexto] = useState("");
@@ -146,6 +146,16 @@ export const Reservas = () => {
               value={textoTipeado}
               onChange={(evento) => setTextoTipeado(evento.target.value)}
               placeholder="Lucía Ramírez"
+            />
+          </div>
+          <div className="panel-filtros__campo">
+            <Campo
+              id="reservas-fecha"
+              label={COPY_RESERVAS.fecha}
+              ayuda={COPY_RESERVAS.fechaAyuda}
+              type="date"
+              value={fecha}
+              onChange={(evento) => setFecha(evento.target.value)}
             />
           </div>
           <div className="panel-filtros__campo">

@@ -32,7 +32,9 @@ export const SHELL_PANEL = {
 };
 
 export const COPY_RESERVAS = {
-  titulo: "Reservas de hoy",
+  titulo: "Reservas del día",
+  fecha: "Día",
+  fechaAyuda: "Elige la fecha para ver y dar de alta reservas",
   nueva: "Nueva reserva",
   buscar: "Buscar reserva",
   buscarAyuda: "Nombre, teléfono o mesa",

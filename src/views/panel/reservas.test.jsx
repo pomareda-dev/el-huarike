@@ -191,4 +191,28 @@ describe("Lista de reservas del panel", () => {
     expect(await screen.findByText("Reserva de mañana")).toBeInTheDocument();
     expect(screen.queryByText("Lucía Ramírez")).not.toBeInTheDocument();
   });
+
+  it("cambia el día desde el filtro y pide esa fecha al servidor", async () => {
+    sembrarReservasPanel([
+      reservaApi("HRK-2481", { nombre: "Lucía Ramírez" }),
+      reservaApi("HRK-2501", {
+        nombre: "Reserva de mañana",
+        fecha: manana,
+        hora: "19:00",
+      }),
+    ]);
+    montar();
+    const usuario = userEvent.setup();
+    await screen.findByText("Lucía Ramírez");
+
+    const dia = screen.getByLabelText(/Día/);
+    await usuario.clear(dia);
+    await usuario.type(dia, manana);
+
+    expect(
+      await screen.findByText("Reserva de mañana", {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Lucía Ramírez")).not.toBeInTheDocument();
+    expect(screen.getByText("1 reserva")).toBeInTheDocument();
+  });
 });

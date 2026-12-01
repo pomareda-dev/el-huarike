@@ -80,3 +80,9 @@ como líneas autoraadas completas, no incrementales. La forma de entrega
   "Exportar CSV" vive en el header de la lista (antes el CSV solo estaba
   en Reportes, Fase 3); (d) el 404 del API llega con el cuerpo real
   `{"message":"api.not_found"}` — la UI muestra su propio texto not-found.
+- L6 (corrección del usuario tras su revisión): "la primera vez que ingreso a
+  la vista de 'Reservas', solo puedo ver las reservas de 'Hoy' y no hay forma
+  de cambiar el día para ver las de mañana o de la siguiente semana, corrige
+  ese defecto." → filtro "Día" (input date) en la lista: la fecha es editable,
+  se repregunta al servidor y reentra en la paginación; el título pasa de
+  "Reservas de hoy" a "Reservas del día". Test nuevo con cambio de fecha.
