@@ -1,12 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import { AppHeader } from "@/components/cliente/Cabeceras";
 import { Button, Chip, EmptyState, Icon, Photo } from "@/components/ui";
 import { PREORDEN } from "@/content/cliente";
-import { fechaLarga, MESAS, soles, totalPreorden } from "@/lib/reservas";
-import { useCarta } from "@/store/cartaContexto";
-import { useMesas } from "@/store/mesasContexto";
+import { cargarCartaCliente } from "@/lib/clienteApi";
+import { fechaLarga, soles, totalPreorden } from "@/lib/reservas";
 import { useReservas } from "@/store/reservasContexto";
 
 const normalizar = (texto) =>
@@ -27,11 +26,21 @@ const TODAS = { id: "todas", nombre: "Todas" };
 export const Preorden = () => {
   const { borrador, preorden, agregarPlato, quitarPlato, limpiarPreorden } =
     useReservas();
-  const { categoriasActivas } = useCarta();
-  const { mesas } = useMesas();
+  const [categoriasActivas, setCategoriasActivas] = useState([]);
+  const [errorCarta, setErrorCarta] = useState(null);
   const navegar = useNavigate();
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState(TODAS.id);
+
+  useEffect(() => {
+    let vigente = true;
+    cargarCartaCliente()
+      .then((respuesta) => {
+        if (vigente) setCategoriasActivas(respuesta.categorias ?? respuesta.data?.categorias ?? []);
+      })
+      .catch((error) => vigente && setErrorCarta(error));
+    return () => { vigente = false; };
+  }, []);
 
   const grupos = useMemo(() => {
     const termino = normalizar(busqueda.trim());
@@ -55,9 +64,7 @@ export const Preorden = () => {
   const conMesa = Boolean(borrador.fecha && borrador.hora && borrador.mesaId);
   if (!conMesa) return <Navigate to="/reservar" replace />;
 
-  const mesa =
-    mesas.find((candidata) => candidata.id === borrador.mesaId) ??
-    MESAS.find((candidata) => candidata.id === borrador.mesaId);
+  const mesa = borrador.mesa;
   const cantidadDe = (id) =>
     preorden.find((plato) => plato.id === id)?.cantidad ?? 0;
 
@@ -98,6 +105,7 @@ export const Preorden = () => {
             })}
           </p>
         </div>
+        {errorCarta ? <p className="field__error" role="alert">No pudimos cargar la carta: {errorCarta.message}</p> : null}
 
         <div className="booking-bar">
           <div className="field booking-bar__search">

@@ -3,6 +3,8 @@
 
 import { http, HttpResponse } from "msw";
 import { urlApi } from "../../services/api.js";
+import { handlersCliente } from "./handlers-cliente.js";
+import { handlersPublico } from "./handlers-publico.js";
 
 const base = urlApi();
 
@@ -127,4 +129,6 @@ export const handlers = [
     if (autorizacion === `Bearer ${tokenDe(USUARIO_ADMIN)}`) return HttpResponse.json({});
     return noAutorizado({ message: "No autenticado." });
   }),
+  ...handlersCliente,
+  ...handlersPublico,
 ];

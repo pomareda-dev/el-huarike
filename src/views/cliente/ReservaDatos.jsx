@@ -2,25 +2,18 @@ import { useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 
 import { AppHeader } from "@/components/cliente/Cabeceras";
-import { Button, Campo, Icon } from "@/components/ui";
+import { Button, Campo, Chip, Icon } from "@/components/ui";
 import { DATOS_RESERVA } from "@/content/cliente";
 import { CONTACTO } from "@/content/sitio";
+import { fechaLarga, horaConTurno, soles, totalPreorden } from "@/lib/reservas";
+import { crearReservaApi } from "@/lib/clienteApi";
+import { ApiError } from "@/services/api";
 import {
-  MESAS,
-  construirReserva,
-  fechaLarga,
-  horaConTurno,
-  soles,
-  totalPreorden,
-} from "@/lib/reservas";
-import {
-  normalizarCorreo,
   validarCorreo,
   validarNombre,
   validarTelefono,
 } from "@/lib/cuenta";
 import { useCuenta } from "@/store/cuentaContexto";
-import { useMesas } from "@/store/mesasContexto";
 import { useReservas } from "@/store/reservasContexto";
 
 const ERROR_TERMINOS = "Acepta la política de reservas para confirmar";
@@ -34,9 +27,7 @@ const ERROR_TERMINOS = "Acepta la política de reservas para confirmar";
  */
 export const ReservaDatos = () => {
   const { sesion } = useCuenta();
-  const { mesas } = useMesas();
-  const { reservas, borrador, preorden, crearReserva, limpiarPreorden } =
-    useReservas();
+  const { borrador, preorden, actualizarBorrador, limpiarPreorden } = useReservas();
   const navegar = useNavigate();
 
   const [datos, setDatos] = useState({
@@ -48,6 +39,9 @@ export const ReservaDatos = () => {
   });
   const [errores, setErrores] = useState({});
   const [tocados, setTocados] = useState({});
+  const [errorServidor, setErrorServidor] = useState(null);
+  const [alternativas, setAlternativas] = useState([]);
+  const [enviando, setEnviando] = useState(false);
 
   const nombreRef = useRef(null);
   const telefonoRef = useRef(null);
@@ -55,13 +49,7 @@ export const ReservaDatos = () => {
   const terminosRef = useRef(null);
 
   const { porciones, subtotal } = totalPreorden(preorden);
-  const mesa = useMemo(
-    () =>
-      mesas.find((candidata) => candidata.id === borrador.mesaId) ??
-      MESAS.find((candidata) => candidata.id === borrador.mesaId) ??
-      null,
-    [borrador.mesaId, mesas],
-  );
+  const mesa = useMemo(() => borrador.mesa ?? null, [borrador.mesa]);
 
   const valido = Boolean(borrador.fecha && borrador.hora && borrador.mesaId);
   if (!valido) return <Navigate to="/reservar" replace />;
@@ -86,7 +74,7 @@ export const ReservaDatos = () => {
     setErrores(validar(datos));
   };
 
-  const enviar = (evento) => {
+  const enviar = async (evento) => {
     evento.preventDefault();
 
     const nuevos = validar(datos);
@@ -100,20 +88,44 @@ export const ReservaDatos = () => {
       return;
     }
 
-    const reserva = construirReserva({
-      correo: normalizarCorreo(datos.correo),
-      nombre: datos.nombre.trim(),
-      telefono: datos.telefono.trim(),
-      notas: datos.notas.trim(),
-      platos: preorden,
-      borrador,
-      reservas,
-      mesas,
-    });
-
-    crearReserva(reserva);
-    limpiarPreorden();
-    navegar(`/reservar/confirmacion/${reserva.folio}`, { replace: true });
+    setErrorServidor(null);
+    setAlternativas([]);
+    setEnviando(true);
+    try {
+      const respuesta = await crearReservaApi({
+        fecha: borrador.fecha,
+        hora: borrador.hora,
+        personas: Number(borrador.personas),
+        mesa_id: borrador.mesaId,
+        notas: datos.notas.trim() || undefined,
+        platos: preorden.map((plato) => ({ plato_id: plato.id, cantidad: plato.cantidad })),
+      });
+      const reserva = respuesta.data ?? respuesta;
+      limpiarPreorden();
+      navegar(`/reservar/confirmacion/${reserva.folio}`, { replace: true });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 422) {
+        const nuevos = { ...errores };
+        for (const [campo, mensajes] of Object.entries(error.errors ?? {})) {
+          if (mensajes?.[0]) nuevos[campo] = mensajes[0];
+        }
+        setErrores(nuevos);
+      }
+      if (error instanceof ApiError && error.status === 409) {
+        setAlternativas(Array.isArray(error.mesas) ? error.mesas : []);
+      }
+      setErrorServidor(
+        error instanceof ApiError && error.status === 409
+          ? error.motivo === "plato-no-disponible"
+            ? "Uno de los platos ya no está disponible. Volvé a la preorden para actualizarla."
+            : error.motivo === "capacidad"
+              ? "No hay capacidad para este grupo. Elegí menos personas u otra mesa."
+              : error.message
+          : error?.message ?? "No pudimos confirmar tu reserva.",
+      );
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -229,6 +241,25 @@ export const ReservaDatos = () => {
             </div>
 
             <p className="form-card-brand__nota">{DATOS_RESERVA.notaCampos}</p>
+            {errorServidor ? <p className="field__error" role="alert">{errorServidor}</p> : null}
+            {alternativas.length > 0 ? (
+              <div className="alt-card" role="status">
+                <p className="alt-card__title">Mesas alternativas</p>
+                <div className="alt-card__chips">
+                  {alternativas.map((alternativa) => (
+                    <Chip
+                      key={alternativa.id}
+                      onClick={() => {
+                        actualizarBorrador({ mesaId: alternativa.id, mesa: alternativa });
+                        navegar("/reservar");
+                      }}
+                    >
+                      Mesa {alternativa.numero} · {alternativa.zona}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </form>
 
           <aside className="summary-card" aria-label={DATOS_RESERVA.resumenTitulo}>
@@ -252,7 +283,7 @@ export const ReservaDatos = () => {
               <div className="summary-row">
                 <span className="summary-row__label">Mesa</span>
                 <span className="summary-row__value">
-                  {`Mesa ${mesa.numero} · ${mesa.zona}`}
+                  {mesa ? `Mesa ${mesa.numero} · ${mesa.zona}` : `Mesa ${borrador.mesaId}`}
                 </span>
               </div>
               <div className="summary-row">
@@ -277,7 +308,7 @@ export const ReservaDatos = () => {
             </p>
 
             <div className="summary-card__actions">
-              <Button type="submit" form="form-datos">
+              <Button type="submit" form="form-datos" disabled={enviando}>
                 {DATOS_RESERVA.confirmar}
               </Button>
               <Button variante="secondary" type="button" onClick={() => navegar("/reservar")}>
@@ -302,7 +333,7 @@ export const ReservaDatos = () => {
       </div>
 
       <div className="action-bar">
-        <Button type="submit" form="form-datos">
+        <Button type="submit" form="form-datos" disabled={enviando}>
           {DATOS_RESERVA.confirmar}
         </Button>
         <p className="action-bar__note">

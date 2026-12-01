@@ -13,7 +13,6 @@ import {
 } from "@/lib/cuenta";
 import { ApiError } from "@/services/api";
 import { useCuenta } from "@/store/cuentaContexto";
-import { useReservas } from "@/store/reservasContexto";
 
 /** Campo del formulario para cada campo de validación del API. */
 const CAMPO_API = {
@@ -29,12 +28,10 @@ const CAMPO_API = {
  *
  * El backend exige teléfono (formato peruano) y confirmación de contraseña, y
  * crea la cuenta con rol `cliente` ya activa: la sesión queda abierta con el
- * token que devuelve `auth/register`. La siembra local de reservas de ejemplo
- * se mantiene durante la transición (la vista «Mis reservas» aún es local).
+ * token que devuelve `auth/register`.
  */
 export const Registro = () => {
   const { estaLogueado, registrar, entrarConDemo } = useCuenta();
-  const { sembrarReservas } = useReservas();
   const navegar = useNavigate();
   const ubicacion = useLocation();
   const destino = ubicacion.state?.desde ?? "/reservar";
@@ -150,20 +147,13 @@ export const Registro = () => {
 
     setErrores({});
     setEnviando(true);
-    const correo = normalizarCorreo(datos.correo);
     try {
       await registrar({
         nombre: datos.nombre.trim(),
-        correo,
+        correo: normalizarCorreo(datos.correo),
         telefono: datos.telefono,
         clave: datos.clave,
         confirmacion: datos.confirmacion,
-      });
-      // Transición: «Mis reservas» sigue local hasta migrar al API.
-      sembrarReservas({
-        correo,
-        nombre: datos.nombre.trim(),
-        telefono: datos.telefono,
       });
     } catch (error) {
       manejarError(error);

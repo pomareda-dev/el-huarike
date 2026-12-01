@@ -1,13 +1,15 @@
+import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 
 import { AppHeader } from "@/components/cliente/Cabeceras";
 import { Button, Icon } from "@/components/ui";
 import { CUENTA } from "@/content/cliente";
 import { CONTACTO } from "@/content/sitio";
+import { cargarMisReservasApi } from "@/lib/clienteApi";
 import { iniciales } from "@/lib/cuenta";
-import { reservasProximas } from "@/lib/reservas";
+import { me } from "@/services/auth";
+import { CLAVE_TOKEN, leer } from "@/services/storage";
 import { useCuenta } from "@/store/cuentaContexto";
-import { useReservas } from "@/store/reservasContexto";
 
 /**
  * Cuenta del cliente.
@@ -17,20 +19,30 @@ import { useReservas } from "@/store/reservasContexto";
  * tiene servidor, así que aquí se dice explícitamente.
  */
 export const Cuenta = () => {
-  const { sesion, cuentas, salir } = useCuenta();
-  const { reservas } = useReservas();
+  const { sesion, salir } = useCuenta();
   const navegar = useNavigate();
-
-  // Al cerrar sesión la vista se desmonta en el mismo ciclo: sin este guardia
-  // se renderizaría un instante con la sesión ya nula.
-  if (!sesion) return <Navigate to="/login" replace />;
+  const [perfil, setPerfil] = useState(null);
+  const [cantidadReservas, setCantidadReservas] = useState(null);
 
   const cerrarSesion = () => {
     salir();
     navegar("/login", { replace: true });
   };
 
-  const misReservas = reservasProximas(reservas, sesion.correo);
+  useEffect(() => {
+    let vigente = true;
+    const token = leer(CLAVE_TOKEN, null);
+    if (!token || !sesion) return undefined;
+    me(token).then((respuesta) => vigente && setPerfil(respuesta.data ?? respuesta)).catch(() => {});
+    cargarMisReservasApi()
+      .then((respuesta) => vigente && setCantidadReservas((respuesta.proximas ?? respuesta.data?.proximas ?? []).length))
+      .catch(() => {});
+    return () => { vigente = false; };
+  }, [sesion]);
+  // Al cerrar sesión la vista se desmonta en el mismo ciclo: sin este guardia
+  // se renderizaría un instante con la sesión ya nula.
+  if (!sesion) return <Navigate to="/login" replace />;
+  const usuario = perfil ?? sesion;
 
   return (
     <>
@@ -56,11 +68,11 @@ export const Cuenta = () => {
         <div className="account-card">
           <div className="account-card__head">
             <span className="account-card__avatar" aria-hidden="true">
-              {iniciales(sesion.nombre)}
+              {iniciales(usuario.nombre)}
             </span>
             <div>
-              <p className="text-card-title">{sesion.nombre}</p>
-              <p className="text-body text-muted-ink">{sesion.correo}</p>
+              <p className="text-card-title">{usuario.nombre}</p>
+              <p className="text-body text-muted-ink">{usuario.correo}</p>
             </div>
           </div>
 
@@ -69,12 +81,9 @@ export const Cuenta = () => {
           <div className="summary-card__rows">
             <div className="summary-row">
               <span className="summary-row__label">Reservas próximas</span>
-              <span className="summary-row__value">{misReservas.length}</span>
+              <span className="summary-row__value">{cantidadReservas ?? "—"}</span>
             </div>
-            <div className="summary-row">
-              <span className="summary-row__label">Cuentas en este navegador</span>
-              <span className="summary-row__value">{cuentas.length}</span>
-            </div>
+            <div className="summary-row"><span className="summary-row__label">Cuenta</span><span className="summary-row__value">Datos verificados</span></div>
           </div>
 
           <Button onClick={cerrarSesion}>{CUENTA.cerrarSesion}</Button>
