@@ -1,0 +1,45 @@
+login OK (token obtenido)
+
+=== GET panel/reservas?fecha=2026-11-30 (reservas del dia) ===
+{"data":[],"meta":{"pagina":1,"por_pagina":6,"total":0,"total_paginas":1,"desde":0,"hasta":0,"resumen":{"reservas":0,"personas":0}}}
+[HTTP 200]
+
+
+=== GET panel/reservas?fecha=2026-11-30&page=2 (reservas paginadas pag2) ===
+{"data":[],"meta":{"pagina":2,"por_pagina":6,"total":0,"total_paginas":1,"desde":0,"hasta":0,"resumen":{"reservas":0,"personas":0}}}
+[HTTP 200]
+
+
+=== GET panel/reservas/HRK-0000 (reserva inexistente) ===
+{"message":"api.not_found"}
+[HTTP 404]
+
+
+=== GET panel/reservas/export.csv?fecha=2026-11-30 (export csv) ===
+﻿Folio,Fecha,Hora,Cliente,Teléfono,Correo,Personas,Mesa,Zona,Estado
+
+[HTTP 200]
+
+
+=== GET panel/mesas (mesas) ===
+{"mesas":[{"id":1,"numero":1,"zona":"Sal\u00f3n","capacidad":2,"activa":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":2,"numero":2,"zona":"Terraza","capacidad":4,"activa":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":3,"numero":3,"zona":"Sal\u00f3n","capacidad":6,"activa":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":4,"numero":4,"zona":"Sal\u00f3n","capacidad":4,"activa":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":5,"numero":5,"zona":"Terraza","capacidad":4,"activa":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":6,"numero":6,"zona":"Sal\u00f3n","capacidad":6,"activa":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":7,"numero":7,"zona":"Terraza","capacidad":2,"activa":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":8,"numero":8,"zona":"Sal\u00f3n","capacidad":2,"activa":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":9,"numero":9,"zona":"Sal\u00f3n","capacidad":2,"activa":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":10,"numero":10,"zona":"Terraza","capacidad":2,"activa":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":11,"numero":11,"zona":"Sal\u00f3n","capacidad":2,"activa":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":12,"numero":12,"zona":"Terraza","capacidad":2,"activa":true,"actualizado_en":"2026-11-29T02:04:59-05:00"}],"asientos_activos":38}
+[HTTP 200]
+
+
+=== GET panel/carta (carta) ===
+{"resumen":{"categorias":8,"platos":22,"disponibles":21,"agotados":1},"categorias":[{"id":1,"nombre":"Cebiches y tiraditos","posicion":1,"activa":true,"platos":[{"id":1,"categoria_id":1,"nombre":"Cebiche cl\u00e1sico","descripcion":"Delicioso y fresco pescado preparado de la forma tradicional con el toque de El Huarike.","precio":45,"etiquetas":["M\u00e1s pedido"],"foto":null,"disponible":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":2,"categoria_id":1,"nombre":"Cebiche mixto","descripcion":"Pescado, calamar, conchas y langostinos en leche de tigre al punto.","precio":52,"etiquetas":["M\u00e1s pedido"],"foto":null,"disponible":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":4,"categoria_id":1,"nombre":"Leche de tigre","descripcion":"Nuestro jugo de cebiche servido como entrada.","precio":22,"etiquetas":["Para compartir"],"foto":null,"disponible":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":3,"categoria_id":1,"nombre":"Tiradito en aj\u00ed amarillo","descripcion":"L\u00e1minas de pescado en crema de aj\u00ed amarillo con choclo y camote.","precio":46,"etiquetas":["Sin gluten","Picante suave"],"foto":null,"disponible":true,"actualizado_en":"2026-11-29T02:04:59-05:00"}],"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":2,"nombre":"Piqueos","posicion":2,"activa":true,"platos":[{"id":6,"categoria_id":2,"nombre":"Causa crocante","descripcion":"Rellena con pulpa de cangrejo, palta y mayonesa, con salsa de maracuy\u00e1.","precio":32,"etiquetas":["M\u00e1s pedido"],"foto":null,"disponible":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":5,"categoria_id":2,"nombre":"El marinero","descripcion":"Piqueo de cebiche mixto, causa Huarike, tiradito de pescado, chicharr\u00f3n de calamar y pulpo al olivo.","precio":68,"etiquetas":["Para compartir"],"foto":null,"disponible":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":7,"categoria_id":2,"nombre":"Piqueo Huarike","descripcion":"Cuatro bocados de la casa: chicharr\u00f3n de calamar, conchitas, causa y tiradito.","precio":54,"etiquetas":["Para compartir"],"foto":null,"disponible":true,"actualizado_en":"2026-11-29T02:04:59-05:00"}],"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":3,"nombre":"Arroces","posicion":3,"activa":true,"platos":[{"id":8,"categoria_id":3,"nombre":"Arroz con mariscos","descripcion":"Tradicional plato marino ba\u00f1ado en nuestra salsa secreta.","precio":48,"etiquetas":["Sin gluten"],"foto":null,"disponible":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":9,"categoria_id":3,"nombre":"Arroz con pato","descripcion":"Arroz con culantro y pato de corral, cocinado a fuego lento.","precio":46,"etiquetas":[],"foto":null,"disponible":true,"actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":10,"categoria_id":3,"nombre":"Chaufa de mariscos","descripcion":"Arroz salteado al wok con mariscos y cebollita china.","precio":42,"etiquetas":[],"foto":null,"disponible":false,"actualizado_en":"2026-11-29T02:04:59-05:00"}],"actualizado_en":"2026-11-2
+
+=== GET panel/usuarios (usuarios) ===
+{"data":[{"id":2,"nombre":"Luc\u00eda Ram\u00edrez","correo":"demo@elhuarike.com","telefono":"+51 987 654 321","rol":"cliente","activa":true,"creado_en":"2026-11-29T02:04:59-05:00","actualizado_en":"2026-11-29T02:04:59-05:00"},{"id":1,"nombre":"Ana Quispe","correo":"ana.quispe@elhuarike.pe","telefono":"+51 999 111 222","rol":"admin","activa":true,"creado_en":"2026-11-29T02:04:59-05:00","actualizado_en":"2026-11-29T02:04:59-05:00"}],"meta":{"pagina":1,"por_pagina":6,"total":2,"total_paginas":1,"desde":1,"hasta":2}}
+[HTTP 200]
+
+
+=== GET panel/reportes?fecha=2026-11-30 (reportes) ===
+{"fecha":"2026-11-30","reservas":0,"comensales":0,"no_show":0,"porcentaje_no_show":0,"reservas_ayer":0,"delta":0,"mesas_activas":12,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}}}
+[HTTP 200]
+
+
+=== GET panel/calendario?anio=2026&mes=11 (calendario) ===
+{"anio":2026,"mes":11,"celdas":[{"fecha":"2026-10-26","dia":26,"del_mes":false,"pasado":true,"es_hoy":false,"reservas":0,"personas":0,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}},"ocupadas_pico":0,"mesas_activas":12},{"fecha":"2026-10-27","dia":27,"del_mes":false,"pasado":true,"es_hoy":false,"reservas":0,"personas":0,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}},"ocupadas_pico":0,"mesas_activas":12},{"fecha":"2026-10-28","dia":28,"del_mes":false,"pasado":true,"es_hoy":false,"reservas":0,"personas":0,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}},"ocupadas_pico":0,"mesas_activas":12},{"fecha":"2026-10-29","dia":29,"del_mes":false,"pasado":true,"es_hoy":false,"reservas":0,"personas":0,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}},"ocupadas_pico":0,"mesas_activas":12},{"fecha":"2026-10-30","dia":30,"del_mes":false,"pasado":true,"es_hoy":false,"reservas":0,"personas":0,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}},"ocupadas_pico":0,"mesas_activas":12},{"fecha":"2026-10-31","dia":31,"del_mes":false,"pasado":true,"es_hoy":false,"reservas":0,"personas":0,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}},"ocupadas_pico":0,"mesas_activas":12},{"fecha":"2026-11-01","dia":1,"del_mes":true,"pasado":true,"es_hoy":false,"reservas":0,"personas":0,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}},"ocupadas_pico":0,"mesas_activas":12},{"fecha":"2026-11-02","dia":2,"del_mes":true,"pasado":true,"es_hoy":false,"reservas":0,"personas":0,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}},"ocupadas_pico":0,"mesas_activas":12},{"fecha":"2026-11-03","dia":3,"del_mes":true,"pasado":true,"es_hoy":false,"reservas":0,"personas":0,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}},"ocupadas_pico":0,"mesas_activas":12},{"fecha":"2026-11-04","dia":4,"del_mes":true,"pasado":true,"es_hoy":false,"reservas":0,"personas":0,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}},"ocupadas_pico":0,"mesas_activas":12},{"fecha":"2026-11-05","dia":5,"del_mes":true,"pasado":true,"es_hoy":false,"reservas":0,"personas":0,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}},"ocupadas_pico":0,"mesas_activas":12},{"fecha":"2026-11-06","dia":6,"del_mes":true,"pasado":true,"es_hoy":false,"reservas":0,"personas":0,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}},"ocupadas_pico":0,"mesas_activas":12},{"fecha":"2026-11-07","dia":7,"del_mes":true,"pasado":true,"es_hoy":false,"reservas":0,"personas":0,"ocupacion":{"almuerzo":0,"cena":0,"promedio":0,"por_turno":{"almuerzo":0,"cena":0}},"ocupadas_pico":0,"mesas_activas":12},{"fecha":"2026-11-08","dia":8,"del_mes":true,"pasado":tru
+
+Smoke completado.
