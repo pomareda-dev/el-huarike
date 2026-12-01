@@ -804,6 +804,7 @@
 .badge-brand {
   display: inline-flex;
   align-items: center;
+  align-self: self-start;
   gap: 6px;
   min-height: 28px;
   padding: 5px 10px;
