@@ -1,62 +1,112 @@
-import { describe, expect, it } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Route, Routes } from "react-router-dom";
+import { http, HttpResponse } from "msw";
 
-import { hoyISO } from "@/lib/horario";
-import { cuentaAdmin, estadoMesasGuardado, renderPanel, reservasPanel } from "@/test/renderPanel";
+import { urlApi } from "@/services/api";
+import { server } from "@/test/msw/server";
+import {
+  handlersPanel,
+  reiniciarFixturasPanel,
+  sembrarMesasPanel,
+} from "@/test/handlers-panel";
+import { cuentaAdmin, conTokenPanel, renderPanel } from "@/test/renderPanel";
 import { Mesas } from "./Mesas";
 
-const montar = (reservas = []) =>
+const base = urlApi();
+
+beforeEach(() => {
+  reiniciarFixturasPanel();
+  conTokenPanel();
+  server.use(...handlersPanel);
+});
+
+const montar = () =>
   renderPanel(<Mesas />, {
     route: "/panel/mesas",
     cuenta: cuentaAdmin(),
-    reservas: reservasPanel(reservas),
   });
 
 const tarjeta = (numero) =>
   screen.getByRole("heading", { name: `Mesa ${numero}` }).closest("article");
 
-const reservaEnCurso = () => {
-  const ahora = new Date();
-  const inicio = new Date(ahora.getTime() - 30 * 60 * 1000);
-  const hora = `${String(inicio.getHours()).padStart(2, "0")}:${String(inicio.getMinutes()).padStart(2, "0")}`;
-  const libre = new Date(inicio.getTime() + 90 * 60 * 1000);
-  return {
-    hora,
-    libre: `${String(libre.getHours()).padStart(2, "0")}:${String(libre.getMinutes()).padStart(2, "0")}`,
-  };
-};
-
-describe("Mesas del panel", () => {
-  it("muestra las 12 mesas, el resumen y el contador por zona", async () => {
+describe("Mesas del panel contra /panel/mesas", () => {
+  it("muestra las mesas con el resumen del servidor y filtra por zona", async () => {
     montar();
 
+    expect(await screen.findByRole("heading", { name: "Mesa 1" })).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(12);
     expect(screen.getByText("12 mesas · 38 asientos · 0 inactivas")).toBeInTheDocument();
 
-    await userEvent.setup().click(screen.getByRole("button", { name: "Terraza" }));
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole("button", { name: "Terraza" }));
     expect(screen.getByText("5 de 12 mesas")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Mesa 1" })).not.toBeInTheDocument();
   });
 
-  it("desactiva una mesa y la saca del flujo de reservas", async () => {
+  it("muestra el estado vacío cuando el servidor no tiene mesas", async () => {
+    sembrarMesasPanel([]);
     montar();
+
+    expect(await screen.findByText("Todavía no hay mesas")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Agregar mesa" }).length).toBe(
+      2,
+    );
+  });
+
+  it("muestra el error del servidor con reintentar y se recupera", async () => {
+    server.use(http.get(`${base}/panel/mesas`, () => HttpResponse.error()));
+    montar();
+
+    expect(await screen.findByText("No pudimos cargar las mesas")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+
+    // El último handler registrado gana: reintentar ya responde bien.
+    server.use(...handlersPanel);
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
+
+    expect(await screen.findByRole("heading", { name: "Mesa 1" })).toBeInTheDocument();
+  });
+
+  it("vuelve al login cuando la sesión no tiene permiso (403)", async () => {
+    server.use(
+      http.get(`${base}/panel/mesas`, () =>
+        HttpResponse.json({ message: "No tienes permiso." }, { status: 403 }),
+      ),
+    );
+    renderPanel(
+      <Routes>
+        <Route path="/panel/mesas" element={<Mesas />} />
+        <Route path="/login" element={<p>Pantalla de login</p>} />
+      </Routes>,
+      { route: "/panel/mesas" },
+    );
+
+    expect(await screen.findByText("Pantalla de login")).toBeInTheDocument();
+  });
+
+  it("desactiva una mesa vía PATCH y refresca el resumen del servidor", async () => {
+    montar();
+    await screen.findByText("12 mesas · 38 asientos · 0 inactivas");
+
     const usuario = userEvent.setup();
 
     await usuario.click(
       screen.getByRole("switch", { name: "Recibe reservas de la mesa 2" }),
     );
 
-    expect(within(tarjeta(2)).getByText("Inactiva")).toBeInTheDocument();
-    await waitFor(() => {
-      expect(
-        estadoMesasGuardado().mesas.find((mesa) => mesa.id === "mesa-2").activa,
-      ).toBe(false);
-    });
+    expect(await within(tarjeta(2)).findByText("Inactiva")).toBeInTheDocument();
+    expect(
+      await screen.findByText("12 mesas · 34 asientos · 1 inactiva"),
+    ).toBeInTheDocument();
   });
 
-  it("agrega una mesa con el siguiente número y la zona elegida", async () => {
+  it("agrega una mesa con el número que asigna el servidor", async () => {
     montar();
+    await screen.findByText("12 mesas · 38 asientos · 0 inactivas");
+
     const usuario = userEvent.setup();
 
     await usuario.click(screen.getByRole("button", { name: "Agregar mesa" }));
@@ -64,22 +114,20 @@ describe("Mesas del panel", () => {
     await usuario.selectOptions(dialogo.getByLabelText("Zona"), "Terraza");
     await usuario.clear(dialogo.getByLabelText("Capacidad"));
     await usuario.type(dialogo.getByLabelText("Capacidad"), "4");
-    await usuario.click(dialogo.getByRole("button", { name: "Agregar mesa" }));
+    await usuario.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Agregar mesa" }),
+    );
 
-    await waitFor(() => {
-      const mesa = estadoMesasGuardado().mesas.at(-1);
-      expect(mesa).toMatchObject({
-        numero: 13,
-        zona: "Terraza",
-        capacidad: 4,
-        activa: true,
-      });
-    });
-    expect(screen.getByRole("heading", { name: "Mesa 13" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Mesa 13" })).toBeInTheDocument();
+    expect(
+      screen.getByText("13 mesas · 42 asientos · 0 inactivas"),
+    ).toBeInTheDocument();
   });
 
-  it("no agrega una mesa con capacidad fuera de rango", async () => {
+  it("pinta el 422 del servidor al crear una mesa con capacidad inválida", async () => {
     montar();
+    await screen.findByText("12 mesas · 38 asientos · 0 inactivas");
+
     const usuario = userEvent.setup();
 
     await usuario.click(screen.getByRole("button", { name: "Agregar mesa" }));
@@ -89,50 +137,68 @@ describe("Mesas del panel", () => {
     await usuario.click(dialogo.getByRole("button", { name: "Agregar mesa" }));
 
     expect(
-      dialogo.getByText("La capacidad debe ser un número entre 1 y 8"),
+      await within(screen.getByRole("dialog")).findByText(
+        "La capacidad debe ser un número entre 1 y 8.",
+      ),
     ).toBeInTheDocument();
-    expect(estadoMesasGuardado().mesas).toHaveLength(12);
-    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(12);
+    expect(screen.queryByRole("heading", { name: "Mesa 13" })).not.toBeInTheDocument();
   });
 
-  it("edita la capacidad de una mesa", async () => {
+  it("edita la capacidad de una mesa y refresca la tarjeta", async () => {
     montar();
+    await screen.findByText("12 mesas · 38 asientos · 0 inactivas");
+
     const usuario = userEvent.setup();
 
-    await usuario.click(screen.getAllByRole("button", { name: "Editar" })[0]);
+    await usuario.click(within(tarjeta(1)).getByRole("button", { name: "Editar" }));
     const dialogo = within(screen.getByRole("dialog"));
     await usuario.clear(dialogo.getByLabelText("Capacidad"));
     await usuario.type(dialogo.getByLabelText("Capacidad"), "5");
     await usuario.click(dialogo.getByRole("button", { name: "Guardar cambios" }));
 
-    await waitFor(() => {
-      expect(
-        estadoMesasGuardado().mesas.find((mesa) => mesa.id === "mesa-1").capacidad,
-      ).toBe(5);
-    });
-    expect(within(tarjeta(1)).getByText("Salón · 5 asientos")).toBeInTheDocument();
+    expect(await within(tarjeta(1)).findByText("Salón · 5 asientos")).toBeInTheDocument();
+    expect(
+      await screen.findByText("12 mesas · 41 asientos · 0 inactivas"),
+    ).toBeInTheDocument();
   });
 
-  it("muestra la reserva en curso de una mesa", () => {
-    const { hora, libre } = reservaEnCurso();
-    montar([
-      {
-        folio: "HRK-9001",
-        correo: "lucia.ramirez@correo.pe",
-        nombre: "Lucía Ramírez",
-        telefono: "+51 987 654 321",
-        fecha: hoyISO(),
-        hora,
-        personas: 4,
-        mesaId: "mesa-4",
-        mesaNumero: 4,
-        zona: "Salón",
-        estado: "confirmada",
-      },
-    ]);
+  it("borra una mesa sin reservas activas", async () => {
+    montar();
+    await screen.findByText("12 mesas · 38 asientos · 0 inactivas");
+
+    const usuario = userEvent.setup();
+
+    await usuario.click(within(tarjeta(12)).getByRole("button", { name: "Borrar" }));
+    expect(
+      await screen.findByText("¿Borrar la mesa 12?"),
+    ).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Borrar mesa" }));
 
     expect(
-      within(tarjeta(4)).getByText(`Ocupada ahora · libre ${libre}`),
+      screen.queryByRole("heading", { name: "Mesa 12" }),
+    ).not.toBeInTheDocument();
+    expect(
+      await screen.findByText("11 mesas · 36 asientos · 0 inactivas"),
+    ).toBeInTheDocument();
+  });
+
+  it("muestra el 409 del servidor al borrar una mesa con reservas", async () => {
+    montar();
+    await screen.findByText("12 mesas · 38 asientos · 0 inactivas");
+
+    const usuario = userEvent.setup();
+
+    await usuario.click(within(tarjeta(4)).getByRole("button", { name: "Borrar" }));
+    await usuario.click(screen.getByRole("button", { name: "Borrar mesa" }));
+
+    expect(
+      await screen.findByText(
+        "La mesa 4 tiene reservas activas. Desactívala para que no reciba nuevas.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Mesa 4" })).toBeInTheDocument();
+    expect(
+      screen.getByText("12 mesas · 38 asientos · 0 inactivas"),
     ).toBeInTheDocument();
   });
 });

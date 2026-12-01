@@ -223,6 +223,21 @@ export const COPY_MESAS = {
   exitoCrear: "Mesa agregada",
   exitoEditar: "Mesa actualizada",
   exitoEstado: "Disponibilidad de la mesa actualizada",
+  cargando: "Cargando mesas…",
+  errorTitulo: "No pudimos cargar las mesas",
+  errorTexto:
+    "El servidor no respondió. Puedes reintentar; si sigue fallando, revisa tu conexión.",
+  reintentar: "Reintentar",
+  vacioTitulo: "Todavía no hay mesas",
+  vacioTexto:
+    "Crea la primera mesa para que el panel pueda asignar reservas.",
+  vacioZona: "No hay mesas en esta zona",
+  borrar: "Borrar",
+  confirmarBorrar: (numero) => `¿Borrar la mesa ${numero}?`,
+  borrarTexto:
+    "La mesa desaparece del panel. El servidor rechaza el borrado si tiene reservas activas.",
+  borrarConfirmar: "Borrar mesa",
+  exitoBorrar: "Mesa borrada",
 };
 
 export const COPY_CARTA = {
@@ -236,7 +251,7 @@ export const COPY_CARTA = {
     { id: "agotados", nombre: "Agotados" },
   ],
   resumen: (platos, categorias, disponibles, agotados) =>
-    `${platos} platos en ${categorias} categorías · ${disponibles} disponibles · ${agotados} agotados`,
+    `${platos} ${platos === 1 ? "plato" : "platos"} en ${categorias} ${categorias === 1 ? "categoría" : "categorías"} · ${disponibles} disponibles · ${agotados} ${agotados === 1 ? "agotado" : "agotados"}`,
   disponible: "Disponible",
   agotado: "Agotado",
   editar: "Editar",
@@ -249,6 +264,13 @@ export const COPY_CARTA = {
   limpiar: "Limpiar filtros",
   exitoDuplicar: "Plato duplicado",
   exitoEstado: "Disponibilidad del plato actualizada",
+  cargando: "Cargando la carta…",
+  errorTitulo: "No pudimos cargar la carta",
+  errorTexto:
+    "El servidor no respondió. Puedes reintentar; si sigue fallando, revisa tu conexión.",
+  reintentar: "Reintentar",
+  vacioTitulo: "Todavía no hay platos en la carta",
+  vacioRealTexto: "Crea el primer plato o una categoría para armar la carta del local.",
 };
 
 export const COPY_PLATO = {
@@ -278,6 +300,19 @@ export const COPY_PLATO = {
   cancelar: "Cancelar",
   exitoCrear: "Plato creado",
   exitoEditar: "Plato actualizado",
+  cargando: "Cargando el plato…",
+  errorTitulo: "No pudimos cargar el plato",
+  errorTexto:
+    "El servidor no respondió. Puedes reintentar; si sigue fallando, revisa tu conexión.",
+  reintentar: "Reintentar",
+  borrar: "Borrar plato",
+  confirmarBorrar: (nombre) => `¿Borrar ${nombre}?`,
+  borrarTexto:
+    "El plato desaparece de la carta y de la preorden del cliente. No se puede deshacer.",
+  borrarConfirmar: "Borrar plato",
+  exitoBorrar: "Plato borrado",
+  subiendoFoto: "Guardando la foto…",
+  exitoFoto: "Foto actualizada",
 };
 
 export const COPY_CATEGORIAS = {
@@ -300,6 +335,17 @@ export const COPY_CATEGORIAS = {
   exitoRenombrar: "Categoría renombrada",
   exitoEstado: "Categoría actualizada",
   vacio: "Todavía no hay categorías",
+  cargando: "Cargando las categorías…",
+  errorTitulo: "No pudimos cargar las categorías",
+  errorTexto:
+    "El servidor no respondió. Puedes reintentar; si sigue fallando, revisa tu conexión.",
+  reintentar: "Reintentar",
+  borrar: "Borrar",
+  confirmarBorrar: (nombre) => `¿Borrar ${nombre}?`,
+  borrarTexto:
+    "La categoría desaparece de la carta. El servidor rechaza el borrado si todavía tiene platos.",
+  borrarConfirmar: "Borrar categoría",
+  exitoBorrar: "Categoría borrada",
 };
 
 export const COPY_REPORTES = {

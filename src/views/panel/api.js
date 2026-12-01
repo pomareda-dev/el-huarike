@@ -47,6 +47,89 @@ export const editarReservaPanel = (token, folio, cuerpo) =>
 /** Mesas del salón para el select del alta: `{ mesas, asientos_activos }`. */
 export const listarMesasPanel = (token) => apiFetch("panel/mesas", { token });
 
+/** Crea una mesa; el número lo asigna el servidor. */
+export const crearMesaPanel = (token, cuerpo) =>
+  apiFetch("panel/mesas", { metodo: "POST", cuerpo, token });
+
+/** Edita zona o capacidad de una mesa. */
+export const editarMesaPanel = (token, id, cuerpo) =>
+  apiFetch(`panel/mesas/${id}`, { metodo: "PUT", cuerpo, token });
+
+/** Activa la mesa para que vuelva a recibir reservas. */
+export const activarMesaPanel = (token, id) =>
+  apiFetch(`panel/mesas/${id}/activar`, { metodo: "PATCH", token });
+
+/** Desactiva la mesa sin borrar sus reservas existentes. */
+export const desactivarMesaPanel = (token, id) =>
+  apiFetch(`panel/mesas/${id}/desactivar`, { metodo: "PATCH", token });
+
+/** Borra una mesa; el servidor la rechaza si tiene reservas activas. */
+export const borrarMesaPanel = (token, id) =>
+  apiFetch(`panel/mesas/${id}`, { metodo: "DELETE", token });
+
+/** Crea un plato en una categoría; el id lo asigna el servidor. */
+export const crearPlatoPanel = (token, cuerpo) =>
+  apiFetch("panel/platos", { metodo: "POST", cuerpo, token });
+
+/** Edita un plato (incluye agotarlo o moverlo de categoría). */
+export const editarPlatoPanel = (token, id, cuerpo) =>
+  apiFetch(`panel/platos/${id}`, { metodo: "PUT", cuerpo, token });
+
+/** Borra un plato de la carta. */
+export const borrarPlatoPanel = (token, id) =>
+  apiFetch(`panel/platos/${id}`, { metodo: "DELETE", token });
+
+/**
+ * Sube la foto de un plato (`multipart/form-data`, campo `foto`).
+ *
+ * `apiFetch` siempre serializa el cuerpo a JSON, así que este endpoint usa
+ * `fetch` directo como el CSV: el `Content-Type` con su boundary lo arma el
+ * navegador, y acá solo viaja el header de autorización. Devuelve `{ foto }`
+ * con la ruta que guardó el servidor.
+ */
+export async function subirFotoPlatoPanel(token, platoId, archivo) {
+  const cuerpo = new FormData();
+  cuerpo.append("foto", archivo);
+
+  let respuesta;
+  try {
+    respuesta = await fetch(`${urlApi()}/panel/platos/${platoId}/foto`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: cuerpo,
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    throw new ApiError({ status: 0 });
+  }
+
+  let datos = {};
+  try {
+    datos = await respuesta.json();
+  } catch {
+    // cuerpo no JSON: queda el error por estado
+  }
+
+  if (!respuesta.ok) throw ApiError.desdeRespuesta(respuesta.status, datos);
+  return { foto: datos.foto };
+}
+
+/** Crea una categoría; la posición por defecto la resuelve el servidor. */
+export const crearCategoriaPanel = (token, cuerpo) =>
+  apiFetch("panel/categorias", { metodo: "POST", cuerpo, token });
+
+/** Renombra una categoría. */
+export const renombrarCategoriaPanel = (token, id, cuerpo) =>
+  apiFetch(`panel/categorias/${id}`, { metodo: "PUT", cuerpo, token });
+
+/** Edita posición/activación de una categoría (requiere nombre). */
+export const editarCategoriaPanel = (token, id, cuerpo) =>
+  apiFetch(`panel/categorias/${id}`, { metodo: "PUT", cuerpo, token });
+
+/** Borra una categoría; el servidor la rechaza si tiene platos. */
+export const borrarCategoriaPanel = (token, id) =>
+  apiFetch(`panel/categorias/${id}`, { metodo: "DELETE", token });
+
 /**
  * Descarga el CSV de reservas con el token (blob + `<a download>`): un
  * `<a href>` directo no llevaría el header de autorización. Los fallos se

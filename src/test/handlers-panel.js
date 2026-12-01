@@ -137,15 +137,180 @@ const reservasBase = () => [
 
 let reservasFixturas = reservasBase();
 
-/** Devuelve las fixturas a las ocho reservas de hoy. */
-export const reiniciarFixturasPanel = () => {
-  reservasFixturas = reservasBase();
-};
+/** Copia mutable de las mesas del seeder para los handlers de mutación. */
+let mesasFixturas = MESAS_PANEL.map((mesa) => ({ ...mesa }));
 
 /** Siembra un conjunto propio de reservas (forma del API) para un test. */
 export const sembrarReservasPanel = (reservas) => {
   reservasFixturas = [...reservas];
 };
+
+/** Siembra un conjunto propio de mesas (forma del API) para un test. */
+export const sembrarMesasPanel = (mesas) => {
+  mesasFixturas = mesas.map((mesa) => ({ ...mesa }));
+};
+
+/** Asientos de las mesas activas, como los calcula el servidor. */
+const asientosActivosFixtura = () =>
+  mesasFixturas
+    .filter((mesa) => mesa.activa)
+    .reduce((suma, mesa) => suma + (Number(mesa.capacidad) || 0), 0);
+
+const porIdMesa = (id) =>
+  mesasFixturas.find((mesa) => mesa.id === Number(id)) ?? null;
+
+/** Validación de zona/capacidad igual que el servidor (422 por campo). */
+const validarCuerpoMesa = (cuerpo) => {
+  const errores = {};
+  if (!["Salón", "Terraza"].includes(cuerpo.zona)) {
+    errores.zona = ["La zona debe ser Salón o Terraza."];
+  }
+  const capacidad = Number(cuerpo.capacidad);
+  if (!capacidad || capacidad < 1 || capacidad > 8) {
+    errores.capacidad = ["La capacidad debe ser un número entre 1 y 8."];
+  }
+  return errores;
+};
+
+const platoApi = (id, categoriaId, nombre, precio, cambios = {}) => ({
+  id,
+  categoria_id: categoriaId,
+  nombre,
+  descripcion: `${nombre} preparado al estilo de El Huarike.`,
+  precio,
+  etiquetas: [],
+  foto: null,
+  disponible: true,
+  ...cambios,
+});
+
+/** Carta del seeder con la forma exacta vista en el deploy (GET /panel/carta). */
+export const CARTA_PANEL_BASE = () => [
+  {
+    id: 1,
+    nombre: "Cebiches y tiraditos",
+    posicion: 1,
+    activa: true,
+    platos: [
+      platoApi(1, 1, "Cebiche clásico", 45, { etiquetas: ["Más pedido"] }),
+      platoApi(2, 1, "Cebiche mixto", 52, { etiquetas: ["Más pedido"] }),
+      platoApi(4, 1, "Leche de tigre", 22, { etiquetas: ["Para compartir"] }),
+      platoApi(3, 1, "Tiradito en ají amarillo", 46, {
+        etiquetas: ["Sin gluten", "Picante suave"],
+      }),
+    ],
+  },
+  {
+    id: 2,
+    nombre: "Piqueos",
+    posicion: 2,
+    activa: true,
+    platos: [
+      platoApi(6, 2, "Causa crocante", 32, { foto: "storage/platos/causa.jpg" }),
+      platoApi(5, 2, "El marinero", 68, { etiquetas: ["Para compartir"] }),
+      platoApi(7, 2, "Piqueo Huarike", 54, { etiquetas: ["Para compartir"] }),
+    ],
+  },
+  {
+    id: 3,
+    nombre: "Arroces",
+    posicion: 3,
+    activa: true,
+    platos: [
+      platoApi(8, 3, "Arroz con mariscos", 48, { etiquetas: ["Sin gluten"] }),
+      platoApi(9, 3, "Arroz con pato", 46),
+      platoApi(10, 3, "Chaufa de mariscos", 42, { disponible: false }),
+    ],
+  },
+  {
+    id: 4,
+    nombre: "Postres",
+    posicion: 4,
+    activa: true,
+    platos: [platoApi(11, 4, "Suspiro limeño", 18), platoApi(12, 4, "Picarones", 16)],
+  },
+];
+
+let cartaFixturas = CARTA_PANEL_BASE();
+
+/** Devuelve las fixturas a las ocho reservas de hoy y las 12 mesas. */
+export const reiniciarFixturasPanel = () => {
+  reservasFixturas = reservasBase();
+  mesasFixturas = MESAS_PANEL.map((mesa) => ({ ...mesa }));
+  cartaFixturas = CARTA_PANEL_BASE();
+};
+
+/** Siembra un conjunto propio de categorías (forma del API) para un test. */
+export const sembrarCartaPanel = (categorias) => {
+  cartaFixturas = categorias.map((categoria) => ({
+    ...categoria,
+    platos: categoria.platos.map((plato) => ({ ...plato })),
+  }));
+};
+
+const porIdPlato = (id) => {
+  for (const categoria of cartaFixturas) {
+    const plato = categoria.platos.find((candidato) => candidato.id === Number(id));
+    if (plato) return { categoria, plato };
+  }
+  return {};
+};
+
+const porIdCategoria = (id) =>
+  cartaFixturas.find((candidata) => candidata.id === Number(id)) ?? null;
+
+/** Resumen de la carta, como lo calcula el servidor. */
+const resumenCartaFixtura = () => {
+  const platos = cartaFixturas.flatMap((categoria) => categoria.platos);
+  return {
+    categorias: cartaFixturas.length,
+    platos: platos.length,
+    disponibles: platos.filter((plato) => plato.disponible !== false).length,
+    agotados: platos.filter((plato) => plato.disponible === false).length,
+  };
+};
+
+/** Validación de categoría igual que el servidor (422 por campo). */
+const validarCuerpoCategoria = (cuerpo) => {
+  const errores = {};
+  const nombre = String(cuerpo.nombre ?? "").trim();
+  if (nombre.length < 3) {
+    errores.nombre = ["El nombre debe tener al menos 3 letras."];
+  } else if (nombre.length > 120) {
+    errores.nombre = ["El nombre no puede pasar de 120 caracteres."];
+  }
+  return errores;
+};
+
+/** Tipos de imagen que acepta `POST panel/platos/{id}/foto`. */
+const TIPOS_FOTO = ["image/jpeg", "image/png", "image/webp"];
+
+/** Validación de plato igual que el servidor (422 por campo). */
+const validarCuerpoPlato = (cuerpo) => {
+  const errores = {};
+  if (!cuerpo.nombre || String(cuerpo.nombre).trim().length < 3) {
+    errores.nombre = ["El nombre del plato debe tener al menos 3 caracteres."];
+  }
+  const precio = Number(cuerpo.precio);
+  if (!precio || precio <= 0) {
+    errores.precio = ["El precio debe ser mayor a 0."];
+  }
+  if (!porIdCategoria(cuerpo.categoria_id)) {
+    errores.categoria_id = ["Elige una categoría válida."];
+  }
+  if (Array.isArray(cuerpo.etiquetas) && cuerpo.etiquetas.length > 10) {
+    errores.etiquetas = ["Máximo 10 etiquetas."];
+  }
+  return errores;
+};
+
+/** Regla del servidor: no se borra una mesa con reservas activas. */
+const mesaConReservas = (id) =>
+  reservasFixturas.some(
+    (reserva) =>
+      reserva.mesa?.id === Number(id) &&
+      !["cancelada", "no-show", "finalizada"].includes(reserva.estado),
+  );
 
 const normalizar = (texto) =>
   String(texto ?? "")
@@ -454,11 +619,264 @@ export const handlersPanel = [
   // GET panel/mesas — { mesas, asientos_activos }, forma vista en el deploy.
   http.get(`${base}/panel/mesas`, () =>
     HttpResponse.json({
-      mesas: MESAS_PANEL.map((mesa) => ({
+      mesas: mesasFixturas.map((mesa) => ({
         ...mesa,
         actualizado_en: `${hoyISO()}T02:04:59-05:00`,
       })),
-      asientos_activos: 38,
+      asientos_activos: asientosActivosFixtura(),
     }),
   ),
+
+  // POST panel/mesas — crea con el número siguiente; el server valida.
+  http.post(`${base}/panel/mesas`, async ({ request }) => {
+    const cuerpo = await request.json();
+    const errores = validarCuerpoMesa(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const id = Math.max(0, ...mesasFixturas.map((mesa) => mesa.id)) + 1;
+    const mesa = {
+      id,
+      numero: Math.max(0, ...mesasFixturas.map((candidata) => candidata.numero)) + 1,
+      zona: cuerpo.zona,
+      capacidad: Number(cuerpo.capacidad),
+      activa: true,
+    };
+    mesasFixturas.push(mesa);
+    return HttpResponse.json({ data: mesa }, { status: 201 });
+  }),
+
+  // PUT panel/mesas/{id} — edita zona o capacidad.
+  http.put(`${base}/panel/mesas/:id`, async ({ params, request }) => {
+    const mesa = porIdMesa(params.id);
+    if (!mesa) return noEncontrado();
+    const cuerpo = await request.json();
+    const errores = validarCuerpoMesa(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    Object.assign(mesa, {
+      zona: cuerpo.zona,
+      capacidad: Number(cuerpo.capacidad),
+      ...(cuerpo.activa !== undefined ? { activa: Boolean(cuerpo.activa) } : {}),
+    });
+    return HttpResponse.json({ data: mesa });
+  }),
+
+  // PATCH panel/mesas/{id}/activar — vuelve a recibir reservas.
+  http.patch(`${base}/panel/mesas/:id/activar`, ({ params }) => {
+    const mesa = porIdMesa(params.id);
+    if (!mesa) return noEncontrado();
+    mesa.activa = true;
+    return HttpResponse.json({ data: mesa });
+  }),
+
+  // PATCH panel/mesas/{id}/desactivar — no recibe reservas nuevas.
+  http.patch(`${base}/panel/mesas/:id/desactivar`, ({ params }) => {
+    const mesa = porIdMesa(params.id);
+    if (!mesa) return noEncontrado();
+    mesa.activa = false;
+    return HttpResponse.json({ data: mesa });
+  }),
+
+  // GET panel/carta — { resumen, categorias }, forma vista en el deploy.
+  http.get(`${base}/panel/carta`, () =>
+    HttpResponse.json({
+      resumen: resumenCartaFixtura(),
+      categorias: cartaFixturas.map((categoria) => ({
+        ...categoria,
+        platos: categoria.platos.map((plato) => ({
+          ...plato,
+          actualizado_en: `${hoyISO()}T02:04:59-05:00`,
+        })),
+        actualizado_en: `${hoyISO()}T02:04:59-05:00`,
+      })),
+    }),
+  ),
+
+  // POST panel/platos — crea en la categoría indicada; el server valida.
+  http.post(`${base}/panel/platos`, async ({ request }) => {
+    const cuerpo = await request.json();
+    const errores = validarCuerpoPlato(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const categoria = porIdCategoria(cuerpo.categoria_id);
+    const id =
+      Math.max(0, ...cartaFixturas.flatMap((c) => c.platos.map((p) => p.id))) + 1;
+    const plato = {
+      id,
+      categoria_id: categoria.id,
+      nombre: cuerpo.nombre,
+      descripcion: cuerpo.descripcion ?? null,
+      precio: Number(cuerpo.precio),
+      etiquetas: cuerpo.etiquetas ?? [],
+      foto: null,
+      disponible: cuerpo.disponible !== false,
+    };
+    categoria.platos.push(plato);
+    return HttpResponse.json({ data: plato }, { status: 201 });
+  }),
+
+  // PUT panel/platos/{id} — edición (incluye toggle disponible y movimiento
+  // de categoría vía categoria_id).
+  http.put(`${base}/panel/platos/:id`, async ({ params, request }) => {
+    const { categoria: original, plato } = porIdPlato(params.id);
+    if (!plato) return noEncontrado();
+    const cuerpo = await request.json();
+    const errores = validarCuerpoPlato(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const destino = porIdCategoria(cuerpo.categoria_id);
+    original.platos = original.platos.filter((candidato) => candidato.id !== plato.id);
+    Object.assign(plato, {
+      categoria_id: destino.id,
+      nombre: cuerpo.nombre,
+      ...(cuerpo.descripcion !== undefined ? { descripcion: cuerpo.descripcion } : {}),
+      precio: Number(cuerpo.precio),
+      ...(cuerpo.etiquetas !== undefined ? { etiquetas: cuerpo.etiquetas } : {}),
+      ...(cuerpo.disponible !== undefined ? { disponible: Boolean(cuerpo.disponible) } : {}),
+    });
+    destino.platos.push(plato);
+    return HttpResponse.json({ data: plato });
+  }),
+
+  // DELETE panel/platos/{id} — quita el plato de su categoría.
+  http.delete(`${base}/panel/platos/:id`, ({ params }) => {
+    const { categoria, plato } = porIdPlato(params.id);
+    if (!plato) return noEncontrado();
+    categoria.platos = categoria.platos.filter(
+      (candidato) => candidato.id !== plato.id,
+    );
+    return HttpResponse.json({ message: "Plato eliminado." });
+  }),
+
+  // POST panel/platos/{id}/foto — multipart (campo `foto`, jpg/png/webp ≤4 MB).
+  http.post(`${base}/panel/platos/:id/foto`, async ({ params, request }) => {
+    const { plato } = porIdPlato(params.id);
+    if (!plato) return noEncontrado();
+    const formulario = await request.formData();
+    const foto = formulario.get("foto");
+    if (!foto || !TIPOS_FOTO.includes(foto.type)) {
+      return HttpResponse.json(
+        {
+          message: "La foto debe ser jpg, png o webp.",
+          errors: { foto: ["La foto debe ser jpg, png o webp."] },
+        },
+        { status: 422 },
+      );
+    }
+    if (foto.size > 4 * 1024 * 1024) {
+      return HttpResponse.json(
+        {
+          message: "La foto no puede pasar de 4 MB.",
+          errors: { foto: ["La foto no puede pasar de 4 MB."] },
+        },
+        { status: 422 },
+      );
+    }
+    plato.foto = "storage/platos/mock.jpg";
+    return HttpResponse.json({ foto: plato.foto });
+  }),
+
+  // POST panel/categorias — crea con posicion por defecto (max + 1).
+  http.post(`${base}/panel/categorias`, async ({ request }) => {
+    const cuerpo = await request.json();
+    const errores = validarCuerpoCategoria(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const categoria = {
+      id: Math.max(0, ...cartaFixturas.map((candidata) => candidata.id)) + 1,
+      nombre: String(cuerpo.nombre).trim(),
+      posicion: cartaFixturas.length + 1,
+      activa: true,
+      platos: [],
+    };
+    cartaFixturas.push(categoria);
+    return HttpResponse.json({ data: categoria }, { status: 201 });
+  }),
+
+  // PUT panel/categorias/{id} — renombra, activa/desactiva y reordena por
+  // posicion (el array queda reindexado 1..n como hace el servidor).
+  http.put(`${base}/panel/categorias/:id`, async ({ params, request }) => {
+    const categoria = porIdCategoria(params.id);
+    if (!categoria) return noEncontrado();
+    const cuerpo = await request.json();
+    const errores = validarCuerpoCategoria(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    categoria.nombre = String(cuerpo.nombre).trim();
+    if (cuerpo.activa !== undefined) categoria.activa = Boolean(cuerpo.activa);
+    if (cuerpo.posicion !== undefined) {
+      const desde = cartaFixturas.indexOf(categoria);
+      const hasta = Math.min(
+        Math.max(0, Number(cuerpo.posicion) - 1),
+        cartaFixturas.length - 1,
+      );
+      cartaFixturas.splice(desde, 1);
+      cartaFixturas.splice(hasta, 0, categoria);
+    }
+    cartaFixturas.forEach((candidata, indice) => {
+      candidata.posicion = indice + 1;
+    });
+    return HttpResponse.json({ data: categoria });
+  }),
+
+  // DELETE panel/categorias/{id} — 409 si todavía tiene platos.
+  http.delete(`${base}/panel/categorias/:id`, ({ params }) => {
+    const categoria = porIdCategoria(params.id);
+    if (!categoria) return noEncontrado();
+    if (categoria.platos.length > 0) {
+      return HttpResponse.json(
+        {
+          message: `La categoría ${categoria.nombre} todavía tiene platos. Muévelos o bórralos antes.`,
+          motivo: "categoria-con-platos",
+        },
+        { status: 409 },
+      );
+    }
+    cartaFixturas = cartaFixturas.filter((candidata) => candidata.id !== categoria.id);
+    cartaFixturas.forEach((candidata, indice) => {
+      candidata.posicion = indice + 1;
+    });
+    return HttpResponse.json({ message: "Categoría eliminada." });
+  }),
+
+  // DELETE panel/mesas/{id} — 409 si tiene reservas activas.
+  http.delete(`${base}/panel/mesas/:id`, ({ params }) => {
+    const mesa = porIdMesa(params.id);
+    if (!mesa) return noEncontrado();
+    if (mesaConReservas(mesa.id)) {
+      return HttpResponse.json(
+        {
+          message: `La mesa ${mesa.numero} tiene reservas activas. Desactívala para que no reciba nuevas.`,
+          motivo: "mesa-con-reservas",
+        },
+        { status: 409 },
+      );
+    }
+    mesasFixturas = mesasFixturas.filter((candidata) => candidata.id !== mesa.id);
+    return HttpResponse.json({ message: "Mesa eliminada." });
+  }),
 ];

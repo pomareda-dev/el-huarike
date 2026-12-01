@@ -1,40 +1,22 @@
-import { describe, expect, it } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
+import { http, HttpResponse } from "msw";
 
-import { cuentaAdmin, estadoCartaGuardado, renderPanel } from "@/test/renderPanel";
+import { urlApi } from "@/services/api";
+import { server } from "@/test/msw/server";
+import {
+  handlersPanel,
+  reiniciarFixturasPanel,
+  sembrarCartaPanel,
+} from "@/test/handlers-panel";
+import { cuentaAdmin, conTokenPanel, renderPanel } from "@/test/renderPanel";
+import { Carta } from "./Carta";
 import { Categorias } from "./Categorias";
 import { PlatoEditar } from "./PlatoEditar";
 
-const plato = (id, nombre, categoria = {}) => ({
-  id,
-  nombre,
-  descripcion: `${nombre} de la casa`,
-  precio: 28,
-  etiquetas: [],
-  foto: "",
-  disponible: true,
-  ...categoria,
-});
-
-const carta = () => ({
-  version: 1,
-  categorias: [
-    {
-      id: "entradas",
-      nombre: "Entradas",
-      activa: true,
-      platos: [plato("cebiche-clasico", "Ceviche clásico", { precio: 45 })],
-    },
-    {
-      id: "fondos",
-      nombre: "Fondos",
-      activa: true,
-      platos: [plato("lomo-saltado", "Lomo saltado", { precio: 52 })],
-    },
-  ],
-});
+const base = urlApi();
 
 const App = () => (
   <Routes>
@@ -45,37 +27,59 @@ const App = () => (
   </Routes>
 );
 
-const montar = (route, valorCarta = carta()) =>
-  renderPanel(<App />, {
-    route,
-    cuenta: cuentaAdmin(),
-    carta: valorCarta,
+describe("Categorías de la carta contra /panel/categorias", () => {
+  beforeEach(() => {
+    reiniciarFixturasPanel();
+    conTokenPanel();
+    server.use(...handlersPanel);
   });
 
-const filaCategoria = (nombre) =>
-  screen.getByText(nombre).closest(".panel-categorias__fila");
+  const montar = () =>
+    renderPanel(
+      <Routes>
+        <Route path="/panel/carta/categorias" element={<Categorias />} />
+      </Routes>,
+      { route: "/panel/carta/categorias", cuenta: cuentaAdmin() },
+    );
 
-describe("Categorías de la carta", () => {
-  it("crea una categoría con identificador único", async () => {
-    montar("/panel/carta/categorias");
+  const filaCategoria = (nombre) =>
+    screen.getByText(nombre).closest(".panel-categorias__fila");
+
+  const esperarLista = async () => {
+    await screen.findByText("Cebiches y tiraditos");
+    await screen.findByText("4 categorías · 12 platos");
+  };
+
+  it("lista las categorías del servidor con su conteo", async () => {
+    montar();
+
+    await esperarLista();
+    expect(within(filaCategoria("Piqueos")).getByText("Activa")).toBeInTheDocument();
+    expect(
+      within(filaCategoria("Cebiches y tiraditos")).getByRole("button", {
+        name: "Subir categoría",
+      }),
+    ).toBeDisabled();
+  });
+
+  it("crea una categoría vía POST y la muestra", async () => {
+    montar();
     const usuario = userEvent.setup();
+    await esperarLista();
 
     await usuario.click(screen.getByRole("button", { name: "Nueva categoría" }));
     const dialogo = within(screen.getByRole("dialog"));
-    await usuario.type(dialogo.getByLabelText(/Nombre de la categoría/), "Combos");
+    await usuario.type(dialogo.getByLabelText(/Nombre de la categoría/), "Bebidas");
     await usuario.click(dialogo.getByRole("button", { name: "Crear" }));
 
-    await waitFor(() => {
-      expect(
-        estadoCartaGuardado().categorias.find((categoria) => categoria.id === "combos"),
-      ).toMatchObject({ nombre: "Combos", activa: true, platos: [] });
-    });
-    expect(screen.getByText("Combos")).toBeInTheDocument();
+    expect(await screen.findByText("Bebidas")).toBeInTheDocument();
+    expect(await screen.findByText("5 categorías · 12 platos")).toBeInTheDocument();
   });
 
-  it("no crea una categoría con un nombre demasiado corto", async () => {
-    montar("/panel/carta/categorias");
+  it("pinta el 422 del servidor al crear con un nombre corto", async () => {
+    montar();
     const usuario = userEvent.setup();
+    await esperarLista();
 
     await usuario.click(screen.getByRole("button", { name: "Nueva categoría" }));
     const dialogo = within(screen.getByRole("dialog"));
@@ -83,124 +87,323 @@ describe("Categorías de la carta", () => {
     await usuario.click(dialogo.getByRole("button", { name: "Crear" }));
 
     expect(
-      dialogo.getByText("El nombre debe tener al menos 3 letras"),
+      await within(screen.getByRole("dialog")).findByText(
+        "El nombre debe tener al menos 3 letras.",
+      ),
     ).toBeInTheDocument();
-    expect(estadoCartaGuardado().categorias).toHaveLength(2);
+    expect(await screen.findByText("4 categorías · 12 platos")).toBeInTheDocument();
   });
 
-  it("renombra y ordena las categorías", async () => {
-    montar("/panel/carta/categorias");
+  it("renombra una categoría vía PUT", async () => {
+    montar();
     const usuario = userEvent.setup();
+    await esperarLista();
 
     await usuario.click(
-      within(filaCategoria("Entradas")).getByRole("button", { name: "Renombrar" }),
+      within(filaCategoria("Piqueos")).getByRole("button", { name: "Renombrar" }),
     );
     const dialogo = within(screen.getByRole("dialog"));
     await usuario.clear(dialogo.getByLabelText(/Nombre de la categoría/));
-    await usuario.type(dialogo.getByLabelText(/Nombre de la categoría/), "Entradas frías");
+    await usuario.type(dialogo.getByLabelText(/Nombre de la categoría/), "Piqueos de mar");
     await usuario.click(dialogo.getByRole("button", { name: "Guardar" }));
 
-    await waitFor(() => {
-      expect(estadoCartaGuardado().categorias[0].nombre).toBe("Entradas frías");
-    });
+    expect(await screen.findByText("Piqueos de mar")).toBeInTheDocument();
+  });
+
+  it("ordena vía PUT con posicion y refresca", async () => {
+    montar();
+    const usuario = userEvent.setup();
+    await esperarLista();
 
     await usuario.click(
-      screen.getAllByRole("button", { name: "Bajar categoría" })[0],
+      within(filaCategoria("Cebiches y tiraditos")).getByRole("button", {
+        name: "Bajar categoría",
+      }),
     );
+
     await waitFor(() => {
-      expect(estadoCartaGuardado().categorias.map((categoria) => categoria.id)).toEqual([
-        "fondos",
-        "entradas",
-      ]);
+      const arriba = filaCategoria("Piqueos");
+      const abajo = filaCategoria("Cebiches y tiraditos");
+      expect(arriba.compareDocumentPosition(abajo)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
     });
   });
 
-  it("desactiva una categoría y lo muestra en la fila", async () => {
-    montar("/panel/carta/categorias");
+  it("desactiva una categoría vía PUT activa", async () => {
+    montar();
     const usuario = userEvent.setup();
+    await esperarLista();
 
     await usuario.click(
-      within(filaCategoria("Entradas")).getByRole("button", { name: "Desactivar" }),
+      within(filaCategoria("Arroces")).getByRole("button", { name: "Desactivar" }),
     );
 
-    await waitFor(() => {
-      expect(
-        estadoCartaGuardado().categorias.find((categoria) => categoria.id === "entradas")
-          .activa,
-      ).toBe(false);
-    });
-    expect(within(filaCategoria("Entradas")).getByText("Inactiva")).toBeInTheDocument();
+    expect(await within(filaCategoria("Arroces")).findByText("Inactiva")).toBeInTheDocument();
+  });
+
+  it("borra una categoría vacía con confirmación", async () => {
+    montar();
+    const usuario = userEvent.setup();
+    await esperarLista();
+
+    await usuario.click(screen.getByRole("button", { name: "Nueva categoría" }));
+    const dialogo = within(screen.getByRole("dialog"));
+    await usuario.type(dialogo.getByLabelText(/Nombre de la categoría/), "Bebidas");
+    await usuario.click(dialogo.getByRole("button", { name: "Crear" }));
+    await screen.findByText("Bebidas");
+
+    await usuario.click(
+      within(filaCategoria("Bebidas")).getByRole("button", { name: "Borrar" }),
+    );
+    await usuario.click(screen.getByRole("button", { name: "Borrar categoría" }));
+
+    expect(screen.queryByText("Bebidas")).not.toBeInTheDocument();
+    expect(await screen.findByText("4 categorías · 12 platos")).toBeInTheDocument();
+  });
+
+  it("muestra el 409 del servidor al borrar una categoría con platos", async () => {
+    montar();
+    const usuario = userEvent.setup();
+    await esperarLista();
+
+    await usuario.click(
+      within(filaCategoria("Postres")).getByRole("button", { name: "Borrar" }),
+    );
+    await usuario.click(screen.getByRole("button", { name: "Borrar categoría" }));
+
+    expect(
+      await screen.findByText(
+        "La categoría Postres todavía tiene platos. Muévelos o bórralos antes.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Postres")).toBeInTheDocument();
+  });
+
+  it("muestra el estado vacío cuando el servidor no tiene carta", async () => {
+    reiniciarFixturasPanel();
+    sembrarCartaPanel([]);
+    montar();
+
+    expect(await screen.findByText("Todavía no hay categorías")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Nueva categoría" }).length).toBe(2);
+  });
+
+  it("muestra el error del servidor con reintentar y se recupera", async () => {
+    server.use(http.get(`${base}/panel/carta`, () => HttpResponse.error()));
+    montar();
+
+    expect(await screen.findByText("No pudimos cargar las categorías")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument();
+
+    server.use(...handlersPanel);
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
+
+    await esperarLista();
   });
 });
 
-describe("Formulario de plato", () => {
-  it("precarga y guarda los cambios de un plato", async () => {
-    montar("/panel/carta/cebiche-clasico");
+describe("Formulario de plato contra /panel/platos", () => {
+  beforeEach(() => {
+    reiniciarFixturasPanel();
+    conTokenPanel();
+    server.use(...handlersPanel);
+  });
+
+  const montarPlato = (route) =>
+    renderPanel(<App />, { route, cuenta: cuentaAdmin() });
+
+  const campoPrecio = () => screen.getByLabelText(/Precio/);
+
+  const esperarFormulario = async (nombre) => {
+    const campoNombre = await screen.findByLabelText(/Nombre del plato/);
+    expect(campoNombre).toHaveValue(nombre);
+    return campoNombre;
+  };
+
+  it("precarga el plato del servidor y guarda el precio editado", async () => {
+    montarPlato("/panel/carta/1");
     const usuario = userEvent.setup();
 
-    expect(screen.getByLabelText(/Nombre del plato/)).toHaveValue("Ceviche clásico");
-    await usuario.clear(screen.getByLabelText(/Precio/));
-    await usuario.type(screen.getByLabelText(/Precio/), "50");
+    await esperarFormulario("Cebiche clásico");
+    await usuario.clear(campoPrecio());
+    await usuario.type(campoPrecio(), "50");
     await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
     expect(await screen.findByText("Lista de carta")).toBeInTheDocument();
-    await waitFor(() => {
-      expect(estadoCartaGuardado().categorias[0].platos[0]).toMatchObject({
-        nombre: "Ceviche clásico",
-        precio: 50,
-      });
-    });
   });
 
-  it("no guarda un precio inválido y enfoca el campo", async () => {
-    montar("/panel/carta/cebiche-clasico");
+  it("pinta el 422 del precio y se queda en el formulario", async () => {
+    montarPlato("/panel/carta/1");
     const usuario = userEvent.setup();
 
-    await usuario.clear(screen.getByLabelText(/Precio/));
+    await esperarFormulario("Cebiche clásico");
+    await usuario.clear(campoPrecio());
     await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
-    expect(screen.getByText("Escribe el precio del plato")).toBeInTheDocument();
-    expect(document.activeElement).toBe(screen.getByLabelText(/Precio/));
-    expect(estadoCartaGuardado().categorias[0].platos[0].precio).toBe(45);
+    expect(await screen.findByText("El precio debe ser mayor a 0.")).toBeInTheDocument();
+    expect(document.activeElement).toBe(campoPrecio());
+    expect(screen.queryByText("Lista de carta")).not.toBeInTheDocument();
+    expect(campoPrecio()).toHaveValue(null);
   });
 
-  it("crea un plato en la categoría elegida", async () => {
-    montar("/panel/carta/nueva");
+  it("pinta el 422 del nombre corto y enfoca el nombre", async () => {
+    montarPlato("/panel/carta/1");
     const usuario = userEvent.setup();
 
+    const campoNombre = await esperarFormulario("Cebiche clásico");
+    await usuario.clear(campoNombre);
+    await usuario.type(campoNombre, "ab");
+    await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(
+      await screen.findByText("El nombre del plato debe tener al menos 3 caracteres."),
+    ).toBeInTheDocument();
+    expect(document.activeElement).toBe(campoNombre);
+    expect(screen.queryByText("Lista de carta")).not.toBeInTheDocument();
+  });
+
+  it("crea un plato vía POST y vuelve a la carta", async () => {
+    const vista = montarPlato("/panel/carta/nueva");
+    const usuario = userEvent.setup();
+
+    await esperarFormulario("");
     await usuario.type(screen.getByLabelText(/Nombre del plato/), "Causa limeña");
-    await usuario.type(screen.getByLabelText(/Precio/), "28");
+    await usuario.type(campoPrecio(), "28");
     await usuario.click(screen.getByRole("button", { name: "Crear plato" }));
-
     expect(await screen.findByText("Lista de carta")).toBeInTheDocument();
-    await waitFor(() => {
-      const nuevos = estadoCartaGuardado().categorias[0].platos;
-      expect(nuevos.at(-1)).toMatchObject({
-        id: "causa-limena",
-        nombre: "Causa limeña",
-        precio: 28,
-        disponible: true,
-      });
-    });
+
+    vista.unmount();
+    renderPanel(<Carta />, { route: "/panel/carta", cuenta: cuentaAdmin() });
+
+    // El POST del servidor creó el plato en la primera categoría de la carta.
+    await screen.findByText("13 platos en 4 categorías · 12 disponibles · 1 agotado");
+    const grupo = screen.getByText("Cebiches y tiraditos").closest(".panel-carta__grupo");
+    expect(within(grupo).getAllByText("Causa limeña").length).toBeGreaterThan(0);
   });
 
-  it("mueve un plato de categoría al cambiar el select", async () => {
-    montar("/panel/carta/cebiche-clasico");
+  it("mueve el plato de categoría con el PUT y la carta lo muestra en Piqueos", async () => {
+    const vista = montarPlato("/panel/carta/1");
     const usuario = userEvent.setup();
 
-    await usuario.selectOptions(screen.getByLabelText(/Categoría/), "fondos");
+    await esperarFormulario("Cebiche clásico");
+    await usuario.selectOptions(screen.getByLabelText(/Categoría/), "Piqueos");
     await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    expect(await screen.findByText("Lista de carta")).toBeInTheDocument();
 
+    vista.unmount();
+    renderPanel(<Carta />, { route: "/panel/carta", cuenta: cuentaAdmin() });
+
+    await screen.findByText("12 platos en 4 categorías · 11 disponibles · 1 agotado");
+    const grupo = screen.getByText("Piqueos").closest(".panel-carta__grupo");
+    expect(within(grupo).getAllByText("Cebiche clásico").length).toBeGreaterThan(0);
+  });
+
+  it("avisa cuando el plato no existe, solo después de cargar", async () => {
+    montarPlato("/panel/carta/999");
+
+    // Mientras la carta viaja, el formulario no puede afirmar que no existe.
+    expect(screen.queryByText("No encontramos ese plato")).not.toBeInTheDocument();
+    expect(await screen.findByText("No encontramos ese plato")).toBeInTheDocument();
+  });
+
+  it("borra el plato con confirmación y la carta queda con 11", async () => {
+    const vista = montarPlato("/panel/carta/12");
+    const usuario = userEvent.setup();
+
+    await esperarFormulario("Picarones");
+    await usuario.click(screen.getByRole("button", { name: "Borrar plato" }));
+    const dialogo = within(screen.getByRole("dialog"));
+    expect(dialogo.getByText("¿Borrar Picarones?")).toBeInTheDocument();
+    await usuario.click(dialogo.getByRole("button", { name: "Borrar plato" }));
+
+    expect(await screen.findByText("Lista de carta")).toBeInTheDocument();
+
+    vista.unmount();
+    renderPanel(<Carta />, { route: "/panel/carta", cuenta: cuentaAdmin() });
+
+    await screen.findByText("11 platos en 4 categorías · 10 disponibles · 1 agotado");
+    expect(screen.queryByText("Picarones")).not.toBeInTheDocument();
+  });
+
+  it("muestra el error de carga con reintentar y se recupera", async () => {
+    server.use(http.get(`${base}/panel/carta`, () => HttpResponse.error()));
+    montarPlato("/panel/carta/1");
+
+    expect(await screen.findByText("No pudimos cargar el plato")).toBeInTheDocument();
+
+    server.use(...handlersPanel);
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
+
+    await esperarFormulario("Cebiche clásico");
+  });
+
+  it("sube la foto del plato y muestra la que devuelve el servidor", async () => {
+    montarPlato("/panel/carta/1");
+    const usuario = userEvent.setup();
+
+    await esperarFormulario("Cebiche clásico");
+    const archivo = new File([new Uint8Array(8)], "foto.jpg", {
+      type: "image/jpeg",
+    });
+    await usuario.upload(screen.getByLabelText("Cambiar foto"), archivo);
+
+    expect(await screen.findByText("Foto actualizada")).toBeInTheDocument();
     await waitFor(() => {
-      const guardada = estadoCartaGuardado().categorias;
-      expect(guardada[0].platos).toHaveLength(0);
-      expect(guardada[1].platos.map((item) => item.id)).toContain("cebiche-clasico");
+      const imagenes = screen.getAllByAltText("Cebiche clásico");
+      expect(
+        imagenes.some((imagen) =>
+          imagen.getAttribute("src")?.includes("storage/platos/mock.jpg"),
+        ),
+      ).toBe(true);
     });
   });
 
-  it("avisa cuando el plato no existe", () => {
-    montar("/panel/carta/no-existe");
+  it("pinta el 422 del servidor si el archivo no es una imagen válida", async () => {
+    montarPlato("/panel/carta/1");
 
-    expect(screen.getByText("No encontramos ese plato")).toBeInTheDocument();
+    await esperarFormulario("Cebiche clásico");
+    const archivo = new File(["no soy una imagen"], "notas.txt", {
+      type: "text/plain",
+    });
+    // `userEvent.upload` filtra por el `accept` del input, así que el tipo
+    // inválido se dispara directo sobre el change para que llegue al servidor.
+    fireEvent.change(screen.getByLabelText("Cambiar foto"), {
+      target: { files: [archivo] },
+    });
+
+    expect(
+      await screen.findByText("La foto debe ser jpg, png o webp."),
+    ).toBeInTheDocument();
+    expect(screen.queryAllByAltText("Cebiche clásico")).toHaveLength(0);
+  });
+
+  it("pinta el 422 del servidor si la foto pasa de 4 MB", async () => {
+    montarPlato("/panel/carta/1");
+
+    await esperarFormulario("Cebiche clásico");
+    const archivo = new File([new Uint8Array(4 * 1024 * 1024 + 1)], "grande.jpg", {
+      type: "image/jpeg",
+    });
+    fireEvent.change(screen.getByLabelText("Cambiar foto"), {
+      target: { files: [archivo] },
+    });
+
+    expect(
+      await screen.findByText("La foto no puede pasar de 4 MB."),
+    ).toBeInTheDocument();
+    expect(screen.queryAllByAltText("Cebiche clásico")).toHaveLength(0);
+  });
+
+  it("no ofrece cambiar la foto al crear un plato", async () => {
+    montarPlato("/panel/carta/nueva");
+
+    await esperarFormulario("");
+    expect(
+      screen.queryByRole("button", { name: "Cambiar foto" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Cambiar foto")).not.toBeInTheDocument();
   });
 });

@@ -1,7 +1,12 @@
-import { useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 
-import { PanelEncabezado, PanelMigas, Switch } from "@/components/panel";
+import {
+  ModalPanel,
+  PanelEncabezado,
+  PanelMigas,
+  Switch,
+} from "@/components/panel";
 import {
   Badge,
   Button,
@@ -9,55 +14,125 @@ import {
   EmptyState,
   Icon,
   Photo,
+  ToastBrand,
 } from "@/components/ui";
 import { COPY_PLATO } from "@/content/panel";
-import { precioCarta, validarPlato } from "@/lib/carta";
-import { useCarta } from "@/store/cartaContexto";
+import { precioCarta } from "@/lib/carta";
+import { fotoUrl } from "@/services/foto";
+
+import {
+  borrarPlatoPanel,
+  crearPlatoPanel,
+  editarPlatoPanel,
+  subirFotoPlatoPanel,
+  tokenPanel,
+} from "./api";
+import { useRecursoPanel } from "./useRecursoPanel";
+
+/** Un 422 del servidor traducido a `{ campo: mensaje }` (o null si no lo es). */
+const erroresPorCampo = (fallo) => {
+  if (
+    !(fallo instanceof Error) ||
+    typeof fallo.errors !== "object" ||
+    fallo.errors === null
+  ) {
+    return null;
+  }
+  // El formulario llama `categoriaId` a la columna `categoria_id` del API.
+  return Object.fromEntries(
+    Object.entries(fallo.errors).map(([campo, mensajes]) => [
+      campo === "categoria_id" ? "categoriaId" : campo,
+      Array.isArray(mensajes) ? mensajes[0] : mensajes,
+    ]),
+  );
+};
+
+const Migas = ({ nuevo }) => (
+  <PanelMigas
+    items={[
+      { texto: "Carta", ruta: "/panel/carta" },
+      { texto: nuevo ? "Nuevo plato" : "Editar plato" },
+    ]}
+  />
+);
+
+const Cargando = ({ nuevo }) => (
+  <>
+    <Migas nuevo={nuevo} />
+    <section className="panel-plato-cargando" role="status">
+      <span className="panel-sr-only">{COPY_PLATO.cargando}</span>
+      {Array.from({ length: 4 }).map((_, indice) => (
+        <span key={indice} className="panel-skeleton panel-plato__skeleton" />
+      ))}
+    </section>
+  </>
+);
 
 /**
- * Alta y edición de un plato.
+ * Alta, edición y borrado de un plato contra `/panel/platos`.
  *
- * El formulario valida al enviar y no guarda nada inválido. Un plato agotado
- * sigue visible en la carta: solo cambia `disponible`, nunca se borra.
+ * La carta del servidor (`GET /panel/carta`) es la única fuente: el plato se
+ * busca por su id numérico y el formulario manda `categoria_id` en el POST/PUT
+ * (mover de categoría es un PUT más, no hay endpoint aparte). Las reglas
+ * (`precio > 0`, nombre mínimo, etiquetas) las valida el servidor y el 422 se
+ * pinta por campo; el resto de fallos se avisa con un toast.
  */
 export const PlatoEditar = () => {
   const { platoId } = useParams();
   const nuevo = !platoId;
-  const navigate = useNavigate();
+  const ubicacion = useLocation();
+  const navegar = useNavigate();
+
   const {
-    categorias,
-    platos,
-    agregarPlato,
-    actualizarPlato,
-    moverPlato,
-  } = useCarta();
+    cargando,
+    datos,
+    error: errorCarga,
+    recargar,
+  } = useRecursoPanel("panel/carta", {
+    alSinSesion: () =>
+      navegar("/login", {
+        state: { desde: `${ubicacion.pathname}${ubicacion.search}` },
+      }),
+  });
 
-  const original = nuevo
-    ? null
-    : platos.find((plato) => plato.id === platoId) ?? null;
+  const categorias = useMemo(() => datos?.categorias ?? [], [datos]);
+  const original = useMemo(() => {
+    if (nuevo) return null;
+    return (
+      categorias
+        .flatMap((categoria) => categoria.platos)
+        .find((plato) => plato.id === Number(platoId)) ?? null
+    );
+  }, [categorias, nuevo, platoId]);
 
-  const [datos, setDatos] = useState(() => ({
-    nombre: original?.nombre ?? "",
-    categoriaId: original?.categoriaId ?? categorias[0]?.id ?? "",
-    precio: original?.precio ?? "",
-    descripcion: original?.descripcion ?? "",
-    disponible: original?.disponible !== false,
-  }));
-  const [errores, setErrores] = useState({});
+  if (cargando && !datos) return <Cargando nuevo={nuevo} />;
 
-  const nombreRef = useRef(null);
-  const precioRef = useRef(null);
-  const categoriaRef = useRef(null);
+  if (errorCarga) {
+    return (
+      <>
+        <Migas nuevo={nuevo} />
+        <div className="panel-vacio">
+          <EmptyState
+            icono="alert"
+            titulo={COPY_PLATO.errorTitulo}
+            mensaje={COPY_PLATO.errorTexto}
+            accion={
+              <Button variante="primary" type="button" onClick={() => recargar()}>
+                {COPY_PLATO.reintentar}
+              </Button>
+            }
+          />
+        </div>
+      </>
+    );
+  }
 
+  // El plato se busca recién cuando la carta llegó: antes no se puede afirmar
+  // que no exista.
   if (!nuevo && !original) {
     return (
       <>
-        <PanelMigas
-          items={[
-            { texto: "Carta", ruta: "/panel/carta" },
-            { texto: "Plato" },
-          ]}
-        />
+        <Migas nuevo={nuevo} />
         <EmptyState
           icono="book"
           titulo="No encontramos ese plato"
@@ -72,55 +147,130 @@ export const PlatoEditar = () => {
     );
   }
 
+  return (
+    <FormularioPlato
+      key={nuevo ? "nuevo" : original.id}
+      nuevo={nuevo}
+      original={original}
+      categorias={categorias}
+    />
+  );
+};
+
+/** Formulario ya precargado con la carta del servidor (o vacío si es alta). */
+const FormularioPlato = ({ nuevo, original, categorias }) => {
+  const navegar = useNavigate();
+  const [datos, setDatos] = useState(() => ({
+    nombre: original?.nombre ?? "",
+    categoriaId: original?.categoria_id ?? categorias[0]?.id ?? "",
+    precio: original ? String(original.precio) : "",
+    descripcion: original?.descripcion ?? "",
+    disponible: original?.disponible !== false,
+  }));
+  const [errores, setErrores] = useState({});
+  const [aviso, setAviso] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+  const [confirmarBorrado, setConfirmarBorrado] = useState(false);
+  const [borrando, setBorrando] = useState(false);
+  const [errorBorrado, setErrorBorrado] = useState(null);
+  const [foto, setFoto] = useState(original?.foto ?? "");
+  const [subiendoFoto, setSubiendoFoto] = useState(false);
+  const [errorFoto, setErrorFoto] = useState(null);
+
+  const nombreRef = useRef(null);
+  const precioRef = useRef(null);
+  const categoriaRef = useRef(null);
+  const archivoRef = useRef(null);
+
   const cambiar = (campo) => (evento) =>
     setDatos({ ...datos, [campo]: evento.target.value });
 
-  const enviar = (evento) => {
-    evento.preventDefault();
-    const nuevos = validarPlato(datos, categorias);
-    if (Object.keys(nuevos).length > 0) {
-      setErrores(nuevos);
-      const refs = {
-        nombre: nombreRef,
-        precio: precioRef,
-        categoriaId: categoriaRef,
-      };
-      refs[Object.keys(nuevos)[0]]?.current?.focus();
-      return;
-    }
-
-    const cambios = {
-      nombre: datos.nombre.trim(),
-      precio: Number(datos.precio),
-      descripcion: datos.descripcion.trim(),
-      disponible: datos.disponible,
-      etiquetas: original?.etiquetas ?? [],
-      foto: original?.foto ?? "",
-    };
-
-    if (nuevo) {
-      agregarPlato(datos.categoriaId, cambios);
-    } else if (datos.categoriaId !== original.categoriaId) {
-      moverPlato(
-        original.categoriaId,
-        datos.categoriaId,
+  // La foto se sube apenas se elige el archivo: el servidor es el único que
+  // valida tipo y tamaño (422), y su mensaje se pinta tal cual bajo el botón.
+  const subirFoto = async (archivo) => {
+    setSubiendoFoto(true);
+    setErrorFoto(null);
+    try {
+      const respuesta = await subirFotoPlatoPanel(
+        tokenPanel(),
         original.id,
-        cambios,
+        archivo,
       );
-    } else {
-      actualizarPlato(original.categoriaId, original.id, cambios);
+      setFoto(respuesta.foto ?? "");
+      setAviso(COPY_PLATO.exitoFoto);
+    } catch (fallo) {
+      setErrorFoto(fallo.message);
+    } finally {
+      setSubiendoFoto(false);
+      // Permite volver a elegir el mismo archivo después de un error.
+      if (archivoRef.current) archivoRef.current.value = "";
     }
-    navigate("/panel/carta");
+  };
+
+  const elegirFoto = (evento) => {
+    const archivo = evento.target.files?.[0];
+    if (archivo) void subirFoto(archivo);
+  };
+
+  const enviar = async (evento) => {
+    evento.preventDefault();
+    setErrores({});
+    setGuardando(true);
+    try {
+      const cuerpo = {
+        categoria_id: Number(datos.categoriaId),
+        nombre: datos.nombre.trim(),
+        precio: Number(datos.precio),
+        descripcion: datos.descripcion.trim(),
+        disponible: datos.disponible,
+      };
+      if (nuevo) {
+        await crearPlatoPanel(tokenPanel(), cuerpo);
+      } else {
+        // El PUT exige las etiquetas vigentes: se conservan las del servidor.
+        await editarPlatoPanel(tokenPanel(), original.id, {
+          ...cuerpo,
+          etiquetas: original.etiquetas ?? [],
+        });
+      }
+      navegar("/panel/carta");
+    } catch (fallo) {
+      const porCampo = erroresPorCampo(fallo);
+      if (porCampo) {
+        setErrores(porCampo);
+        const refs = {
+          nombre: nombreRef,
+          precio: precioRef,
+          categoriaId: categoriaRef,
+        };
+        refs[Object.keys(porCampo)[0]]?.current?.focus();
+        return;
+      }
+      setAviso({ titulo: fallo.message, tono: "danger" });
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const borrar = async () => {
+    setBorrando(true);
+    setErrorBorrado(null);
+    try {
+      await borrarPlatoPanel(tokenPanel(), original.id);
+      setAviso(COPY_PLATO.exitoBorrar);
+      setConfirmarBorrado(false);
+      navegar("/panel/carta");
+    } catch (fallo) {
+      // El error del servidor se muestra tal cual dentro del diálogo.
+      setErrorBorrado(fallo.message);
+    } finally {
+      setBorrando(false);
+    }
   };
 
   return (
     <>
-      <PanelMigas
-        items={[
-          { texto: "Carta", ruta: "/panel/carta" },
-          { texto: nuevo ? "Nuevo plato" : "Editar plato" },
-        ]}
-      />
+      <Migas nuevo={nuevo} />
       <PanelEncabezado
         titulo={nuevo ? COPY_PLATO.tituloNuevo : COPY_PLATO.titulo}
         subtitulo="Revisa el nombre, el precio y la disponibilidad antes de guardar."
@@ -189,9 +339,7 @@ export const PlatoEditar = () => {
               <Switch
                 id="plato-disponible"
                 checked={datos.disponible}
-                onChange={(valor) =>
-                  setDatos({ ...datos, disponible: valor })
-                }
+                onChange={(valor) => setDatos({ ...datos, disponible: valor })}
                 label={COPY_PLATO.disponible}
                 ariaLabel={COPY_PLATO.disponible}
               />
@@ -199,10 +347,22 @@ export const PlatoEditar = () => {
             </div>
 
             <div className="panel-form__actions">
+              {nuevo ? null : (
+                <Button
+                  variante="ghost"
+                  type="button"
+                  onClick={() => {
+                    setErrorBorrado(null);
+                    setConfirmarBorrado(true);
+                  }}
+                >
+                  {COPY_PLATO.borrar}
+                </Button>
+              )}
               <Button as={Link} to="/panel/carta" variante="ghost">
                 {COPY_PLATO.cancelar}
               </Button>
-              <Button variante="primary" type="submit">
+              <Button variante="primary" type="submit" disabled={guardando}>
                 {nuevo ? COPY_PLATO.crear : COPY_PLATO.guardar}
               </Button>
             </div>
@@ -212,33 +372,55 @@ export const PlatoEditar = () => {
         <aside className="panel-plato__lateral">
           <section className="panel-card panel-card__body">
             <Photo
-              src={original?.foto ?? ""}
+              src={fotoUrl(foto)}
               alt={datos.nombre || "Plato"}
               label={datos.nombre || COPY_PLATO.foto}
               className="panel-plato__foto"
             />
-            <Button
-              variante="secondary"
-              type="button"
-              className="btn-block-brand"
-              disabled
-              title="La carga de fotos llega con el backend"
-            >
-              {COPY_PLATO.cambiarFoto}
-            </Button>
+            {nuevo ? null : (
+              <>
+                <input
+                  ref={archivoRef}
+                  id="plato-foto"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="panel-sr-only"
+                  aria-label={COPY_PLATO.cambiarFoto}
+                  onChange={elegirFoto}
+                />
+                <Button
+                  variante="secondary"
+                  type="button"
+                  className="btn-block-brand"
+                  disabled={subiendoFoto}
+                  onClick={() => archivoRef.current?.click()}
+                >
+                  {subiendoFoto
+                    ? COPY_PLATO.subiendoFoto
+                    : COPY_PLATO.cambiarFoto}
+                </Button>
+                {errorFoto ? (
+                  <p className="text-body-strong panel-foto-error" role="alert">
+                    {errorFoto}
+                  </p>
+                ) : null}
+              </>
+            )}
           </section>
 
           <section className="panel-card panel-card__body">
             <p className="panel-resumen__titulo">{COPY_PLATO.vistaPrevia}</p>
             <article className="panel-plato__previa">
               <Photo
-                src={original?.foto ?? ""}
+                src={fotoUrl(foto)}
                 alt={datos.nombre || "Plato"}
                 label={datos.nombre || "Plato"}
                 className="panel-plato__previa-foto"
               />
               <div>
-                <p className="panel-carta__nombre">{datos.nombre || "Nombre del plato"}</p>
+                <p className="panel-carta__nombre">
+                  {datos.nombre || "Nombre del plato"}
+                </p>
                 <p className="panel-carta__descripcion">
                   {datos.descripcion || "Descripción del plato"}
                 </p>
@@ -269,6 +451,47 @@ export const PlatoEditar = () => {
           </p>
         </aside>
       </div>
+
+      {confirmarBorrado ? (
+        <ModalPanel
+          abierto
+          tono="peligro"
+          titulo={COPY_PLATO.confirmarBorrar(original.nombre)}
+          onClose={() => setConfirmarBorrado(false)}
+          acciones={
+            <>
+              <Button
+                variante="secondary"
+                type="button"
+                onClick={() => setConfirmarBorrado(false)}
+              >
+                {COPY_PLATO.cancelar}
+              </Button>
+              <Button
+                variante="primary"
+                type="button"
+                disabled={borrando}
+                onClick={borrar}
+              >
+                {COPY_PLATO.borrarConfirmar}
+              </Button>
+            </>
+          }
+        >
+          <p className="text-body">{COPY_PLATO.borrarTexto}</p>
+          {errorBorrado ? (
+            <p className="text-body-strong panel-borrado-error">{errorBorrado}</p>
+          ) : null}
+        </ModalPanel>
+      ) : null}
+
+      <ToastBrand
+        mostrar={Boolean(aviso)}
+        titulo={typeof aviso === "string" ? aviso : aviso?.titulo}
+        tono={typeof aviso === "string" ? "success" : (aviso?.tono ?? "success")}
+        autoCierre={3000}
+        onClose={() => setAviso(null)}
+      />
     </>
   );
 };
