@@ -26,11 +26,14 @@ import { cuentaReducer, hidratarCuentas } from "./cuentaReducer";
  * `valorInicial` (usado por los tests) inyecta estado directamente y es
  * autoritativo: no se consulta el token ni el API al arrancar.
  */
-export const CuentaProvider = ({ children, valorInicial }) => {
+export const CuentaProvider = ({ children, valorInicial, persistir = true }) => {
   const [estado, dispatch] = useReducer(cuentaReducer, valorInicial, (inicial) =>
     inicial
       ? hidratarCuentas(inicial)
-      : { ...hidratarCuentas(leer(CLAVE_CUENTA, null)), sesion: null },
+      : {
+        ...hidratarCuentas(persistir ? leer(CLAVE_CUENTA, null) : null),
+        sesion: null,
+      },
   );
   // Sin token no hay sesión: la sesión guardada en la cuenta local ya no
   // autoriza nada (las claves locales no existen en el backend).
@@ -78,8 +81,8 @@ export const CuentaProvider = ({ children, valorInicial }) => {
   }, [valorInicial]);
 
   useEffect(() => {
-    guardar(CLAVE_CUENTA, estado);
-  }, [estado]);
+    if (persistir) guardar(CLAVE_CUENTA, estado);
+  }, [estado, persistir]);
 
   const valor = useMemo(() => {
     const abrirSesion = (token, usuario) => {

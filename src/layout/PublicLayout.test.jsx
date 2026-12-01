@@ -7,10 +7,10 @@ import { MemoryRouter } from "react-router-dom";
 import { PublicLayout } from "./PublicLayout";
 import { SiteProvider } from "@/store/SiteProvider";
 
-const renderShell = () =>
+const renderShell = (valorInicial) =>
   render(
     <MemoryRouter initialEntries={["/"]}>
-      <SiteProvider>
+      <SiteProvider valorInicial={valorInicial}>
         <Routes>
           <Route element={<PublicLayout />}>
             <Route index element={<h1>Contenido de prueba</h1>} />
@@ -56,26 +56,19 @@ describe("PublicLayout", () => {
     expect(screen.getByRole("heading", { name: "Contenido de prueba" })).toBeVisible();
   });
 
-  it("muestra la promoción guardada y permite quitarla", () => {
-    window.localStorage.setItem(
-      "elhuarike.sitio.v1",
-      JSON.stringify({
-        version: 1,
-        promocion: { codigo: "CEBICHE2X1", nombre: "Martes de cebiche 2×1" },
-        borrador: { fecha: null, personas: 2, turno: null },
-        mensajes: [],
-      }),
-    );
-
-    renderShell();
+  it("muestra la promoción de la sesión y no la persiste al quitarla", () => {
+    renderShell({
+      version: 1,
+      promocion: { codigo: "CEBICHE2X1", nombre: "Martes de cebiche 2×1" },
+      borrador: { fecha: null, personas: 2, turno: null },
+      mensajes: [],
+    });
 
     expect(screen.getByText(/CEBICHE2X1/)).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: /Quitar/ }));
 
     expect(screen.queryByText(/CEBICHE2X1/)).not.toBeInTheDocument();
-    expect(
-      JSON.parse(window.localStorage.getItem("elhuarike.sitio.v1")).promocion,
-    ).toBeNull();
+    expect(window.localStorage.getItem("elhuarike.sitio.v1")).toBeNull();
   });
 });

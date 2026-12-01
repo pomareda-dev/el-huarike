@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useReducer } from "react";
 
-import { reservasDeEjemplo } from "@/lib/reservas";
 import { CLAVE_RESERVAS, guardar, leer } from "@/services/storage";
 import { ReservasContext } from "./reservasContexto";
 import {
@@ -23,19 +22,26 @@ const estadoInicialSeguro = () => {
 /**
  * Reservas, borrador del flujo y preorden.
  *
- * El estado vive en `useReducer` y se sincroniza con `localStorage` mediante un
- * `useEffect`: al recargar, el cliente vuelve al paso donde estaba.
+ * El panel conserva su sincronización local. La superficie cliente pasa
+ * `persistir={false}` para mantener el flujo únicamente en memoria.
  */
-export const ReservasProvider = ({ children, valorInicial }) => {
+export const ReservasProvider = ({ children, valorInicial, persistir = true }) => {
   const [estado, dispatch] = useReducer(reservasReducer, valorInicial, (inicial) =>
     inicial
       ? hidratarReservas(inicial)
-      : estadoInicialSeguro(),
+      : persistir
+        ? estadoInicialSeguro()
+        : {
+          ...ESTADO_RESERVAS_INICIAL,
+          borrador: { ...BORRADOR_INICIAL },
+          reservas: [],
+          preorden: [],
+        },
   );
 
   useEffect(() => {
-    guardar(CLAVE_RESERVAS, estado);
-  }, [estado]);
+    if (persistir) guardar(CLAVE_RESERVAS, estado);
+  }, [estado, persistir]);
 
   const valor = useMemo(
     () => ({
@@ -61,11 +67,6 @@ export const ReservasProvider = ({ children, valorInicial }) => {
         }),
       quitarReserva: (folio) =>
         dispatch({ type: "reserva/quitar", payload: { folio } }),
-      sembrarReservas: ({ correo, nombre, telefono }) =>
-        dispatch({
-          type: "reservas/sembrar",
-          payload: reservasDeEjemplo({ correo, nombre, telefono }),
-        }),
       agregarPlato: (plato) =>
         dispatch({ type: "preorden/agregar", payload: plato }),
       quitarPlato: (id) => dispatch({ type: "preorden/quitar", payload: { id } }),

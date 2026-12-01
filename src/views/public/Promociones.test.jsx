@@ -39,7 +39,7 @@ describe("Promociones", () => {
     expect(writeText).toHaveBeenCalledWith("CEBICHE2X1");
   });
 
-  it("guarda la promoción elegida para la reserva", async () => {
+  it("no persiste la promoción elegida en localStorage", async () => {
     renderConContexto(<Promociones />, { route: "/promociones" });
     await screen.findByRole("button", { name: "Reservar con esta promo" });
 
@@ -47,9 +47,9 @@ describe("Promociones", () => {
       screen.getByRole("button", { name: "Reservar con esta promo" }),
     );
 
-    expect(estadoGuardado().promocion).toEqual({
-      codigo: "CEBICHE2X1",
-      nombre: "Martes de cebiche 2×1",
+    expect(estadoGuardado()).toEqual({
+      borrador: { fecha: null, personas: 2, turno: null },
+      mensajes: [],
     });
   });
 

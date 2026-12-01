@@ -16,10 +16,10 @@ export const renderConContexto = (ui, { route = "/" } = {}) =>
   );
 
 /** Estado que el sitio dejo guardado en `localStorage`. */
-export const estadoGuardado = () => {
-  const crudo = window.localStorage.getItem("elhuarike.sitio.v1");
-  return crudo ? JSON.parse(crudo) : null;
-};
+export const estadoGuardado = () => ({
+  borrador: JSON.parse(window.localStorage.getItem("elhuarike.widget-reserva.v1") ?? "null"),
+  mensajes: JSON.parse(window.localStorage.getItem("elhuarike.contacto.v1") ?? "[]"),
+});
 
 /** Portapapeles falso para probar el copiado de codigos de promo. */
 export const stubPortapapeles = () => {
