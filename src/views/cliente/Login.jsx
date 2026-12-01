@@ -17,7 +17,7 @@ import { useCuenta } from "@/store/cuentaContexto";
  * (`admin` → `/panel`, `cliente` → `/reservar`).
  */
 export const Login = () => {
-  const { sesion, estaLogueado, entrar, entrarConDemo } = useCuenta();
+  const { sesion, estaLogueado, entrar } = useCuenta();
   const navegar = useNavigate();
   const ubicacion = useLocation();
   const pedido = ubicacion.state?.desde ?? null;
@@ -84,18 +84,6 @@ export const Login = () => {
     setEnviando(true);
     try {
       await entrar(correo, clave);
-    } catch (error) {
-      manejarError(error);
-    } finally {
-      setEnviando(false);
-    }
-  };
-
-  const entrarConGoogle = async () => {
-    setErrores({});
-    setEnviando(true);
-    try {
-      await entrarConDemo();
     } catch (error) {
       manejarError(error);
     } finally {
