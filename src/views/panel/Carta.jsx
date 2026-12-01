@@ -21,6 +21,14 @@ import { useRecursoPanel } from "./useRecursoPanel";
 
 const POR_PAGINA = 10;
 
+// Deuda de copy: `COPY_CARTA` no trae los textos del flag `destacado` todavía
+// (`src/content/panel.js` está fuera de la superficie de este cambio).
+const COPY_DESTACADO = {
+  etiqueta: "Destacado",
+  sinDestacar: "No destacado",
+  exito: "Destacado del plato actualizado",
+};
+
 /**
  * Carta editable del panel, contra `GET /panel/carta`.
  *
@@ -109,8 +117,29 @@ export const Carta = () => {
         nombre: plato.nombre,
         precio: plato.precio,
         disponible: plato.disponible === false,
+        // El PUT manda el plato completo: el flag y su posición viajan tal
+        // como los devolvió el servidor para no borrarlos al agotar.
+        destacado: Boolean(plato.destacado),
+        destacado_posicion: plato.destacado_posicion ?? null,
       });
       setAviso(COPY_CARTA.exitoEstado);
+      await recargar();
+    } catch (fallo) {
+      setAviso({ titulo: fallo.message, tono: "danger" });
+    }
+  };
+
+  const alternarDestacado = async (plato) => {
+    try {
+      await editarPlatoPanel(tokenPanel(), plato.id, {
+        categoria_id: plato.categoria_id,
+        nombre: plato.nombre,
+        precio: plato.precio,
+        disponible: plato.disponible !== false,
+        destacado: !plato.destacado,
+        destacado_posicion: plato.destacado_posicion ?? null,
+      });
+      setAviso(COPY_DESTACADO.exito);
       await recargar();
     } catch (fallo) {
       setAviso({ titulo: fallo.message, tono: "danger" });
@@ -272,6 +301,28 @@ export const Carta = () => {
                           <p className="panel-carta__descripcion">
                             {plato.descripcion}
                           </p>
+                          {/* Destacado: el plato alimenta la sección
+                              Especialidades del inicio. Va dentro de `info`
+                              para no sumar otra columna a la grilla de la
+                              fila (el CSS está fuera de este cambio). */}
+                          <div className="panel-chips">
+                            {plato.destacado ? (
+                              <Badge tono="warning" icono="star">
+                                {COPY_DESTACADO.etiqueta}
+                              </Badge>
+                            ) : null}
+                            <Switch
+                              id={`destacado-${plato.categoria_id}-${plato.id}`}
+                              checked={Boolean(plato.destacado)}
+                              onChange={() => alternarDestacado(plato)}
+                              label={
+                                plato.destacado
+                                  ? COPY_DESTACADO.etiqueta
+                                  : COPY_DESTACADO.sinDestacar
+                              }
+                              ariaLabel={`Destacado de ${plato.nombre}`}
+                            />
+                          </div>
                         </div>
                         <p className="panel-carta__precio">
                           {precioCarta(plato.precio)}

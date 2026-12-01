@@ -1,11 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 
 import { Inicio } from "./Inicio";
 import { estadoGuardado, renderConContexto } from "@/test/renderConContexto";
 import { hoyISO, sumarDias } from "@/lib/horario";
 import { server } from "@/test/msw/server";
-import { handlersPublico } from "@/test/msw/handlers-publico";
+import {
+  especialidadesPublicas,
+  handlersPublico,
+} from "@/test/msw/handlers-publico";
+import { urlApi } from "@/services/api";
 
 beforeEach(() => server.use(...handlersPublico));
 
@@ -17,6 +22,10 @@ const botonReservar = () =>
   within(widget()).getByRole("link", { name: "Reservar mesa" });
 const turno = (nombre) =>
   within(widget()).getByRole("button", { name: new RegExp(nombre) });
+
+// La seccion "Especialidades" del home se nombra con su SectionHeading.
+const especialidades = () =>
+  screen.getByRole("region", { name: "Lo que más se pide" });
 
 describe("Inicio", () => {
   it("presenta el claim y los dos accesos del hero", () => {
@@ -107,5 +116,76 @@ describe("Inicio", () => {
     expect(screen.getAllByText(/Abierto ahora|Cerrado/).length).toBeGreaterThan(0);
     expect(screen.getByText("Desayunos")).toBeVisible();
     expect(screen.getByText("Almuerzos")).toBeVisible();
+  });
+
+  it("muestra las especialidades que devuelve la API con precio y badge", async () => {
+    renderConContexto(<Inicio />, { route: "/" });
+    const seccion = especialidades();
+
+    await within(seccion).findByRole("heading", {
+      level: 3,
+      name: "Jalea real",
+    });
+
+    especialidadesPublicas.especialidades.forEach((plato) => {
+      expect(
+        within(seccion).getByRole("heading", { level: 3, name: plato.nombre }),
+      ).toBeVisible();
+      expect(within(seccion).getByText(`S/ ${plato.precio}`)).toBeVisible();
+    });
+
+    // Solo el plato con etiqueta lleva badge.
+    expect(within(seccion).getAllByText("Más pedido")).toHaveLength(1);
+  });
+
+  it("no deja rastro de las especialidades estáticas anteriores", async () => {
+    renderConContexto(<Inicio />, { route: "/" });
+    const seccion = especialidades();
+
+    await within(seccion).findByRole("heading", {
+      level: 3,
+      name: "Jalea real",
+    });
+
+    ["Cebiche clásico", "Arroz con mariscos", "Causa crocante", "El marinero"].forEach(
+      (nombre) => {
+        expect(within(seccion).queryByText(nombre)).toBeNull();
+      },
+    );
+  });
+
+  it("muestra el estado vacío cuando no hay especialidades", async () => {
+    server.use(
+      http.get(`${urlApi()}/especialidades`, () =>
+        HttpResponse.json({ especialidades: [] }),
+      ),
+    );
+    renderConContexto(<Inicio />, { route: "/" });
+    const seccion = especialidades();
+
+    expect(
+      await within(seccion).findByText("No hay especialidades disponibles"),
+    ).toBeVisible();
+    expect(
+      within(seccion).getByRole("heading", { name: "Lo que más se pide" }),
+    ).toBeVisible();
+    especialidadesPublicas.especialidades.forEach((plato) => {
+      expect(within(seccion).queryByText(plato.nombre)).toBeNull();
+    });
+  });
+
+  it("avisa cuando falla la carga de especialidades", async () => {
+    server.use(
+      http.get(`${urlApi()}/especialidades`, () =>
+        HttpResponse.json({ message: "boom" }, { status: 500 }),
+      ),
+    );
+    renderConContexto(<Inicio />, { route: "/" });
+    const seccion = especialidades();
+
+    expect(
+      await within(seccion).findByText("No pudimos cargar las especialidades"),
+    ).toBeVisible();
+    expect(within(seccion).queryByText("Jalea real")).toBeNull();
   });
 });

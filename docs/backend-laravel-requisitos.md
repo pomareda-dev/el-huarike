@@ -483,8 +483,14 @@ Reglas:
   `estadoLocal` de `src/lib/horario.js` sobre las franjas guardadas, para el badge
   "Abierto ahora · cierra a las…" del sitio.
 
-Hero slides, especialidades, reseñas, historia, equipo y textos de contacto **siguen en el
+Hero slides, reseñas, historia, equipo y textos de contacto **siguen en el
 frontend** (no-goal de esta entrega, §10).
+
+Excepción posterior: las **especialidades del home ya son administrables por el
+backend**. `GET /especialidades` (público, wrapper `{especialidades: [...]}`) devuelve los
+platos con `destacado=true` y `disponible=true`, ordenados por `destacado_posicion` y luego
+`id`; el panel los marca vía `POST/PUT panel/platos` con `destacado` y `destacado_posicion`.
+El resto de la lista (hero, reseñas, historia, equipo, contacto) sigue siendo no-goal.
 
 ---
 

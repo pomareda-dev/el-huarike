@@ -29,6 +29,13 @@ import {
 } from "./api";
 import { useRecursoPanel } from "./useRecursoPanel";
 
+// Deuda de copy: `COPY_PLATO` no trae los textos del flag `destacado` todavía
+// (`src/content/panel.js` está fuera de la superficie de este cambio).
+const COPY_DESTACADO = {
+  etiqueta: "Destacado",
+  ayuda: "Aparece en la sección Especialidades del inicio",
+};
+
 /** Un 422 del servidor traducido a `{ campo: mensaje }` (o null si no lo es). */
 const erroresPorCampo = (fallo) => {
   if (
@@ -166,6 +173,7 @@ const FormularioPlato = ({ nuevo, original, categorias }) => {
     precio: original ? String(original.precio) : "",
     descripcion: original?.descripcion ?? "",
     disponible: original?.disponible !== false,
+    destacado: original?.destacado === true,
   }));
   const [errores, setErrores] = useState({});
   const [aviso, setAviso] = useState(null);
@@ -223,14 +231,18 @@ const FormularioPlato = ({ nuevo, original, categorias }) => {
         precio: Number(datos.precio),
         descripcion: datos.descripcion.trim(),
         disponible: datos.disponible,
+        destacado: datos.destacado,
       };
       if (nuevo) {
         await crearPlatoPanel(tokenPanel(), cuerpo);
       } else {
         // El PUT exige las etiquetas vigentes: se conservan las del servidor.
+        // La posición del destacado también se reenvía: el checkbox solo
+        // prende/apaga el flag, no reordena las Especialidades del inicio.
         await editarPlatoPanel(tokenPanel(), original.id, {
           ...cuerpo,
           etiquetas: original.etiquetas ?? [],
+          destacado_posicion: original.destacado_posicion ?? null,
         });
       }
       navegar("/panel/carta");
@@ -344,6 +356,17 @@ const FormularioPlato = ({ nuevo, original, categorias }) => {
                 ariaLabel={COPY_PLATO.disponible}
               />
               <p className="field__hint">{COPY_PLATO.disponibleAyuda}</p>
+            </div>
+
+            <div className="panel-plato__disponible">
+              <Switch
+                id="plato-destacado"
+                checked={datos.destacado}
+                onChange={(valor) => setDatos({ ...datos, destacado: valor })}
+                label={COPY_DESTACADO.etiqueta}
+                ariaLabel={COPY_DESTACADO.etiqueta}
+              />
+              <p className="field__hint">{COPY_DESTACADO.ayuda}</p>
             </div>
 
             <div className="panel-form__actions">
