@@ -81,3 +81,23 @@
     font-size: var(--text-data);
   }
 }
+
+/* ----------------------------------------------------------------------------
+   Carga: la lista vive del API y puede tardar (estado nuevo de la Fase 1)
+   -------------------------------------------------------------------------- */
+
+.panel-reservas__cargando {
+  padding: var(--space-3) var(--space-4);
+}
+
+.panel-reservas__skeleton {
+  display: block;
+  height: 52px;
+  margin-block: var(--space-2);
+}
+
+@media (max-width: 720px) {
+  .panel-reservas__skeleton {
+    height: 44px;
+  }
+}

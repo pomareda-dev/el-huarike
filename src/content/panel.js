@@ -49,6 +49,14 @@ export const COPY_RESERVAS = {
   limpiar: "Limpiar filtros",
   sinMesa: "Sin mesa",
   sinReservas: "Sin reservas",
+  exportar: "Exportar CSV",
+  exportado: "CSV descargado",
+  exportando: "Preparando el CSV…",
+  cargando: "Cargando reservas…",
+  errorTitulo: "No pudimos cargar las reservas",
+  errorTexto:
+    "El servidor no respondió. Puedes reintentar; si sigue fallando, revisa tu conexión.",
+  reintentar: "Reintentar",
   personas: (cantidad) => `${cantidad} ${cantidad === 1 ? "persona" : "personas"}`,
   pagina: (actual, total) => `Página ${actual} de ${total}`,
   resumen: (reservas, personas) =>
@@ -92,6 +100,22 @@ export const COPY_NUEVA_RESERVA = {
   salirSinPerder: "Puedes salir sin perder lo escrito.",
   exitoCrear: "Reserva creada",
   exitoEditar: "Reserva actualizada",
+  correo: "Correo",
+  correoAyuda: "Para enviar la confirmación",
+  estado: "Estado inicial",
+  estadoAyuda: "Por defecto, confirmada",
+  estadoOpciones: [
+    { id: "confirmada", etiqueta: "Confirmada" },
+    { id: "por-confirmar", etiqueta: "Por confirmar" },
+    { id: "lista-espera", etiqueta: "Lista de espera" },
+  ],
+  conflictoTitulo: "Mesas alternativas a esa hora",
+  conflictoElegir: "Elegir",
+  errorRed: "No pudimos conectar con el servidor. Revisa tu conexión.",
+  errorRedTitulo: "No pudimos cargar los datos",
+  errorEstado: "No pudimos guardar la reserva. Inténtalo de nuevo.",
+  reintentar: "Reintentar",
+  cargando: "Cargando los datos de la reserva…",
   mesasLibres: (cantidad) =>
     `${cantidad} ${cantidad === 1 ? "mesa libre" : "mesas libres"} a esta hora`,
   capacidadSuficiente: (personas) =>
@@ -138,6 +162,11 @@ export const COPY_DETALLE = {
   exitoConfirmar: "Reserva confirmada",
   exitoNoShow: "Reserva marcada como no asistió",
   sinReserva: "No encontramos esa reserva",
+  cargando: "Cargando la reserva…",
+  errorTitulo: "No pudimos cargar la reserva",
+  errorTexto:
+    "El servidor no respondió. Puedes reintentar; si sigue fallando, revisa tu conexión.",
+  reintentar: "Reintentar",
 };
 
 export const COPY_CALENDARIO = {
