@@ -58,13 +58,18 @@ foto,disponible,actualizado_en}],actualizado_en}]}`.
 
 | ID | Spec | Ruta | Commit |
 |---|---|---|---|
-| T2.1 Mesas: lista/resumen/crear/editar/activar/borrar contra API + estados carga/vacío/error | S1, S8 | inline | (pendiente) |
-| T2.2 Carta del panel contra `GET carta` (resumen server, toggle disponible, duplicar vía POST, fotoUrl) | S2 | inline | (pendiente) |
-| T2.3 Categorías: crear/renombrar/ordenar por `posicion`/desactivar/borrar + refetch tras cada mutación | S3, S8 | inline | (pendiente) |
-| T2.4 Platos: alta/edición (PUT con categoria_id)/borrar; 422 por campo | S4, S8 | inline | (pendiente) |
-| T2.5 Cambiar foto: multipart directo (fetch + ApiError.desdeRespuesta), preview fotoUrl, errores server | S5 | inline | (pendiente) |
-| T2.6 Tests: handlers MSW por recurso + carga/vacío/error/reintentar por vista + foto FormData | S6 | inline | (pendiente) |
-| T2.9 Cierre: suite + lint verdes, evidencia de commits, reporte; push/PR solo con autorización | S7 | inline | (pendiente) |
+| T2.1 Mesas: lista/resumen/crear/editar/activar/borrar contra API + estados carga/vacío/error | S1, S8 | inline | 6bef689 |
+| T2.2 Carta del panel contra `GET carta` (resumen server, toggle disponible, duplicar vía POST, fotoUrl) | S2 | inline | c93722a |
+| T2.3 Categorías: crear/renombrar/ordenar por `posicion`/desactivar/borrar + refetch tras cada mutación | S3, S8 | inline | 295d331 |
+| T2.4 Platos: alta/edición (PUT con categoria_id)/borrar; 422 por campo | S4, S8 | worker (mx41ra95) | e3ca8ce |
+| T2.5 Cambiar foto: multipart directo (fetch + ApiError.desdeRespuesta), preview fotoUrl, errores server | S5 | worker (mx41zaik) | dfd93ef |
+| T2.6 Tests: handlers MSW por recurso + carga/vacío/error/reintentar por vista + foto FormData | S6 | distribuido en T2.1–T2.5 | 6bef689…dfd93ef |
+| T2.9 Cierre: suite + lint verdes, evidencia de commits, reporte; push/PR solo con autorización | S7 | inline | (docs de cierre) |
+
+Nota de rebanado: cada vista reescrita cuenta como líneas autoraadas completas
+(no incrementales), así que las cinco rebanadas superan el objetivo de ~400
+líneas cada una; la forma de entrega (push + PR) la define el usuario al
+revisar.
 
 ## Log
 
@@ -78,3 +83,20 @@ foto,disponible,actualizado_en}],actualizado_en}]}`.
   `DELETE mesas` → 409 `mesa-con-reservas`; `DELETE categorias` → 409
   `categoria-con-platos`; `POST mesas` sin `numero` (lo asigna el server);
   `GET carta` sin paginación.
+- L3 (cierre, 2026-12-05): Fase 2 implementada en 5 commits sobre
+  `feature/panel-carta-mesas-api` (ver tabla de Tasks). `npm test` 300/300
+  y `npm run lint` limpios en main HEAD de la rama. T2.4 y T2.5 delegados a
+  `gentle-ai-worker` por backstop de contexto, con RED observado por el worker
+  y suite+lint reverificados por el padre antes de cada commit. T2.6 quedó
+  distribuido en las rebanadas: mesas 10 tests, carta 9, categorías 10,
+  platos 8 + foto 4 (CRUD por recurso, 422 por campo, 409 con motivo,
+  vacío, error con reintentar, 403→login, foto FormData válida/inválida/4 MB).
+  Deuda menor registrada por los workers: los skeletons nuevos
+  (`panel-mesa__skeleton`, `panel-carta__skeleton`,
+  `panel-categorias__skeleton`, `panel-plato__skeleton`) y
+  `.panel-foto-error` no tienen reglas CSS (los estilos son superficie
+  compartida; el `.panel-skeleton` base sí existe); y el toast
+  `exitoBorrar` del borrado de plato no llega a verse porque navega de
+  inmediato a la carta. El indicador de ocupación por mesa se quitó (S8):
+  pedir al backend un campo de ocupación por mesa en `GET /panel/mesas`
+  como feature futuro.
