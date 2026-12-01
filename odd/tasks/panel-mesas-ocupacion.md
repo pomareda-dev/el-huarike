@@ -41,11 +41,11 @@ rebanadas; push y PR solo cuando el usuario lo autorice tras revisar.
 
 | ID | Spec | Ruta | Commit |
 |---|---|---|---|
-| T1 Handlers MSW: `GET /panel/mesas` con `ocupacion` determinista (fijos ocupada/próxima/vacía) | S1, S4 | inline | |
-| T2 Vista: indicador por fila (solo texto, `.panel-mesa__estado`) + JSDoc del dto | S2, S3, S4 | inline | |
-| T3 Tests por estado + carga/error con los strings del handler | S5 | inline | |
-| T4 Deuda CSS: reglas para `.panel-mesa__skeleton` | S6 | inline | |
-| T5 Cierre: suite + lint verdes, commits en rebanadas, reporte; push/PR solo con autorización | S5, S6 | inline | |
+| T1 Handlers MSW: `GET /panel/mesas` con `ocupacion` determinista (fijos ocupada/próxima/vacía) | S1, S4 | inline | 9279793 |
+| T2 Vista: indicador por fila (solo texto, `.panel-mesa__estado`) + JSDoc del dto | S2, S3, S4 | inline | 9279793 |
+| T3 Tests por estado + carga/error con los strings del handler | S5 | inline | 9279793 |
+| T4 Deuda CSS: reglas para `.panel-mesa__skeleton` | S6 | inline | f845164 |
+| T5 Cierre: suite + lint verdes, commits en rebanadas, reporte; push/PR solo con autorización | S5, S6 | inline | (docs de cierre) |
 
 ## Log
 
@@ -59,3 +59,11 @@ rebanadas; push y PR solo cuando el usuario lo autorice tras revisar.
   icono de la Fase 1). Los copy `COPY_MESAS.ocupada/proxima` ya existen en
   `src/content/panel.js` y la clase `.panel-mesa__estado` sobrevive en
   `src/styles/panel-mesas.css` (patrón visual restaurado sobre ese estilo).
+- L3 (cierre, 2026-12-05): implementado en 2 commits sobre
+  `feature/panel-mesas-ocupacion`: 9279793 (handler MSW con `ocupacion`
+  determinista vía `AHORA_FIXTURA = "13:15"` + render puro de la vista + JSDoc
+  del dto + 5 tests por estado/carga/error, TDD con RED observado) y f845164
+  (deuda CSS del skeleton). `npm test` 298/298 y `npm run lint` limpios en el
+  HEAD de la rama. El handler público (`GET /mesas`, `GET /disponibilidad/mesas`)
+  no se tocó: la regresión de §5 era condicional y no aplica. Sin push ni PR:
+  el usuario revisa primero, como en las fases anteriores.
