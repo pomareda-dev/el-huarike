@@ -25,6 +25,8 @@ const ZONAS_FILTRO = ["Todas", ...ZONAS];
  * valida zona/capacidad (422) y rechaza borrar una mesa con reservas
  * activas (409 con su motivo). La vista pinta `mesas` y `asientos_activos`
  * y ofrece reintentar si la carga falla; el resumen no se calcula acá.
+ * El indicador de ocupación es render puro del campo `ocupacion` que el
+ * servidor envía por mesa: ninguna regla de ocupación vive en el cliente.
  */
 export const Mesas = () => {
   const ubicacion = useLocation();
@@ -224,6 +226,15 @@ export const Mesas = () => {
                 <p className="panel-section-subtitle">
                   {mesa.zona} · {mesa.capacidad} asientos
                 </p>
+                {mesa.ocupacion?.ocupada ? (
+                  <p className="panel-mesa__estado">
+                    {COPY_MESAS.ocupada(mesa.ocupacion.libre_a)}
+                  </p>
+                ) : mesa.ocupacion?.proxima_reserva ? (
+                  <p className="panel-mesa__estado">
+                    {COPY_MESAS.proxima(mesa.ocupacion.proxima_reserva)}
+                  </p>
+                ) : null}
                 <div className="panel-mesa__switch">
                   <Switch
                     id={`mesa-${mesa.id}`}

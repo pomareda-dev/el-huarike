@@ -156,6 +156,54 @@ const asientosActivosFixtura = () =>
     .filter((mesa) => mesa.activa)
     .reduce((suma, mesa) => suma + (Number(mesa.capacidad) || 0), 0);
 
+/** «Ahora» fijo del mock (HH:MM): hace deterministas los indicadores. */
+export const AHORA_FIXTURA = "13:15";
+
+const minutosDe = (hora) => {
+  const [horas, minutos] = String(hora).split(":").map(Number);
+  return horas * 60 + minutos;
+};
+
+const horaDe = (minutos) =>
+  `${String(Math.floor(minutos / 60)).padStart(2, "0")}:${String(
+    minutos % 60,
+  ).padStart(2, "0")}`;
+
+/**
+ * Ocupación de una mesa para hoy, con las reglas del servidor (`MesaPanel`):
+ * ventana de 90 min desde el inicio, solo reservas de hoy con mesa asignada,
+ * y `cancelada` / `lista-espera` no cuentan. El cliente solo la muestra.
+ */
+const ocupacionDeMesa = (mesaId) => {
+  const ahora = minutosDe(AHORA_FIXTURA);
+  const delDia = reservasFixturas.filter(
+    (reserva) =>
+      reserva.fecha === hoyISO() &&
+      reserva.mesa?.id === Number(mesaId) &&
+      !["cancelada", "lista-espera"].includes(reserva.estado),
+  );
+
+  const enCurso = delDia.find(
+    (reserva) => minutosDe(reserva.hora) <= ahora && ahora < minutosDe(reserva.hora) + 90,
+  );
+  if (enCurso) {
+    return {
+      ocupada: true,
+      libre_a: horaDe(minutosDe(enCurso.hora) + 90),
+      proxima_reserva: null,
+    };
+  }
+
+  const proxima = delDia
+    .filter((reserva) => minutosDe(reserva.hora) > ahora)
+    .sort((uno, otro) => minutosDe(uno.hora) - minutosDe(otro.hora))[0];
+  return {
+    ocupada: false,
+    libre_a: null,
+    proxima_reserva: proxima ? proxima.hora : null,
+  };
+};
+
 const porIdMesa = (id) =>
   mesasFixturas.find((mesa) => mesa.id === Number(id)) ?? null;
 
@@ -616,12 +664,14 @@ export const handlersPanel = [
     return HttpResponse.json({ data: reserva });
   }),
 
-  // GET panel/mesas — { mesas, asientos_activos }, forma vista en el deploy.
+  // GET panel/mesas — { mesas, asientos_activos }, forma vista en el deploy;
+  // cada mesa llega con su `ocupacion` calculada por el servidor.
   http.get(`${base}/panel/mesas`, () =>
     HttpResponse.json({
       mesas: mesasFixturas.map((mesa) => ({
         ...mesa,
         actualizado_en: `${hoyISO()}T02:04:59-05:00`,
+        ocupacion: ocupacionDeMesa(mesa.id),
       })),
       asientos_activos: asientosActivosFixtura(),
     }),
