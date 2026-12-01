@@ -10,7 +10,6 @@ import {
   ESTADOS_RESERVA,
   MESAS,
   TURNOS_RESERVA,
-  hayConflicto,
   mesasLibres,
   mesaSimuladaOcupada,
   turnoDeHora,
@@ -489,40 +488,38 @@ export const fechaAlta = (creadoEn) => {
    Formulario de reserva del administrador
    ------------------------------------------------------------------------- */
 
-/** Valida el formulario de alta/edicion de reserva; primer error con foco. */
-/** Mesas que el administrador puede asignar: capacidad y sin choque real. */
-export const mesasParaReserva = ({
-  fechaISO,
-  hora,
-  personas,
-  reservas = [],
-  mesas = [],
-  folio = null,
-}) => {
-  const otras = (reservas ?? []).filter((reserva) => reserva.folio !== folio);
-  return (mesas?.length ? mesas : MESAS)
+/**
+ * Mesas que la UI ofrece en el alta: activas y con capacidad para el grupo.
+ *
+ * Es una cortesía de visualización: la disponibilidad real (conflictos de
+ * franja, mesas inactivas, capacidad) la valida el servidor, que responde
+ * 409 con `mesas[]` alternativas cuando la elegida no sirve.
+ */
+export const mesasCompatiblesPanel = (mesas = [], personas = 1) =>
+  (mesas ?? [])
     .filter((mesa) => mesa.activa !== false && mesa.capacidad >= personas)
-    .filter(
-      (mesa) =>
-        !fechaISO ||
-        !hora ||
-        !hayConflicto({ fechaISO, hora, mesaId: mesa.id, reservas: otras }),
-    );
-};
+    .sort((una, otra) => una.numero - otra.numero);
 
-export const validarReservaAdmin = (
-  datos,
-  { reservas = [], mesas = [], ahora = new Date(), folio = null } = {},
-) => {
+/**
+ * Validación de formato del alta telefónica: la UI anticipa en cliente el
+ * 422 que devolvería el servidor para poder enfocar el primer campo con
+ * error. Las reglas de negocio (conflictos, capacidad de la mesa) no viven
+ * acá: las responde el servidor.
+ */
+export const validarFormularioReservaPanel = (datos) => {
   const errores = {};
   const nombre = validarNombre(datos.nombre);
   if (nombre) errores.nombre = nombre;
   const telefono = validarTelefono(datos.telefono);
   if (telefono) errores.telefono = telefono;
 
+  if (!datos.correo || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo)) {
+    errores.correo = "Escribe un correo válido para la confirmación";
+  }
+
   if (!datos.fecha) {
     errores.fecha = "Elige la fecha de la reserva";
-  } else if (!esFechaValida(datos.fecha, ahora)) {
+  } else if (!esFechaValida(datos.fecha)) {
     errores.fecha = "La fecha no puede ser anterior a hoy";
   }
 
@@ -532,30 +529,12 @@ export const validarReservaAdmin = (
     errores.hora = "Esa hora no pertenece a ningún turno";
   }
 
-  if (datos.personas < 1 || datos.personas > 6) {
+  if (!datos.personas || datos.personas < 1 || datos.personas > 6) {
     errores.personas = "Las reservas son de 1 a 6 personas";
   }
 
-  const mesa = (mesas?.length ? mesas : MESAS).find(
-    (candidata) => candidata.id === datos.mesaId,
-  );
-  if (!mesa) {
+  if (!datos.mesaId) {
     errores.mesaId = "Elige una mesa";
-  } else if (mesa.capacidad < datos.personas) {
-    errores.mesaId = "La mesa no tiene capacidad para ese grupo";
-  }
-
-  const otras = (reservas ?? []).filter((reserva) => reserva.folio !== folio);
-  const choque = !errores.mesaId && !errores.fecha && !errores.hora
-    ? hayConflicto({
-        fechaISO: datos.fecha,
-        hora: datos.hora,
-        mesaId: datos.mesaId,
-        reservas: otras,
-      })
-    : false;
-  if (choque) {
-    errores.mesaId = "Esa mesa ya está ocupada en esa franja";
   }
 
   return errores;

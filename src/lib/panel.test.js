@@ -7,8 +7,8 @@ import {
   estadoFranjaPanel,
   filtrarReservas,
   filtrarUsuarios,
+  mesasCompatiblesPanel,
   metricasDelDia,
-  mesasParaReserva,
   moverMes,
   ocupacionDia,
   ocupacionFranja,
@@ -19,8 +19,9 @@ import {
   resumenReservas,
   resumenUsuarios,
   tituloMes,
-  validarReservaAdmin,
+  validarFormularioReservaPanel,
 } from "./panel";
+import { hoyISO } from "./horario";
 import { MESAS } from "./reservas";
 
 const mesas = MESAS.map((mesa) => ({ ...mesa, activa: true }));
@@ -281,56 +282,46 @@ describe("usuarios", () => {
 });
 
 describe("formulario de reserva del panel", () => {
+  const hoy = hoyISO();
   const datos = {
     nombre: "Lucía Ramírez",
+    correo: "lucia.ramirez@correo.pe",
     telefono: "+51 987 654 321",
-    fecha: "2024-10-24",
+    fecha: hoy,
     hora: "20:00",
     personas: 4,
-    mesaId: "mesa-4",
+    mesaId: 4,
   };
-  const ahora = new Date("2024-10-24T12:00:00");
 
   it("acepta una reserva válida y rechaza un teléfono mal escrito", () => {
-    expect(
-      validarReservaAdmin(datos, { reservas: [], mesas, ahora }),
-    ).toEqual({});
-    expect(
-      validarReservaAdmin(
-        { ...datos, telefono: "123" },
-        { reservas: [], mesas, ahora },
-      ).telefono,
-    ).toBe("El teléfono debe tener 9 dígitos");
-  });
-
-  it("detecta el choque de mesa y la capacidad insuficiente", () => {
-    const choque = validarReservaAdmin(datos, {
-      reservas: [reserva({ hora: "19:30" })],
-      mesas,
-      ahora,
-    });
-    expect(choque.mesaId).toBe("Esa mesa ya está ocupada en esa franja");
-
-    const capacidad = validarReservaAdmin(
-      { ...datos, personas: 6, mesaId: "mesa-1" },
-      { reservas: [], mesas, ahora },
+    expect(validarFormularioReservaPanel(datos)).toEqual({});
+    expect(validarFormularioReservaPanel({ ...datos, telefono: "123" }).telefono).toBe(
+      "El teléfono debe tener 9 dígitos",
     );
-    expect(capacidad.mesaId).toBe("La mesa no tiene capacidad para ese grupo");
   });
 
-  it("ofrece solo mesas activas, con capacidad y sin choque", () => {
-    const opciones = mesasParaReserva({
-      fechaISO: "2024-10-24",
-      hora: "19:30",
-      personas: 4,
-      reservas: [reserva({ hora: "20:00" })],
-      mesas: mesas.map((mesa) =>
-        mesa.id === "mesa-6" ? { ...mesa, activa: false } : mesa,
-      ),
-    });
-    expect(opciones.some((mesa) => mesa.id === "mesa-4")).toBe(false);
-    expect(opciones.some((mesa) => mesa.id === "mesa-6")).toBe(false);
-    expect(opciones.every((mesa) => mesa.capacidad >= 4)).toBe(true);
+  it("exige correo, fecha, hora, personas y mesa", () => {
+    expect(validarFormularioReservaPanel({ ...datos, correo: "lucia" }).correo).toBe(
+      "Escribe un correo válido para la confirmación",
+    );
+    const sinFecha = validarFormularioReservaPanel({ ...datos, fecha: "" });
+    expect(sinFecha.fecha).toBe("Elige la fecha de la reserva");
+    const sinMesa = validarFormularioReservaPanel({ ...datos, mesaId: "" });
+    expect(sinMesa.mesaId).toBe("Elige una mesa");
+  });
+
+  it("ofrece solo mesas activas y con capacidad para el grupo", () => {
+    const opciones = mesasCompatiblesPanel(
+      [
+        { id: 4, numero: 4, zona: "Salón", capacidad: 4, activa: true },
+        { id: 6, numero: 6, zona: "Salón", capacidad: 6, activa: false },
+        { id: 1, numero: 1, zona: "Salón", capacidad: 2, activa: true },
+        { id: 9, numero: 9, zona: "Salón", capacidad: 2, activa: true },
+      ],
+      4,
+    );
+    expect(opciones.map((mesa) => mesa.id)).toEqual([4]);
+    expect(mesasCompatiblesPanel(opciones, 2).map((mesa) => mesa.id)).toEqual([4]);
   });
 });
 
