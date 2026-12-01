@@ -1,9 +1,9 @@
 /**
  * Estado compartido del sitio publico y sus acciones.
  *
- * Se persiste completo en `localStorage` (clave `elhuarike.sitio.v1`): la
- * promocion elegida, el borrador de reserva del bloque "Reserva en 3 pasos" y
- * el historial de mensajes enviados desde Contacto.
+ * El provider persiste por separado solo el borrador de reserva del bloque
+ * "Reserva en 3 pasos" y el historial enviado desde Contacto. La promoción
+ * elegida no se persiste.
  */
 
 /** Cuantos mensajes enviados se conservan en el historial local. */

@@ -1,11 +1,19 @@
 import { useEffect, useMemo, useReducer } from "react";
 
-import { CLAVE_SITIO, guardar, leer } from "@/services/storage";
+import {
+  CLAVE_BORRADOR_WIDGET,
+  CLAVE_MENSAJES_CONTACTO,
+  guardar,
+  leer,
+} from "@/services/storage";
 import { ESTADO_INICIAL, hidratarEstado, siteReducer } from "./siteReducer";
 import { SiteContext } from "./siteContexto";
 
 const estadoInicialSeguro = () => {
-  const estado = hidratarEstado(leer(CLAVE_SITIO, null));
+  const estado = hidratarEstado({
+    borrador: leer(CLAVE_BORRADOR_WIDGET, null),
+    mensajes: leer(CLAVE_MENSAJES_CONTACTO, []),
+  });
 
   // `hidratarEstado` puede devolver objetos congelados: se clona para que el
   // reducer siempre trabaje sobre una copia propia.
@@ -20,8 +28,8 @@ const estadoInicialSeguro = () => {
  * Estado compartido de todo el sitio publico.
  *
  * `useReducer` concentra las acciones y un `useEffect` sincroniza el estado con
- * `localStorage`, de modo que la promocion elegida, el borrador de reserva y el
- * historial de mensajes sobreviven a un recargado de pagina.
+ * `localStorage`: solo persisten el borrador del widget y el historial de
+ * Contacto. La promoción elegida se mantiene únicamente durante la sesión.
  */
 export const SiteProvider = ({ children, valorInicial }) => {
   const [estado, dispatch] = useReducer(siteReducer, valorInicial, (inicial) =>
@@ -29,8 +37,12 @@ export const SiteProvider = ({ children, valorInicial }) => {
   );
 
   useEffect(() => {
-    guardar(CLAVE_SITIO, estado);
-  }, [estado]);
+    guardar(CLAVE_BORRADOR_WIDGET, estado.borrador);
+  }, [estado.borrador]);
+
+  useEffect(() => {
+    guardar(CLAVE_MENSAJES_CONTACTO, estado.mensajes);
+  }, [estado.mensajes]);
 
   const valor = useMemo(
     () => ({

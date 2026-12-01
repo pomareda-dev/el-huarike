@@ -42,7 +42,7 @@ const escribir = async (correo, clave) => {
 };
 
 describe("login único por rol", () => {
-  it("lleva al panel cuando el API devuelve rol admin y siembra el día del panel", async () => {
+  it("lleva al panel cuando el API devuelve rol admin sin sembrar reservas", async () => {
     renderCliente(<AppDePrueba />, { route: "/login", cuenta: sinSesion() });
 
     await escribir("ana.quispe@elhuarike.pe", "panel2026");
@@ -55,11 +55,7 @@ describe("login único por rol", () => {
       nombre: "Ana Quispe",
       rol: "admin",
     });
-    await waitFor(() => {
-      const guardadas = estadoReservasGuardado().reservas;
-      expect(guardadas.length).toBeGreaterThan(0);
-      expect(guardadas.every((reserva) => reserva.demo)).toBe(true);
-    });
+    expect(estadoReservasGuardado().reservas).toEqual([]);
   });
 
   it("lleva al área de cliente cuando el API devuelve rol cliente", async () => {

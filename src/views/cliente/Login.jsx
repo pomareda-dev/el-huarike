@@ -6,11 +6,8 @@ import { AUTH_LOGIN, CAMPOS_AUTH } from "@/content/cliente";
 import { CONTACTO } from "@/content/sitio";
 import { AuthLayout } from "@/layout/AuthLayout";
 import { validarClave, validarCorreo } from "@/lib/cuenta";
-import { hoyISO } from "@/lib/horario";
-import { reservasDemoPanel } from "@/lib/panelDemo";
 import { ApiError } from "@/services/api";
 import { useCuenta } from "@/store/cuentaContexto";
-import { useReservas } from "@/store/reservasContexto";
 
 /**
  * Login único de cliente y administrador contra el API.
@@ -21,7 +18,6 @@ import { useReservas } from "@/store/reservasContexto";
  */
 export const Login = () => {
   const { sesion, estaLogueado, entrar, entrarConDemo } = useCuenta();
-  const { sembrarDemoPanel } = useReservas();
   const navegar = useNavigate();
   const ubicacion = useLocation();
   const pedido = ubicacion.state?.desde ?? null;
@@ -87,11 +83,7 @@ export const Login = () => {
     setErrores({});
     setEnviando(true);
     try {
-      const usuario = await entrar(correo, clave);
-      // Transición: el panel aún lee reservas locales hasta migrar al API.
-      if (usuario.rol === "admin") {
-        sembrarDemoPanel(reservasDemoPanel(), hoyISO());
-      }
+      await entrar(correo, clave);
     } catch (error) {
       manejarError(error);
     } finally {

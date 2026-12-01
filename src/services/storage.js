@@ -6,7 +6,10 @@
  * situaciones debe romper la interfaz: si algo falla, se devuelve el respaldo.
  */
 
-const CLAVE_SITIO = "elhuarike.sitio.v1";
+/** Borrador del widget público de reserva. */
+const CLAVE_BORRADOR_WIDGET = "elhuarike.widget-reserva.v1";
+/** Historial local de mensajes enviados desde Contacto. */
+const CLAVE_MENSAJES_CONTACTO = "elhuarike.contacto.v1";
 /** Cuentas de demostración del área de cliente y sesión activa. */
 const CLAVE_CUENTA = "elhuarike.cuenta.v1";
 /** Token Bearer de Sanctum: la única credencial persistida de la sesión. */
@@ -67,4 +70,12 @@ export const borrar = (clave) => {
   }
 };
 
-export { CLAVE_SITIO, CLAVE_CUENTA, CLAVE_TOKEN, CLAVE_RESERVAS, CLAVE_MESAS, CLAVE_CARTA };
+export {
+  CLAVE_BORRADOR_WIDGET,
+  CLAVE_MENSAJES_CONTACTO,
+  CLAVE_CUENTA,
+  CLAVE_TOKEN,
+  CLAVE_RESERVAS,
+  CLAVE_MESAS,
+  CLAVE_CARTA,
+};

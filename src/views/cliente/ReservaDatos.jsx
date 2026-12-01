@@ -22,8 +22,8 @@ const ERROR_TERMINOS = "Acepta la política de reservas para confirmar";
  * Datos del cliente y confirmación de la reserva.
  *
  * El formulario valida en vivo (al salir del campo) y al enviar; con errores no
- * se crea nada y el foco va al primer control inválido. La reserva se arma con
- * `construirReserva` y se guarda en el store, nunca a mano en `localStorage`.
+ * se crea nada y el foco va al primer control inválido. La reserva se confirma
+ * contra el API y el folio lo asigna el servidor.
  */
 export const ReservaDatos = () => {
   const { sesion } = useCuenta();
