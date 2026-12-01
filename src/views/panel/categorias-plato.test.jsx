@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
@@ -338,5 +338,72 @@ describe("Formulario de plato contra /panel/platos", () => {
     await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
 
     await esperarFormulario("Cebiche clásico");
+  });
+
+  it("sube la foto del plato y muestra la que devuelve el servidor", async () => {
+    montarPlato("/panel/carta/1");
+    const usuario = userEvent.setup();
+
+    await esperarFormulario("Cebiche clásico");
+    const archivo = new File([new Uint8Array(8)], "foto.jpg", {
+      type: "image/jpeg",
+    });
+    await usuario.upload(screen.getByLabelText("Cambiar foto"), archivo);
+
+    expect(await screen.findByText("Foto actualizada")).toBeInTheDocument();
+    await waitFor(() => {
+      const imagenes = screen.getAllByAltText("Cebiche clásico");
+      expect(
+        imagenes.some((imagen) =>
+          imagen.getAttribute("src")?.includes("storage/platos/mock.jpg"),
+        ),
+      ).toBe(true);
+    });
+  });
+
+  it("pinta el 422 del servidor si el archivo no es una imagen válida", async () => {
+    montarPlato("/panel/carta/1");
+
+    await esperarFormulario("Cebiche clásico");
+    const archivo = new File(["no soy una imagen"], "notas.txt", {
+      type: "text/plain",
+    });
+    // `userEvent.upload` filtra por el `accept` del input, así que el tipo
+    // inválido se dispara directo sobre el change para que llegue al servidor.
+    fireEvent.change(screen.getByLabelText("Cambiar foto"), {
+      target: { files: [archivo] },
+    });
+
+    expect(
+      await screen.findByText("La foto debe ser jpg, png o webp."),
+    ).toBeInTheDocument();
+    expect(screen.queryAllByAltText("Cebiche clásico")).toHaveLength(0);
+  });
+
+  it("pinta el 422 del servidor si la foto pasa de 4 MB", async () => {
+    montarPlato("/panel/carta/1");
+
+    await esperarFormulario("Cebiche clásico");
+    const archivo = new File([new Uint8Array(4 * 1024 * 1024 + 1)], "grande.jpg", {
+      type: "image/jpeg",
+    });
+    fireEvent.change(screen.getByLabelText("Cambiar foto"), {
+      target: { files: [archivo] },
+    });
+
+    expect(
+      await screen.findByText("La foto no puede pasar de 4 MB."),
+    ).toBeInTheDocument();
+    expect(screen.queryAllByAltText("Cebiche clásico")).toHaveLength(0);
+  });
+
+  it("no ofrece cambiar la foto al crear un plato", async () => {
+    montarPlato("/panel/carta/nueva");
+
+    await esperarFormulario("");
+    expect(
+      screen.queryByRole("button", { name: "Cambiar foto" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Cambiar foto")).not.toBeInTheDocument();
   });
 });

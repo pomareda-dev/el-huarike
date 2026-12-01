@@ -82,6 +82,41 @@ export const editarPlatoPanel = (token, id, cuerpo) =>
 export const borrarPlatoPanel = (token, id) =>
   apiFetch(`panel/platos/${id}`, { metodo: "DELETE", token });
 
+/**
+ * Sube la foto de un plato (`multipart/form-data`, campo `foto`).
+ *
+ * `apiFetch` siempre serializa el cuerpo a JSON, así que este endpoint usa
+ * `fetch` directo como el CSV: el `Content-Type` con su boundary lo arma el
+ * navegador, y acá solo viaja el header de autorización. Devuelve `{ foto }`
+ * con la ruta que guardó el servidor.
+ */
+export async function subirFotoPlatoPanel(token, platoId, archivo) {
+  const cuerpo = new FormData();
+  cuerpo.append("foto", archivo);
+
+  let respuesta;
+  try {
+    respuesta = await fetch(`${urlApi()}/panel/platos/${platoId}/foto`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: cuerpo,
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    throw new ApiError({ status: 0 });
+  }
+
+  let datos = {};
+  try {
+    datos = await respuesta.json();
+  } catch {
+    // cuerpo no JSON: queda el error por estado
+  }
+
+  if (!respuesta.ok) throw ApiError.desdeRespuesta(respuesta.status, datos);
+  return { foto: datos.foto };
+}
+
 /** Crea una categoría; la posición por defecto la resuelve el servidor. */
 export const crearCategoriaPanel = (token, cuerpo) =>
   apiFetch("panel/categorias", { metodo: "POST", cuerpo, token });

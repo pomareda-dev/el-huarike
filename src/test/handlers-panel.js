@@ -282,6 +282,9 @@ const validarCuerpoCategoria = (cuerpo) => {
   return errores;
 };
 
+/** Tipos de imagen que acepta `POST panel/platos/{id}/foto`. */
+const TIPOS_FOTO = ["image/jpeg", "image/png", "image/webp"];
+
 /** Validación de plato igual que el servidor (422 por campo). */
 const validarCuerpoPlato = (cuerpo) => {
   const errores = {};
@@ -759,6 +762,34 @@ export const handlersPanel = [
       (candidato) => candidato.id !== plato.id,
     );
     return HttpResponse.json({ message: "Plato eliminado." });
+  }),
+
+  // POST panel/platos/{id}/foto — multipart (campo `foto`, jpg/png/webp ≤4 MB).
+  http.post(`${base}/panel/platos/:id/foto`, async ({ params, request }) => {
+    const { plato } = porIdPlato(params.id);
+    if (!plato) return noEncontrado();
+    const formulario = await request.formData();
+    const foto = formulario.get("foto");
+    if (!foto || !TIPOS_FOTO.includes(foto.type)) {
+      return HttpResponse.json(
+        {
+          message: "La foto debe ser jpg, png o webp.",
+          errors: { foto: ["La foto debe ser jpg, png o webp."] },
+        },
+        { status: 422 },
+      );
+    }
+    if (foto.size > 4 * 1024 * 1024) {
+      return HttpResponse.json(
+        {
+          message: "La foto no puede pasar de 4 MB.",
+          errors: { foto: ["La foto no puede pasar de 4 MB."] },
+        },
+        { status: 422 },
+      );
+    }
+    plato.foto = "storage/platos/mock.jpg";
+    return HttpResponse.json({ foto: plato.foto });
   }),
 
   // POST panel/categorias — crea con posicion por defecto (max + 1).

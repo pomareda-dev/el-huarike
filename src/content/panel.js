@@ -311,6 +311,8 @@ export const COPY_PLATO = {
     "El plato desaparece de la carta y de la preorden del cliente. No se puede deshacer.",
   borrarConfirmar: "Borrar plato",
   exitoBorrar: "Plato borrado",
+  subiendoFoto: "Guardando la foto…",
+  exitoFoto: "Foto actualizada",
 };
 
 export const COPY_CATEGORIAS = {

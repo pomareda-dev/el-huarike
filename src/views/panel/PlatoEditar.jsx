@@ -18,11 +18,13 @@ import {
 } from "@/components/ui";
 import { COPY_PLATO } from "@/content/panel";
 import { precioCarta } from "@/lib/carta";
+import { fotoUrl } from "@/services/foto";
 
 import {
   borrarPlatoPanel,
   crearPlatoPanel,
   editarPlatoPanel,
+  subirFotoPlatoPanel,
   tokenPanel,
 } from "./api";
 import { useRecursoPanel } from "./useRecursoPanel";
@@ -171,13 +173,44 @@ const FormularioPlato = ({ nuevo, original, categorias }) => {
   const [confirmarBorrado, setConfirmarBorrado] = useState(false);
   const [borrando, setBorrando] = useState(false);
   const [errorBorrado, setErrorBorrado] = useState(null);
+  const [foto, setFoto] = useState(original?.foto ?? "");
+  const [subiendoFoto, setSubiendoFoto] = useState(false);
+  const [errorFoto, setErrorFoto] = useState(null);
 
   const nombreRef = useRef(null);
   const precioRef = useRef(null);
   const categoriaRef = useRef(null);
+  const archivoRef = useRef(null);
 
   const cambiar = (campo) => (evento) =>
     setDatos({ ...datos, [campo]: evento.target.value });
+
+  // La foto se sube apenas se elige el archivo: el servidor es el único que
+  // valida tipo y tamaño (422), y su mensaje se pinta tal cual bajo el botón.
+  const subirFoto = async (archivo) => {
+    setSubiendoFoto(true);
+    setErrorFoto(null);
+    try {
+      const respuesta = await subirFotoPlatoPanel(
+        tokenPanel(),
+        original.id,
+        archivo,
+      );
+      setFoto(respuesta.foto ?? "");
+      setAviso(COPY_PLATO.exitoFoto);
+    } catch (fallo) {
+      setErrorFoto(fallo.message);
+    } finally {
+      setSubiendoFoto(false);
+      // Permite volver a elegir el mismo archivo después de un error.
+      if (archivoRef.current) archivoRef.current.value = "";
+    }
+  };
+
+  const elegirFoto = (evento) => {
+    const archivo = evento.target.files?.[0];
+    if (archivo) void subirFoto(archivo);
+  };
 
   const enviar = async (evento) => {
     evento.preventDefault();
@@ -339,27 +372,47 @@ const FormularioPlato = ({ nuevo, original, categorias }) => {
         <aside className="panel-plato__lateral">
           <section className="panel-card panel-card__body">
             <Photo
-              src={original?.foto ?? ""}
+              src={fotoUrl(foto)}
               alt={datos.nombre || "Plato"}
               label={datos.nombre || COPY_PLATO.foto}
               className="panel-plato__foto"
             />
-            <Button
-              variante="secondary"
-              type="button"
-              className="btn-block-brand"
-              disabled
-              title="La carga de fotos llega con el backend"
-            >
-              {COPY_PLATO.cambiarFoto}
-            </Button>
+            {nuevo ? null : (
+              <>
+                <input
+                  ref={archivoRef}
+                  id="plato-foto"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="panel-sr-only"
+                  aria-label={COPY_PLATO.cambiarFoto}
+                  onChange={elegirFoto}
+                />
+                <Button
+                  variante="secondary"
+                  type="button"
+                  className="btn-block-brand"
+                  disabled={subiendoFoto}
+                  onClick={() => archivoRef.current?.click()}
+                >
+                  {subiendoFoto
+                    ? COPY_PLATO.subiendoFoto
+                    : COPY_PLATO.cambiarFoto}
+                </Button>
+                {errorFoto ? (
+                  <p className="text-body-strong panel-foto-error" role="alert">
+                    {errorFoto}
+                  </p>
+                ) : null}
+              </>
+            )}
           </section>
 
           <section className="panel-card panel-card__body">
             <p className="panel-resumen__titulo">{COPY_PLATO.vistaPrevia}</p>
             <article className="panel-plato__previa">
               <Photo
-                src={original?.foto ?? ""}
+                src={fotoUrl(foto)}
                 alt={datos.nombre || "Plato"}
                 label={datos.nombre || "Plato"}
                 className="panel-plato__previa-foto"
