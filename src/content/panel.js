@@ -251,7 +251,7 @@ export const COPY_CARTA = {
     { id: "agotados", nombre: "Agotados" },
   ],
   resumen: (platos, categorias, disponibles, agotados) =>
-    `${platos} platos en ${categorias} categorías · ${disponibles} disponibles · ${agotados} agotados`,
+    `${platos} ${platos === 1 ? "plato" : "platos"} en ${categorias} ${categorias === 1 ? "categoría" : "categorías"} · ${disponibles} disponibles · ${agotados} ${agotados === 1 ? "agotado" : "agotados"}`,
   disponible: "Disponible",
   agotado: "Agotado",
   editar: "Editar",
@@ -264,6 +264,13 @@ export const COPY_CARTA = {
   limpiar: "Limpiar filtros",
   exitoDuplicar: "Plato duplicado",
   exitoEstado: "Disponibilidad del plato actualizada",
+  cargando: "Cargando la carta…",
+  errorTitulo: "No pudimos cargar la carta",
+  errorTexto:
+    "El servidor no respondió. Puedes reintentar; si sigue fallando, revisa tu conexión.",
+  reintentar: "Reintentar",
+  vacioTitulo: "Todavía no hay platos en la carta",
+  vacioRealTexto: "Crea el primer plato o una categoría para armar la carta del local.",
 };
 
 export const COPY_PLATO = {

@@ -67,6 +67,17 @@ export const desactivarMesaPanel = (token, id) =>
 export const borrarMesaPanel = (token, id) =>
   apiFetch(`panel/mesas/${id}`, { metodo: "DELETE", token });
 
+/** Carta completa del panel (incluye inactivas y agotados): `{ resumen, categorias }`. */
+export const verCartaPanel = (token) => apiFetch("panel/carta", { token });
+
+/** Crea un plato en una categoría; el id lo asigna el servidor. */
+export const crearPlatoPanel = (token, cuerpo) =>
+  apiFetch("panel/platos", { metodo: "POST", cuerpo, token });
+
+/** Edita un plato (incluye agotarlo o moverlo de categoría). */
+export const editarPlatoPanel = (token, id, cuerpo) =>
+  apiFetch(`panel/platos/${id}`, { metodo: "PUT", cuerpo, token });
+
 /**
  * Descarga el CSV de reservas con el token (blob + `<a download>`): un
  * `<a href>` directo no llevaría el header de autorización. Los fallos se

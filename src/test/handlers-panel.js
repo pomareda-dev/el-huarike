@@ -140,12 +140,6 @@ let reservasFixturas = reservasBase();
 /** Copia mutable de las mesas del seeder para los handlers de mutación. */
 let mesasFixturas = MESAS_PANEL.map((mesa) => ({ ...mesa }));
 
-/** Devuelve las fixturas a las ocho reservas de hoy y las 12 mesas. */
-export const reiniciarFixturasPanel = () => {
-  reservasFixturas = reservasBase();
-  mesasFixturas = MESAS_PANEL.map((mesa) => ({ ...mesa }));
-};
-
 /** Siembra un conjunto propio de reservas (forma del API) para un test. */
 export const sembrarReservasPanel = (reservas) => {
   reservasFixturas = [...reservas];
@@ -174,6 +168,123 @@ const validarCuerpoMesa = (cuerpo) => {
   const capacidad = Number(cuerpo.capacidad);
   if (!capacidad || capacidad < 1 || capacidad > 8) {
     errores.capacidad = ["La capacidad debe ser un número entre 1 y 8."];
+  }
+  return errores;
+};
+
+const platoApi = (id, categoriaId, nombre, precio, cambios = {}) => ({
+  id,
+  categoria_id: categoriaId,
+  nombre,
+  descripcion: `${nombre} preparado al estilo de El Huarike.`,
+  precio,
+  etiquetas: [],
+  foto: null,
+  disponible: true,
+  ...cambios,
+});
+
+/** Carta del seeder con la forma exacta vista en el deploy (GET /panel/carta). */
+export const CARTA_PANEL_BASE = () => [
+  {
+    id: 1,
+    nombre: "Cebiches y tiraditos",
+    posicion: 1,
+    activa: true,
+    platos: [
+      platoApi(1, 1, "Cebiche clásico", 45, { etiquetas: ["Más pedido"] }),
+      platoApi(2, 1, "Cebiche mixto", 52, { etiquetas: ["Más pedido"] }),
+      platoApi(4, 1, "Leche de tigre", 22, { etiquetas: ["Para compartir"] }),
+      platoApi(3, 1, "Tiradito en ají amarillo", 46, {
+        etiquetas: ["Sin gluten", "Picante suave"],
+      }),
+    ],
+  },
+  {
+    id: 2,
+    nombre: "Piqueos",
+    posicion: 2,
+    activa: true,
+    platos: [
+      platoApi(6, 2, "Causa crocante", 32, { foto: "storage/platos/causa.jpg" }),
+      platoApi(5, 2, "El marinero", 68, { etiquetas: ["Para compartir"] }),
+      platoApi(7, 2, "Piqueo Huarike", 54, { etiquetas: ["Para compartir"] }),
+    ],
+  },
+  {
+    id: 3,
+    nombre: "Arroces",
+    posicion: 3,
+    activa: true,
+    platos: [
+      platoApi(8, 3, "Arroz con mariscos", 48, { etiquetas: ["Sin gluten"] }),
+      platoApi(9, 3, "Arroz con pato", 46),
+      platoApi(10, 3, "Chaufa de mariscos", 42, { disponible: false }),
+    ],
+  },
+  {
+    id: 4,
+    nombre: "Postres",
+    posicion: 4,
+    activa: true,
+    platos: [platoApi(11, 4, "Suspiro limeño", 18), platoApi(12, 4, "Picarones", 16)],
+  },
+];
+
+let cartaFixturas = CARTA_PANEL_BASE();
+
+/** Devuelve las fixturas a las ocho reservas de hoy y las 12 mesas. */
+export const reiniciarFixturasPanel = () => {
+  reservasFixturas = reservasBase();
+  mesasFixturas = MESAS_PANEL.map((mesa) => ({ ...mesa }));
+  cartaFixturas = CARTA_PANEL_BASE();
+};
+
+/** Siembra un conjunto propio de categorías (forma del API) para un test. */
+export const sembrarCartaPanel = (categorias) => {
+  cartaFixturas = categorias.map((categoria) => ({
+    ...categoria,
+    platos: categoria.platos.map((plato) => ({ ...plato })),
+  }));
+};
+
+const porIdPlato = (id) => {
+  for (const categoria of cartaFixturas) {
+    const plato = categoria.platos.find((candidato) => candidato.id === Number(id));
+    if (plato) return { categoria, plato };
+  }
+  return {};
+};
+
+const porIdCategoria = (id) =>
+  cartaFixturas.find((candidata) => candidata.id === Number(id)) ?? null;
+
+/** Resumen de la carta, como lo calcula el servidor. */
+const resumenCartaFixtura = () => {
+  const platos = cartaFixturas.flatMap((categoria) => categoria.platos);
+  return {
+    categorias: cartaFixturas.length,
+    platos: platos.length,
+    disponibles: platos.filter((plato) => plato.disponible !== false).length,
+    agotados: platos.filter((plato) => plato.disponible === false).length,
+  };
+};
+
+/** Validación de plato igual que el servidor (422 por campo). */
+const validarCuerpoPlato = (cuerpo) => {
+  const errores = {};
+  if (!cuerpo.nombre || String(cuerpo.nombre).trim().length < 3) {
+    errores.nombre = ["El nombre del plato debe tener al menos 3 caracteres."];
+  }
+  const precio = Number(cuerpo.precio);
+  if (!precio || precio <= 0) {
+    errores.precio = ["El precio debe ser mayor a 0."];
+  }
+  if (!porIdCategoria(cuerpo.categoria_id)) {
+    errores.categoria_id = ["Elige una categoría válida."];
+  }
+  if (Array.isArray(cuerpo.etiquetas) && cuerpo.etiquetas.length > 10) {
+    errores.etiquetas = ["Máximo 10 etiquetas."];
   }
   return errores;
 };
@@ -557,6 +668,75 @@ export const handlersPanel = [
     if (!mesa) return noEncontrado();
     mesa.activa = false;
     return HttpResponse.json({ data: mesa });
+  }),
+
+  // GET panel/carta — { resumen, categorias }, forma vista en el deploy.
+  http.get(`${base}/panel/carta`, () =>
+    HttpResponse.json({
+      resumen: resumenCartaFixtura(),
+      categorias: cartaFixturas.map((categoria) => ({
+        ...categoria,
+        platos: categoria.platos.map((plato) => ({
+          ...plato,
+          actualizado_en: `${hoyISO()}T02:04:59-05:00`,
+        })),
+        actualizado_en: `${hoyISO()}T02:04:59-05:00`,
+      })),
+    }),
+  ),
+
+  // POST panel/platos — crea en la categoría indicada; el server valida.
+  http.post(`${base}/panel/platos`, async ({ request }) => {
+    const cuerpo = await request.json();
+    const errores = validarCuerpoPlato(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const categoria = porIdCategoria(cuerpo.categoria_id);
+    const id =
+      Math.max(0, ...cartaFixturas.flatMap((c) => c.platos.map((p) => p.id))) + 1;
+    const plato = {
+      id,
+      categoria_id: categoria.id,
+      nombre: cuerpo.nombre,
+      descripcion: cuerpo.descripcion ?? null,
+      precio: Number(cuerpo.precio),
+      etiquetas: cuerpo.etiquetas ?? [],
+      foto: null,
+      disponible: cuerpo.disponible !== false,
+    };
+    categoria.platos.push(plato);
+    return HttpResponse.json({ data: plato }, { status: 201 });
+  }),
+
+  // PUT panel/platos/{id} — edición (incluye toggle disponible y movimiento
+  // de categoría vía categoria_id).
+  http.put(`${base}/panel/platos/:id`, async ({ params, request }) => {
+    const { categoria: original, plato } = porIdPlato(params.id);
+    if (!plato) return noEncontrado();
+    const cuerpo = await request.json();
+    const errores = validarCuerpoPlato(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const destino = porIdCategoria(cuerpo.categoria_id);
+    original.platos = original.platos.filter((candidato) => candidato.id !== plato.id);
+    Object.assign(plato, {
+      categoria_id: destino.id,
+      nombre: cuerpo.nombre,
+      ...(cuerpo.descripcion !== undefined ? { descripcion: cuerpo.descripcion } : {}),
+      precio: Number(cuerpo.precio),
+      ...(cuerpo.etiquetas !== undefined ? { etiquetas: cuerpo.etiquetas } : {}),
+      ...(cuerpo.disponible !== undefined ? { disponible: Boolean(cuerpo.disponible) } : {}),
+    });
+    destino.platos.push(plato);
+    return HttpResponse.json({ data: plato });
   }),
 
   // DELETE panel/mesas/{id} — 409 si tiene reservas activas.
