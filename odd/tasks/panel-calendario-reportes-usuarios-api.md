@@ -14,12 +14,22 @@ Commits en rebanadas; push y PR solo cuando el usuario lo autorice tras revisar.
 ## Specs
 
 - S3.1 (T3.1): "Vista mes/semana con datos del server; navegación entre meses repregunta al
-  API; días pasados según el server" — `GET calendario?anio&mes`,
-  `GET calendario/semana?fecha`. Decisión pendiente (L2): si el API no expone estado por
-  franja/slot, el panel del día se rediseña mostrando solo datos del server y las franjas se
-  documentan como pedido al backend (igual que el indicador de ocupación en Fase 2).
+  API; días pasados según el server" — `GET calendario?anio&mes` → `{anio, mes, celdas[]}`
+  (42 celdas, lunes primero) y `GET calendario/semana?fecha` → `{desde, hasta, celdas[7]}`
+  (`CeldaCalendario`: `fecha, dia, del_mes, pasado, es_hoy, reservas, personas,
+  ocupacion{almuerzo, cena, promedio}, ocupadas_pico, mesas_activas`). El panel del día
+  (franjas por slot + CTA "Reservar en HH:MM") consume además el endpoint público
+  `GET /disponibilidad?fecha&personas` (`slots[{hora, turno, estado:
+  disponible|alta-demanda|ocupado, mesas_libres, resumen, pico}]`) — decisión del
+  usuario L3; lectura, sin editar superficie de A.
 - S3.2 (T3.2): "KPIs y ocupación del server; rango >366 días → `422` con mensaje; CSV de
-  reservas ya cubierto en Fase 1" — `GET reportes?fecha`, `GET reportes/rango?desde&hasta`.
+  reservas ya cubierto en Fase 1" — `GET reportes?fecha` → `Metricas` (`fecha, reservas,
+  comensales, no_show, porcentaje_no_show, reservas_ayer, delta, mesas_activas,
+  ocupacion{almuerzo, cena, promedio, por_turno}`) y `GET reportes/rango?desde&hasta` →
+  `{desde, hasta, dias[{fecha, reservas, comensales, ocupacion}]}`. `Metricas` **no trae
+  `capacidad`**: la línea "capacidad" se muestra con datos del server (`mesas_activas`) y
+  la capacidad como tal se documenta como pedido al backend (decisión del usuario L3);
+  cero cálculo local.
 - S3.3 (T3.3): "Filtros `texto/rol/estado` + paginación `meta`; guardas del server:
   desactivar el último admin → `409 motivo: ultimo-admin` con el motivo **escrito**; rol
   switch y export vía blob" — `GET usuarios` (paginado), `POST usuarios`, `PUT|PATCH
@@ -49,6 +59,7 @@ Commits en rebanadas; push y PR solo cuando el usuario lo autorice tras revisar.
 
 | ID | Spec | Ruta | Commit |
 |---|---|---|---|
+| T3.0 Preparación compartida: smoke fase 3 + handlers MSW nuevos + wrappers `api.js` + copy/nav/styles de soporte | S3.1–S3.5, S3.7 | inline | — |
 | T3.1 Calendario mes/semana contra `GET calendario(+/semana)` + panel del día según contrato | S3.1 | pendiente | — |
 | T3.2 Reportes (KPIs diarios + rango) contra `GET reportes(+/rango)` | S3.2 | pendiente | — |
 | T3.3 Usuarios: filtros/paginación/CRUD/rol/activar + `resumen` + `export.csv` blob | S3.3 | pendiente | — |
@@ -69,3 +80,16 @@ Commits en rebanadas; push y PR solo cuando el usuario lo autorice tras revisar.
   aprobado); Calendario: decidir el panel del día (franjas por slot) **después de ver el
   contrato exacto** del OpenAPI. Rama `feature/panel-calendario-reportes-usuarios-api`
   creada desde `main` (fases 1–2 mergeeadas: PR #18 y #20).
+- L3 (2026-11-30, contrato y decisiones): el usuario autorizó la lectura directa de
+  `~/idat/huarike-api/docs/openapi.yaml` y decidió: (a) panel del día del Calendario con
+  franjas vía `GET /disponibilidad?fecha&personas` (endpoint público, solo lectura), (b)
+  "capacidad" de Reportes **solo con datos del server** (`mesas_activas`; sin cálculo
+  local), documentando la capacidad como pedido al backend. Contrato clave verificado:
+  `calendario` y `calendario/semana` devuelven solo agregados por día (`CeldaCalendario`);
+  `reportes/rango` → `dias[{fecha, reservas, comensales, ocupacion}]`; `cambios` →
+  `{tipo, id, folio, numero, actualizado_en}`; `POST usuarios` exige `password` (mín. 8) +
+  `password_confirmation`; `409` de usuarios → `{message, motivo:
+  autodesactivacion|ultimo-admin}`; horarios/turnos `DELETE` → `409 motivo:
+  franja-con-reservas|turno-con-reservas`; promociones con `POST/{id}/foto` multipart.
+  Forma en vivo de `calendario`, `reportes` y `usuarios` ya capturada en
+  `odd/tasks/evidencia/panel-smoke-fase1.txt`.

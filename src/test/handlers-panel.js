@@ -138,7 +138,7 @@ const reservasBase = () => [
 let reservasFixturas = reservasBase();
 
 /** Copia mutable de las mesas del seeder para los handlers de mutación. */
-let mesasFixturas = MESAS_PANEL.map((mesa) => ({ ...mesa }));
+let mesasFixturas = MESAS_PANEL.map((mesa) => ({ ...mesa, actualizado_en: cuando("02:04") }));
 
 /** Siembra un conjunto propio de reservas (forma del API) para un test. */
 export const sembrarReservasPanel = (reservas) => {
@@ -147,7 +147,10 @@ export const sembrarReservasPanel = (reservas) => {
 
 /** Siembra un conjunto propio de mesas (forma del API) para un test. */
 export const sembrarMesasPanel = (mesas) => {
-  mesasFixturas = mesas.map((mesa) => ({ ...mesa }));
+  mesasFixturas = mesas.map((mesa) => ({
+    ...mesa,
+    actualizado_en: mesa.actualizado_en ?? cuando("02:04"),
+  }));
 };
 
 /** Asientos de las mesas activas, como los calcula el servidor. */
@@ -284,8 +287,15 @@ let cartaFixturas = CARTA_PANEL_BASE();
 /** Devuelve las fixturas a las ocho reservas de hoy y las 12 mesas. */
 export const reiniciarFixturasPanel = () => {
   reservasFixturas = reservasBase();
-  mesasFixturas = MESAS_PANEL.map((mesa) => ({ ...mesa }));
+  mesasFixturas = MESAS_PANEL.map((mesa) => ({
+    ...mesa,
+    actualizado_en: cuando("02:04"),
+  }));
   cartaFixturas = CARTA_PANEL_BASE();
+  usuariosFixturas = usuariosBase();
+  promocionesFixturas = promocionesBase();
+  horariosFixturas = horariosBase();
+  turnosFixturas = turnosBase();
 };
 
 /** Siembra un conjunto propio de categorías (forma del API) para un test. */
@@ -295,6 +305,509 @@ export const sembrarCartaPanel = (categorias) => {
     platos: categoria.platos.map((plato) => ({ ...plato })),
   }));
 };
+
+// ── Fase 3: usuarios, promociones, horarios y turnos (smoke del deploy) ──
+
+/** Id del admin con el que inicia sesión el panel en los tests (seeder). */
+export const ADMIN_PROPIO_ID = 1;
+
+/** Usuarios del seeder, forma del deploy (`GET /panel/usuarios`). */
+const usuariosBase = () => [
+  {
+    id: 2,
+    nombre: "Lucía Ramírez",
+    correo: "demo@elhuarike.com",
+    telefono: "+51 987 654 321",
+    rol: "cliente",
+    activa: true,
+    creado_en: cuando("02:04"),
+    actualizado_en: cuando("02:04"),
+  },
+  {
+    id: 1,
+    nombre: "Ana Quispe",
+    correo: "ana.quispe@elhuarike.pe",
+    telefono: "+51 999 888 777",
+    rol: "admin",
+    activa: true,
+    creado_en: cuando("01:04"),
+    actualizado_en: cuando("02:04"),
+  },
+];
+
+/** Promociones del seeder, forma del deploy (`GET /panel/promociones`). */
+const promocionesBase = () => [
+  {
+    id: 1,
+    nombre: "Martes de cebiche 2×1",
+    slug: "martes-de-cebiche-2x1",
+    destacada: true,
+    vigencia: "Vigente hasta el 31 de diciembre",
+    categoria: "almuerzos",
+    condiciones: [
+      "2 cebiches clásicos por persona",
+      "No acumulable con otras promociones",
+      "Válido con reserva previa",
+    ],
+    codigo: "CEBICHE2X1",
+    precio_texto: "2×1",
+    foto: null,
+    activa: true,
+    actualizado_en: cuando("02:04"),
+  },
+  {
+    id: 2,
+    nombre: "Almuerzo ejecutivo S/ 29",
+    slug: "almuerzo-ejecutivo-s-29",
+    destacada: false,
+    vigencia: "Lunes a viernes",
+    categoria: "almuerzos",
+    condiciones: ["No acumulable", "No incluye postre"],
+    codigo: "EJECUTIVO29",
+    precio_texto: "S/ 29",
+    foto: null,
+    activa: true,
+    actualizado_en: cuando("02:04"),
+  },
+  {
+    id: 5,
+    nombre: "Cumpleaños en El Huarike",
+    slug: "cumpleanos-en-el-huarike",
+    destacada: false,
+    vigencia: "Todo el año",
+    categoria: "familia",
+    condiciones: [
+      "Desde 6 personas",
+      "Avisar 24 horas antes",
+      "Sujeto a disponibilidad",
+    ],
+    codigo: "CUMPLE",
+    precio_texto: "Cortesía",
+    foto: null,
+    activa: true,
+    actualizado_en: cuando("02:04"),
+  },
+  {
+    id: 4,
+    nombre: "Desayuno criollo S/ 19",
+    slug: "desayuno-criollo-s-19",
+    destacada: false,
+    vigencia: "Martes a domingo",
+    categoria: "desayunos",
+    condiciones: ["Hasta las 12:00", "No acumulable"],
+    codigo: "DESAYUNO19",
+    precio_texto: "S/ 19",
+    foto: null,
+    activa: true,
+    actualizado_en: cuando("02:04"),
+  },
+  {
+    id: 3,
+    nombre: "Domingo familiar S/ 149",
+    slug: "domingo-familiar-s-149",
+    destacada: false,
+    vigencia: "Todos los domingos",
+    categoria: "familia",
+    condiciones: [
+      "Grupos de 4 personas",
+      "Menores de 8 años sin costo",
+      "Reserva previa obligatoria",
+    ],
+    codigo: "FAMILIA149",
+    precio_texto: "S/ 149",
+    foto: null,
+    activa: true,
+    actualizado_en: cuando("02:04"),
+  },
+];
+
+/** Horarios del seeder: `dias` usa 0=domingo … 6=sábado, como el server. */
+const horariosBase = () => [
+  {
+    id: 1,
+    nombre: "Desayunos",
+    dias: [2, 3, 4, 5, 6, 0],
+    abre: "08:00",
+    cierra: "12:00",
+    activa: true,
+    actualizado_en: cuando("02:04"),
+  },
+  {
+    id: 2,
+    nombre: "Almuerzos",
+    dias: [1, 2, 3, 4, 5, 6, 0],
+    abre: "12:00",
+    cierra: "17:00",
+    activa: true,
+    actualizado_en: cuando("02:04"),
+  },
+];
+
+/** Turnos del seeder con sus slots (id string, como el server). */
+const turnosBase = () => [
+  {
+    id: "almuerzo",
+    nombre: "Almuerzo",
+    slots: ["12:00", "12:30", "13:00", "13:30"],
+    activa: true,
+    actualizado_en: cuando("02:04"),
+  },
+  {
+    id: "cena",
+    nombre: "Cena",
+    slots: ["19:00", "19:30", "20:00", "20:30", "21:00", "21:30"],
+    activa: true,
+    actualizado_en: cuando("02:04"),
+  },
+];
+
+let usuariosFixturas = usuariosBase();
+let promocionesFixturas = promocionesBase();
+let horariosFixturas = horariosBase();
+let turnosFixturas = turnosBase();
+
+/** Siembra un conjunto propio de usuarios (forma del API) para un test. */
+export const sembrarUsuariosPanel = (usuarios) => {
+  usuariosFixturas = usuarios.map((usuario) => ({ ...usuario }));
+};
+
+/** Siembra un conjunto propio de promociones (forma del API). */
+export const sembrarPromocionesPanel = (promociones) => {
+  promocionesFixturas = promociones.map((promocion) => ({
+    ...promocion,
+    condiciones: [...(promocion.condiciones ?? [])],
+  }));
+};
+
+/** Siembra un conjunto propio de horarios (forma del API). */
+export const sembrarHorariosPanel = (horarios) => {
+  horariosFixturas = horarios.map((horario) => ({
+    ...horario,
+    dias: [...(horario.dias ?? [])],
+  }));
+};
+
+/** Siembra un conjunto propio de turnos (forma del API). */
+export const sembrarTurnosPanel = (turnos) => {
+  turnosFixturas = turnos.map((turno) => ({ ...turno, slots: [...(turno.slots ?? [])] }));
+};
+
+// ── Fase 3: calendario, reportes, cambios y disponibilidad ──
+
+const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
+const HORA_VALIDA = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const fechaSumada = (fecha, dias) => {
+  const [anio, mes, dia] = fecha.split("-").map(Number);
+  return new Date(Date.UTC(anio, mes - 1, dia + dias)).toISOString().slice(0, 10);
+};
+
+/** 0 = domingo … 6 = sábado (como `dias` del horario). */
+const diaDeSemana = (fecha) => new Date(`${fecha}T00:00:00Z`).getUTCDay();
+
+const lunesDe = (fecha) => {
+  const [anio, mes, dia] = fecha.split("-").map(Number);
+  const base = new Date(Date.UTC(anio, mes - 1, dia));
+  return fechaSumada(fecha, -((base.getUTCDay() + 6) % 7));
+};
+
+/** Reservas vigentes del día: `cancelada` no cuenta, como el servidor. */
+const vigentesDelDia = (fecha) =>
+  reservasFixturas.filter(
+    (reserva) => reserva.fecha === fecha && reserva.estado !== "cancelada",
+  );
+
+/** Slots activos de un turno según las fixturas de turnos. */
+const slotsDeTurno = (turnoId) =>
+  turnosFixturas.find((turno) => turno.id === turnoId && turno.activa)?.slots ?? [];
+
+/** Ocupación del día en porcentajes truncados, como la calcula el servidor. */
+const ocupacionDeDia = (fecha) => {
+  const activas = mesasFixturas.filter((mesa) => mesa.activa).length;
+  const vigentes = vigentesDelDia(fecha);
+  const ocupacion = {};
+  for (const turno of ["almuerzo", "cena"]) {
+    const slots = Math.max(1, slotsDeTurno(turno).length);
+    const delTurno = vigentes.filter((reserva) => reserva.turno === turno).length;
+    ocupacion[turno] =
+      activas === 0 ? 0 : Math.trunc((delTurno / (activas * slots)) * 100);
+  }
+  ocupacion.promedio = Math.round((ocupacion.almuerzo + ocupacion.cena) / 2);
+  return { ...ocupacion, por_turno: { almuerzo: ocupacion.almuerzo, cena: ocupacion.cena } };
+};
+
+/** Máximo de mesas ocupadas a la misma hora (el pico del día). */
+const picoDelDia = (fecha) => {
+  const porHora = {};
+  for (const reserva of vigentesDelDia(fecha)) {
+    if (!reserva.mesa) continue;
+    porHora[reserva.hora] = (porHora[reserva.hora] ?? 0) + 1;
+  }
+  return Math.max(0, ...Object.values(porHora));
+};
+
+/** Celda del calendario: solo agregados por día, sin estado por franja. */
+const celdaDeFecha = (fecha, { anio = null, mes = null } = {}) => {
+  const vigentes = vigentesDelDia(fecha);
+  const [anioFecha, mesFecha] = fecha.split("-").map(Number);
+  return {
+    fecha,
+    dia: Number(fecha.slice(8, 10)),
+    del_mes: anio === null || (anioFecha === anio && mesFecha === mes),
+    pasado: fecha < hoyISO(),
+    es_hoy: fecha === hoyISO(),
+    reservas: vigentes.length,
+    personas: vigentes.reduce(
+      (suma, reserva) => suma + (Number(reserva.personas) || 0),
+      0,
+    ),
+    ocupacion: ocupacionDeDia(fecha),
+    ocupadas_pico: picoDelDia(fecha),
+    mesas_activas: mesasFixturas.filter((mesa) => mesa.activa).length,
+  };
+};
+
+/** Métricas del día, forma del deploy (`GET /panel/reportes`). */
+const metricasDeDia = (fecha) => {
+  const vigentes = vigentesDelDia(fecha);
+  const noShow = vigentes.filter((reserva) => reserva.estado === "no-show").length;
+  const ayer = fechaSumada(fecha, -1);
+  const reservasAyer = vigentesDelDia(ayer).length;
+  return {
+    fecha,
+    reservas: vigentes.length,
+    comensales: vigentes.reduce(
+      (suma, reserva) => suma + (Number(reserva.personas) || 0),
+      0,
+    ),
+    no_show: noShow,
+    porcentaje_no_show:
+      vigentes.length === 0 ? 0 : Math.trunc((noShow / vigentes.length) * 100),
+    reservas_ayer: reservasAyer,
+    delta: vigentes.length - reservasAyer,
+    mesas_activas: mesasFixturas.filter((mesa) => mesa.activa).length,
+    ocupacion: ocupacionDeDia(fecha),
+  };
+};
+
+/** Validación de calendario igual que el servidor (422 por campo). */
+const validarCalendario = (url) => {
+  const anio = Number(url.searchParams.get("anio"));
+  const mes = Number(url.searchParams.get("mes"));
+  const errores = {};
+  if (!Number.isInteger(anio) || anio < 2020 || anio > 2100) {
+    errores.anio = ["El año es obligatorio."];
+  }
+  if (!Number.isInteger(mes) || mes < 1 || mes > 12) {
+    errores.mes = ["El mes debe estar entre 1 y 12."];
+  }
+  return { anio, mes, errores };
+};
+
+/** Validación del rango: requerido, ordenado y de a lo sumo 366 días. */
+const validarRango = (url) => {
+  const desde = url.searchParams.get("desde");
+  const hasta = url.searchParams.get("hasta");
+  const errores = {};
+  if (!FECHA_ISO.test(String(desde ?? ""))) errores.desde = ["Elige la fecha inicial."];
+  if (!FECHA_ISO.test(String(hasta ?? ""))) errores.hasta = ["Elige la fecha final."];
+  if (FECHA_ISO.test(String(desde ?? "")) && FECHA_ISO.test(String(hasta ?? ""))) {
+    if (desde > hasta) errores.hasta = ["La fecha final debe ser posterior a la inicial."];
+    const dias = (Date.parse(hasta) - Date.parse(desde)) / 86400000 + 1;
+    if (dias > 366) errores.hasta = ["El rango no puede pasar de 366 días."];
+  }
+  return { desde, hasta, errores };
+};
+
+/** Id de una reserva a partir del folio (convención del seeder: HRK-2481 → 1). */
+const idDeReserva = (folio) => {
+  const numero = Number(String(folio).split("-").pop());
+  return Number.isFinite(numero) ? numero - 2480 : null;
+};
+
+/** Usuarios filtrados y ordenados por `creado_en` desc, como el servidor. */
+const usuariosFiltrados = (url) => {
+  const texto = normalizar(url.searchParams.get("texto")).trim();
+  const rol = url.searchParams.get("rol") ?? "todos";
+  const estado = url.searchParams.get("estado") ?? "todas";
+  return usuariosFixturas
+    .filter((usuario) => {
+      if (texto === "") return true;
+      return normalizar(`${usuario.nombre} ${usuario.correo}`).includes(texto);
+    })
+    .filter((usuario) => rol === "todos" || usuario.rol === rol)
+    .filter(
+      (usuario) =>
+        estado === "todas" || (estado === "activa" ? usuario.activa : !usuario.activa),
+    )
+    .sort((uno, otro) => String(otro.creado_en).localeCompare(String(uno.creado_en)));
+};
+
+/** Página de usuarios (6 por página), `meta` sin resumen como el deploy. */
+const paginaUsuarios = (url) => {
+  const filtradas = usuariosFiltrados(url);
+  const porPagina = 6;
+  const total = filtradas.length;
+  const totalPaginas = Math.max(1, Math.ceil(total / porPagina));
+  const pagina = Math.min(
+    Math.max(1, Number(url.searchParams.get("page") ?? 1) || 1),
+    totalPaginas,
+  );
+  const inicio = (pagina - 1) * porPagina;
+  return {
+    data: filtradas.slice(inicio, inicio + porPagina),
+    meta: {
+      pagina,
+      por_pagina: porPagina,
+      total,
+      total_paginas: totalPaginas,
+      desde: total === 0 ? 0 : inicio + 1,
+      hasta: Math.min(inicio + porPagina, total),
+    },
+  };
+};
+
+/** Validación de usuario igual que el servidor (422 por campo). */
+const validarCuerpoUsuario = (cuerpo, { creacion = false } = {}) => {
+  const errores = {};
+  if (!cuerpo.nombre || String(cuerpo.nombre).trim().length < 3) {
+    errores.nombre = ["El nombre debe tener al menos 3 caracteres."];
+  }
+  if (!cuerpo.correo || !String(cuerpo.correo).includes("@")) {
+    errores.correo = ["Escribe un correo válido."];
+  }
+  if (!cuerpo.telefono) {
+    errores.telefono = ["Escribe un teléfono de contacto."];
+  }
+  if (!["admin", "cliente"].includes(cuerpo.rol)) {
+    errores.rol = ["El rol debe ser admin o cliente."];
+  }
+  if (creacion) {
+    if (!cuerpo.password || String(cuerpo.password).length < 8) {
+      errores.password = ["La contraseña debe tener al menos 8 caracteres."];
+    }
+    if (cuerpo.password_confirmation !== cuerpo.password) {
+      errores.password_confirmation = ["Las contraseñas no coinciden."];
+    }
+  }
+  return errores;
+};
+
+/** Guarda R2 del servidor: es el único admin activo que queda. */
+const esUltimoAdmin = (usuario) =>
+  usuario.rol === "admin" &&
+  usuario.activa &&
+  usuariosFixturas.every(
+    (otra) => otra.id === usuario.id || !(otra.rol === "admin" && otra.activa),
+  );
+
+/** Validación de promoción igual que el servidor (422 por campo). */
+const CATEGORIAS_PROMOCION = ["desayunos", "almuerzos", "familia"];
+const validarCuerpoPromocion = (cuerpo) => {
+  const errores = {};
+  if (!cuerpo.nombre || String(cuerpo.nombre).trim().length < 3) {
+    errores.nombre = ["El nombre debe tener al menos 3 caracteres."];
+  }
+  if (!cuerpo.vigencia) {
+    errores.vigencia = ["Describe la vigencia de la promoción."];
+  }
+  if (!CATEGORIAS_PROMOCION.includes(cuerpo.categoria)) {
+    errores.categoria = ["Elige una categoría válida."];
+  }
+  if (!cuerpo.codigo) {
+    errores.codigo = ["Escribe el código de la promoción."];
+  }
+  if (!cuerpo.precio_texto) {
+    errores.precio_texto = ["Describe el precio o el beneficio."];
+  }
+  return errores;
+};
+
+const slugDe = (nombre) =>
+  normalizar(nombre)
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/** Validación de horario igual que el servidor (422 por campo). */
+const validarCuerpoHorario = (cuerpo) => {
+  const errores = {};
+  const nombre = String(cuerpo.nombre ?? "").trim();
+  if (nombre.length === 0) {
+    errores.nombre = ["Escribe el nombre de la franja."];
+  } else if (nombre.length > 60) {
+    errores.nombre = ["El nombre no puede pasar de 60 caracteres."];
+  }
+  if (!Array.isArray(cuerpo.dias) || cuerpo.dias.length === 0) {
+    errores.dias = ["Elige al menos un día."];
+  } else if (
+    cuerpo.dias.some((dia) => !Number.isInteger(Number(dia)) || Number(dia) < 0 || Number(dia) > 6)
+  ) {
+    errores.dias = ["Los días deben estar entre 0 y 6."];
+  }
+  if (!HORA_VALIDA.test(String(cuerpo.abre ?? ""))) {
+    errores.abre = ["Escribe la hora de apertura (HH:MM)."];
+  }
+  if (!HORA_VALIDA.test(String(cuerpo.cierra ?? ""))) {
+    errores.cierra = ["Escribe la hora de cierre (HH:MM)."];
+  } else if (
+    HORA_VALIDA.test(String(cuerpo.abre ?? "")) &&
+    String(cuerpo.cierra) <= String(cuerpo.abre)
+  ) {
+    errores.cierra = ["El cierre debe ser posterior a la apertura."];
+  }
+  return errores;
+};
+
+/** Regla del servidor: no se borra una franja con reservas futuras. */
+const franjaConReservas = (horario) =>
+  horario.activa &&
+  reservasFixturas.some((reserva) => {
+    if (reserva.fecha < hoyISO() || reserva.estado === "cancelada") return false;
+    if (!horario.dias.includes(diaDeSemana(reserva.fecha))) return false;
+    return horario.abre <= reserva.hora && reserva.hora < horario.cierra;
+  });
+
+/** Validación de turno igual que el servidor (slots únicos y ordenados). */
+const validarCuerpoTurno = (cuerpo, { creacion = false } = {}) => {
+  const errores = {};
+  if (creacion) {
+    const id = String(cuerpo.id ?? "").trim();
+    if (!id || !/^[a-z0-9-]+$/.test(id)) {
+      errores.id = ["El id es un slug (letras minúsculas, números y guiones)."];
+    } else if (turnosFixturas.some((turno) => turno.id === id)) {
+      errores.id = ["Ya existe un turno con ese id."];
+    }
+  }
+  if (!cuerpo.nombre || String(cuerpo.nombre).trim().length === 0) {
+    errores.nombre = ["Escribe el nombre del turno."];
+  }
+  if (!Array.isArray(cuerpo.slots) || cuerpo.slots.length === 0) {
+    errores.slots = ["Agrega al menos un horario."];
+  } else {
+    const slots = cuerpo.slots.map(String);
+    if (slots.some((slot) => !HORA_VALIDA.test(slot))) {
+      errores.slots = ["Cada horario debe tener formato HH:MM."];
+    } else if (new Set(slots).size !== slots.length) {
+      errores.slots = ["Los horarios no pueden repetirse."];
+    } else if (JSON.stringify([...slots].sort()) !== JSON.stringify(slots)) {
+      errores.slots = ["Ordena los horarios de menor a mayor."];
+    }
+  }
+  return errores;
+};
+
+/** Regla del servidor: no se borra un turno con reservas futuras. */
+const turnoConReservas = (turnoId) =>
+  reservasFixturas.some(
+    (reserva) =>
+      reserva.fecha >= hoyISO() &&
+      reserva.estado !== "cancelada" &&
+      reserva.turno === turnoId,
+  );
+
+/** Horas marcadas como pico por el seeder, como en el deploy. */
+const HORAS_PICO = new Set(["13:00", "19:30", "20:00", "20:30"]);
 
 const porIdPlato = (id) => {
   for (const categoria of cartaFixturas) {
@@ -716,6 +1229,7 @@ export const handlersPanel = [
       capacidad: Number(cuerpo.capacidad),
       ...(cuerpo.activa !== undefined ? { activa: Boolean(cuerpo.activa) } : {}),
     });
+    mesa.actualizado_en = cuando("13:16");
     return HttpResponse.json({ data: mesa });
   }),
 
@@ -724,6 +1238,7 @@ export const handlersPanel = [
     const mesa = porIdMesa(params.id);
     if (!mesa) return noEncontrado();
     mesa.activa = true;
+    mesa.actualizado_en = cuando("13:16");
     return HttpResponse.json({ data: mesa });
   }),
 
@@ -732,6 +1247,7 @@ export const handlersPanel = [
     const mesa = porIdMesa(params.id);
     if (!mesa) return noEncontrado();
     mesa.activa = false;
+    mesa.actualizado_en = cuando("13:16");
     return HttpResponse.json({ data: mesa });
   }),
 
@@ -928,5 +1444,601 @@ export const handlersPanel = [
     }
     mesasFixturas = mesasFixturas.filter((candidata) => candidata.id !== mesa.id);
     return HttpResponse.json({ message: "Mesa eliminada." });
+  }),
+
+  // ── Fase 3: calendario, reportes y cambios ────────────────────────────
+
+  // GET panel/calendario — 42 celdas (lunes primero) con agregados por día.
+  http.get(`${base}/panel/calendario`, ({ request }) => {
+    const url = new URL(request.url);
+    const { anio, mes, errores } = validarCalendario(url);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const lunes = lunesDe(`${anio}-${String(mes).padStart(2, "0")}-01`);
+    const celdas = Array.from({ length: 42 }, (_, indice) =>
+      celdaDeFecha(fechaSumada(lunes, indice), { anio, mes }),
+    );
+    return HttpResponse.json({ anio, mes, celdas });
+  }),
+
+  // GET panel/calendario/semana — 7 celdas desde el lunes de la fecha.
+  http.get(`${base}/panel/calendario/semana`, ({ request }) => {
+    const url = new URL(request.url);
+    const fecha = url.searchParams.get("fecha");
+    if (!FECHA_ISO.test(String(fecha ?? ""))) {
+      return HttpResponse.json(
+        {
+          message: "Los datos enviados no son válidos.",
+          errors: { fecha: ["Elige una fecha válida."] },
+        },
+        { status: 422 },
+      );
+    }
+    const lunes = lunesDe(fecha);
+    const celdas = Array.from({ length: 7 }, (_, indice) =>
+      celdaDeFecha(fechaSumada(lunes, indice)),
+    );
+    return HttpResponse.json({
+      fecha,
+      desde: lunes,
+      hasta: fechaSumada(lunes, 6),
+      celdas,
+    });
+  }),
+
+  // GET panel/reportes — métricas del día (fecha opcional, hoy por defecto).
+  http.get(`${base}/panel/reportes`, ({ request }) => {
+    const url = new URL(request.url);
+    return HttpResponse.json(
+      metricasDeDia(url.searchParams.get("fecha") || hoyISO()),
+    );
+  }),
+
+  // GET panel/reportes/rango — serie diaria; el server rechaza >366 días.
+  http.get(`${base}/panel/reportes/rango`, ({ request }) => {
+    const url = new URL(request.url);
+    const { desde, hasta, errores } = validarRango(url);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const dias = [];
+    for (
+      let fecha = desde;
+      fecha <= hasta && dias.length < 366;
+      fecha = fechaSumada(fecha, 1)
+    ) {
+      const metricas = metricasDeDia(fecha);
+      dias.push({
+        fecha,
+        reservas: metricas.reservas,
+        comensales: metricas.comensales,
+        ocupacion: metricas.ocupacion.promedio,
+      });
+    }
+    return HttpResponse.json({ desde, hasta, dias });
+  }),
+
+  // GET panel/cambios — polling: reservas y mesas tocadas desde `desde`.
+  http.get(`${base}/panel/cambios`, ({ request }) => {
+    const url = new URL(request.url);
+    const desde = url.searchParams.get("desde");
+    if (!desde) {
+      return HttpResponse.json(
+        {
+          message: "Los datos enviados no son válidos.",
+          errors: { desde: ["Indica el instante desde el que consultar."] },
+        },
+        { status: 422 },
+      );
+    }
+    const cambios = [
+      ...reservasFixturas
+        .filter((reserva) => String(reserva.actualizado_en) >= desde)
+        .map((reserva) => ({
+          tipo: "reserva",
+          id: idDeReserva(reserva.folio),
+          folio: reserva.folio,
+          numero: null,
+          actualizado_en: reserva.actualizado_en,
+        })),
+      ...mesasFixturas
+        .filter((mesa) => String(mesa.actualizado_en) >= desde)
+        .map((mesa) => ({
+          tipo: "mesa",
+          id: mesa.id,
+          folio: null,
+          numero: mesa.numero,
+          actualizado_en: mesa.actualizado_en,
+        })),
+    ].sort((uno, otro) =>
+      String(uno.actualizado_en).localeCompare(String(otro.actualizado_en)),
+    );
+    return HttpResponse.json({ desde, cambios });
+  }),
+
+  // GET disponibilidad — endpoint público que consume el panel del día.
+  http.get(`${base}/disponibilidad`, ({ request }) => {
+    const url = new URL(request.url);
+    const fecha = url.searchParams.get("fecha");
+    const personas = Number(url.searchParams.get("personas"));
+    const errores = {};
+    if (!FECHA_ISO.test(String(fecha ?? ""))) {
+      errores.fecha = ["Elige una fecha válida."];
+    }
+    if (!Number.isInteger(personas) || personas < 1 || personas > 6) {
+      errores.personas = ["Las reservas son de 1 a 6 personas."];
+    }
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const activas = mesasFixturas.filter((mesa) => mesa.activa);
+    const slots = turnosFixturas
+      .filter((turno) => turno.activa)
+      .flatMap((turno) =>
+        turno.slots.map((hora) => {
+          const libres = activas.filter(
+            (mesa) =>
+              mesa.capacidad >= personas &&
+              !mesaOcupada({ fecha, hora, mesaId: mesa.id }),
+          ).length;
+          const estado =
+            libres === 0 ? "ocupado" : libres <= 3 ? "alta-demanda" : "disponible";
+          return {
+            hora,
+            turno: turno.id,
+            estado,
+            mesas_libres: libres,
+            resumen:
+              estado === "disponible"
+                ? `Quedan ${libres} mesas`
+                : estado === "alta-demanda"
+                  ? "Últimas mesas disponibles"
+                  : "Sin mesas libres",
+            pico: HORAS_PICO.has(hora),
+          };
+        }),
+      );
+    return HttpResponse.json({
+      fecha,
+      personas,
+      mesas_activas: activas.length,
+      slots,
+    });
+  }),
+
+  // ── Fase 3: usuarios ─────────────────────────────────────────────────
+
+  // GET panel/usuarios/export.csv — antes que el patrón {usuario}.
+  http.get(`${base}/panel/usuarios/export.csv`, () => {
+    const celda = (valor) => `"${String(valor ?? "").replace(/"/g, '""')}"`;
+    const csv = [
+      "Alta,Usuario,Correo,Rol,Estado",
+      ...usuariosFixturas.map((usuario) =>
+        [
+          String(usuario.creado_en).slice(0, 10),
+          usuario.nombre,
+          usuario.correo,
+          usuario.rol === "admin" ? "Admin" : "Cliente",
+          usuario.activa ? "Activa" : "Inactiva",
+        ]
+          .map(celda)
+          .join(","),
+      ),
+    ].join("\n");
+    return new HttpResponse(`\uFEFF${csv}`, {
+      headers: { "Content-Type": "text/csv; charset=UTF-8" },
+    });
+  }),
+
+  // GET panel/usuarios/resumen — totales del header de usuarios.
+  http.get(`${base}/panel/usuarios/resumen`, () =>
+    HttpResponse.json({
+      total: usuariosFixturas.length,
+      administradores: usuariosFixturas.filter(
+        (usuario) => usuario.rol === "admin" && usuario.activa,
+      ).length,
+      inactivas: usuariosFixturas.filter((usuario) => !usuario.activa).length,
+    }),
+  ),
+
+  // GET panel/usuarios — listado filtrado y paginado (sin meta.resumen).
+  http.get(`${base}/panel/usuarios`, ({ request }) => {
+    const url = new URL(request.url);
+    return HttpResponse.json(paginaUsuarios(url));
+  }),
+
+  // POST panel/usuarios — crea una cuenta; correo único y contraseñas.
+  http.post(`${base}/panel/usuarios`, async ({ request }) => {
+    const cuerpo = await request.json();
+    const errores = validarCuerpoUsuario(cuerpo, { creacion: true });
+    if (
+      cuerpo.correo &&
+      usuariosFixturas.some((usuario) => usuario.correo === cuerpo.correo)
+    ) {
+      errores.correo = ["Ese correo ya está registrado."];
+    }
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const usuario = {
+      id: Math.max(0, ...usuariosFixturas.map((candidato) => candidato.id)) + 1,
+      nombre: String(cuerpo.nombre).trim(),
+      correo: cuerpo.correo,
+      telefono: cuerpo.telefono,
+      rol: cuerpo.rol,
+      activa: true,
+      creado_en: cuando("13:16"),
+      actualizado_en: cuando("13:16"),
+    };
+    usuariosFixturas.push(usuario);
+    return HttpResponse.json({ data: usuario }, { status: 201 });
+  }),
+
+  // PUT panel/usuarios/{id} — edita datos y rol (guarda R2 en el server).
+  http.put(`${base}/panel/usuarios/:id`, async ({ params, request }) => {
+    const usuario = usuariosFixturas.find(
+      (candidato) => candidato.id === Number(params.id),
+    );
+    if (!usuario) return noEncontrado();
+    const cuerpo = await request.json();
+    const errores = validarCuerpoUsuario(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    if (
+      usuario.rol === "admin" &&
+      cuerpo.rol === "cliente" &&
+      esUltimoAdmin(usuario)
+    ) {
+      return HttpResponse.json(
+        {
+          message: "No podés dejar el panel sin administradores activos.",
+          motivo: "ultimo-admin",
+        },
+        { status: 409 },
+      );
+    }
+    Object.assign(usuario, {
+      nombre: String(cuerpo.nombre).trim(),
+      correo: cuerpo.correo,
+      telefono: cuerpo.telefono,
+      rol: cuerpo.rol,
+      actualizado_en: cuando("13:16"),
+    });
+    return HttpResponse.json({ data: usuario });
+  }),
+
+  // PATCH panel/usuarios/{id}/activar — activa la cuenta.
+  http.patch(`${base}/panel/usuarios/:id/activar`, ({ params }) => {
+    const usuario = usuariosFixturas.find(
+      (candidato) => candidato.id === Number(params.id),
+    );
+    if (!usuario) return noEncontrado();
+    usuario.activa = true;
+    usuario.actualizado_en = cuando("13:16");
+    return HttpResponse.json({ data: usuario });
+  }),
+
+  // PATCH panel/usuarios/{id}/desactivar — R1 y R2 las aplica el servidor.
+  http.patch(`${base}/panel/usuarios/:id/desactivar`, ({ params }) => {
+    const usuario = usuariosFixturas.find(
+      (candidato) => candidato.id === Number(params.id),
+    );
+    if (!usuario) return noEncontrado();
+    if (usuario.id === ADMIN_PROPIO_ID) {
+      return HttpResponse.json(
+        {
+          message: "No podés desactivar tu propia cuenta.",
+          motivo: "autodesactivacion",
+        },
+        { status: 409 },
+      );
+    }
+    if (esUltimoAdmin(usuario)) {
+      return HttpResponse.json(
+        {
+          message: "No podés dejar el panel sin administradores activos.",
+          motivo: "ultimo-admin",
+        },
+        { status: 409 },
+      );
+    }
+    usuario.activa = false;
+    usuario.actualizado_en = cuando("13:16");
+    return HttpResponse.json({ data: usuario });
+  }),
+
+  // PATCH panel/usuarios/{id}/rol — cambia el rol respetando R2.
+  http.patch(`${base}/panel/usuarios/:id/rol`, async ({ params, request }) => {
+    const usuario = usuariosFixturas.find(
+      (candidato) => candidato.id === Number(params.id),
+    );
+    if (!usuario) return noEncontrado();
+    const { rol } = await request.json();
+    if (!["admin", "cliente"].includes(rol)) {
+      return HttpResponse.json(
+        {
+          message: "Los datos enviados no son válidos.",
+          errors: { rol: ["El rol debe ser admin o cliente."] },
+        },
+        { status: 422 },
+      );
+    }
+    if (usuario.rol === "admin" && rol === "cliente" && esUltimoAdmin(usuario)) {
+      return HttpResponse.json(
+        {
+          message: "No podés dejar el panel sin administradores activos.",
+          motivo: "ultimo-admin",
+        },
+        { status: 409 },
+      );
+    }
+    usuario.rol = rol;
+    usuario.actualizado_en = cuando("13:16");
+    return HttpResponse.json({ data: usuario });
+  }),
+
+  // ── Fase 3: promociones ───────────────────────────────────────────────
+
+  // GET panel/promociones — todas, incluidas inactivas.
+  http.get(`${base}/panel/promociones`, () =>
+    HttpResponse.json({ promociones: promocionesFixturas }),
+  ),
+
+  // POST panel/promociones — crea; el slug lo deriva el servidor del nombre.
+  http.post(`${base}/panel/promociones`, async ({ request }) => {
+    const cuerpo = await request.json();
+    const errores = validarCuerpoPromocion(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const promocion = {
+      id: Math.max(0, ...promocionesFixturas.map((candidata) => candidata.id)) + 1,
+      nombre: String(cuerpo.nombre).trim(),
+      slug: cuerpo.slug || slugDe(cuerpo.nombre),
+      destacada: Boolean(cuerpo.destacada),
+      vigencia: cuerpo.vigencia,
+      categoria: cuerpo.categoria,
+      condiciones: cuerpo.condiciones ?? [],
+      codigo: cuerpo.codigo,
+      precio_texto: cuerpo.precio_texto,
+      foto: null,
+      activa: cuerpo.activa !== false,
+      actualizado_en: cuando("13:16"),
+    };
+    promocionesFixturas.push(promocion);
+    return HttpResponse.json({ data: promocion }, { status: 201 });
+  }),
+
+  // PUT panel/promociones/{id} — edita, destaca o activa/desactiva.
+  http.put(`${base}/panel/promociones/:id`, async ({ params, request }) => {
+    const promocion = promocionesFixturas.find(
+      (candidata) => candidata.id === Number(params.id),
+    );
+    if (!promocion) return noEncontrado();
+    const cuerpo = await request.json();
+    const errores = validarCuerpoPromocion(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    Object.assign(promocion, {
+      nombre: String(cuerpo.nombre).trim(),
+      destacada:
+        cuerpo.destacada !== undefined ? Boolean(cuerpo.destacada) : promocion.destacada,
+      vigencia: cuerpo.vigencia,
+      categoria: cuerpo.categoria,
+      ...(cuerpo.condiciones !== undefined ? { condiciones: cuerpo.condiciones } : {}),
+      codigo: cuerpo.codigo,
+      precio_texto: cuerpo.precio_texto,
+      ...(cuerpo.activa !== undefined ? { activa: Boolean(cuerpo.activa) } : {}),
+      actualizado_en: cuando("13:16"),
+    });
+    return HttpResponse.json({ data: promocion });
+  }),
+
+  // DELETE panel/promociones/{id} — soft-delete.
+  http.delete(`${base}/panel/promociones/:id`, ({ params }) => {
+    const promocion = promocionesFixturas.find(
+      (candidata) => candidata.id === Number(params.id),
+    );
+    if (!promocion) return noEncontrado();
+    promocionesFixturas = promocionesFixturas.filter(
+      (candidata) => candidata.id !== promocion.id,
+    );
+    return HttpResponse.json({ message: "Promoción eliminada." });
+  }),
+
+  // POST panel/promociones/{id}/foto — multipart (campo `foto`, ≤4 MB).
+  http.post(`${base}/panel/promociones/:id/foto`, async ({ params, request }) => {
+    const promocion = promocionesFixturas.find(
+      (candidata) => candidata.id === Number(params.id),
+    );
+    if (!promocion) return noEncontrado();
+    const formulario = await request.formData();
+    const foto = formulario.get("foto");
+    if (!foto || !TIPOS_FOTO.includes(foto.type)) {
+      return HttpResponse.json(
+        {
+          message: "La foto debe ser jpg, png o webp.",
+          errors: { foto: ["La foto debe ser jpg, png o webp."] },
+        },
+        { status: 422 },
+      );
+    }
+    if (foto.size > 4 * 1024 * 1024) {
+      return HttpResponse.json(
+        {
+          message: "La foto no puede pasar de 4 MB.",
+          errors: { foto: ["La foto no puede pasar de 4 MB."] },
+        },
+        { status: 422 },
+      );
+    }
+    promocion.foto = "storage/promociones/mock.jpg";
+    return HttpResponse.json({ foto: promocion.foto });
+  }),
+
+  // ── Fase 3: horarios ──────────────────────────────────────────────────
+
+  // GET panel/horarios — todas las franjas, incluidas inactivas.
+  http.get(`${base}/panel/horarios`, () =>
+    HttpResponse.json({ horarios: horariosFixturas }),
+  ),
+
+  // POST panel/horarios — crea una franja de atención.
+  http.post(`${base}/panel/horarios`, async ({ request }) => {
+    const cuerpo = await request.json();
+    const errores = validarCuerpoHorario(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const horario = {
+      id: Math.max(0, ...horariosFixturas.map((candidata) => candidata.id)) + 1,
+      nombre: String(cuerpo.nombre).trim(),
+      dias: cuerpo.dias.map(Number),
+      abre: cuerpo.abre,
+      cierra: cuerpo.cierra,
+      activa: cuerpo.activa !== false,
+      actualizado_en: cuando("13:16"),
+    };
+    horariosFixturas.push(horario);
+    return HttpResponse.json({ data: horario }, { status: 201 });
+  }),
+
+  // PUT panel/horarios/{id} — edita o activa/desactiva una franja.
+  http.put(`${base}/panel/horarios/:id`, async ({ params, request }) => {
+    const horario = horariosFixturas.find(
+      (candidata) => candidata.id === Number(params.id),
+    );
+    if (!horario) return noEncontrado();
+    const cuerpo = await request.json();
+    const errores = validarCuerpoHorario(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    Object.assign(horario, {
+      nombre: String(cuerpo.nombre).trim(),
+      dias: cuerpo.dias.map(Number),
+      abre: cuerpo.abre,
+      cierra: cuerpo.cierra,
+      ...(cuerpo.activa !== undefined ? { activa: Boolean(cuerpo.activa) } : {}),
+      actualizado_en: cuando("13:16"),
+    });
+    return HttpResponse.json({ data: horario });
+  }),
+
+  // DELETE panel/horarios/{id} — 409 si tiene reservas futuras.
+  http.delete(`${base}/panel/horarios/:id`, ({ params }) => {
+    const horario = horariosFixturas.find(
+      (candidata) => candidata.id === Number(params.id),
+    );
+    if (!horario) return noEncontrado();
+    if (franjaConReservas(horario)) {
+      return HttpResponse.json(
+        {
+          message: `La franja ${horario.nombre} tiene reservas futuras. Desactívala en su lugar.`,
+          motivo: "franja-con-reservas",
+        },
+        { status: 409 },
+      );
+    }
+    horariosFixturas = horariosFixturas.filter(
+      (candidata) => candidata.id !== horario.id,
+    );
+    return HttpResponse.json({ message: "Franja eliminada." });
+  }),
+
+  // ── Fase 3: turnos ────────────────────────────────────────────────────
+
+  // GET panel/turnos — todos los turnos, incluidos inactivos.
+  http.get(`${base}/panel/turnos`, () =>
+    HttpResponse.json({ turnos: turnosFixturas }),
+  ),
+
+  // POST panel/turnos — crea un turno (id slug, slots únicos y ordenados).
+  http.post(`${base}/panel/turnos`, async ({ request }) => {
+    const cuerpo = await request.json();
+    const errores = validarCuerpoTurno(cuerpo, { creacion: true });
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const turno = {
+      id: String(cuerpo.id).trim(),
+      nombre: String(cuerpo.nombre).trim(),
+      slots: cuerpo.slots.map(String),
+      activa: cuerpo.activa !== false,
+      actualizado_en: cuando("13:16"),
+    };
+    turnosFixturas.push(turno);
+    return HttpResponse.json({ data: turno }, { status: 201 });
+  }),
+
+  // PUT panel/turnos/{id} — edita slots o activa/desactiva (id string).
+  http.put(`${base}/panel/turnos/:id`, async ({ params, request }) => {
+    const turno = turnosFixturas.find((candidato) => candidato.id === params.id);
+    if (!turno) return noEncontrado();
+    const cuerpo = await request.json();
+    const errores = validarCuerpoTurno(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    Object.assign(turno, {
+      nombre: String(cuerpo.nombre).trim(),
+      slots: cuerpo.slots.map(String),
+      ...(cuerpo.activa !== undefined ? { activa: Boolean(cuerpo.activa) } : {}),
+      actualizado_en: cuando("13:16"),
+    });
+    return HttpResponse.json({ data: turno });
+  }),
+
+  // DELETE panel/turnos/{id} — 409 si tiene reservas futuras.
+  http.delete(`${base}/panel/turnos/:id`, ({ params }) => {
+    const turno = turnosFixturas.find((candidato) => candidato.id === params.id);
+    if (!turno) return noEncontrado();
+    if (turnoConReservas(turno.id)) {
+      return HttpResponse.json(
+        {
+          message: `El turno ${turno.nombre} tiene reservas futuras. Desactívalo en su lugar.`,
+          motivo: "turno-con-reservas",
+        },
+        { status: 409 },
+      );
+    }
+    turnosFixturas = turnosFixturas.filter((candidato) => candidato.id !== turno.id);
+    return HttpResponse.json({ message: "Turno eliminado." });
   }),
 ];
