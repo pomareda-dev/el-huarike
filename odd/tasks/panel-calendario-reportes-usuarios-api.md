@@ -66,8 +66,8 @@ Commits en rebanadas; push y PR solo cuando el usuario lo autorice tras revisar.
 | T3.4 Polling `GET cambios?desde` en la lista de reservas (~30 s) | S3.4 | worker (mx47rlyr) | 687b14f |
 | T3.5 Promociones: pantalla nueva + CRUD + foto multipart | S3.5 | worker (mx47rlyg) | 5da1458 |
 | T3.5b Horarios y turnos: pantalla nueva + CRUD | S3.5 | worker (mx47rlyi) | efb0ec4 |
-| T3.6 Limpieza: quitar `panelDemo.js` + muertos de `lib/panel.js` + stores sin consumidores + README panel + deudas CSS/handler | S3.6 | worker (mx484xps) | pendiente |
-| T3.7 Tests: handlers MSW por endpoint + carga/vacío/error/reintentar por vista | S3.7 | distribuido en T3.1–T3.6 | 1beb7d0…(cierre) |
+| T3.6 Limpieza: quitar `panelDemo.js` + muertos de `lib/panel.js` + stores sin consumidores + README panel + deudas CSS/handler | S3.6 | worker (mx484xps, interrumpido) + inline del padre | dd2cf65 |
+| T3.7 Tests: handlers MSW por endpoint + carga/vacío/error/reintentar por vista | S3.7 | distribuido en T3.1–T3.6 | 1beb7d0…dd2cf65 |
 | T3.9 Cierre: suite + lint verdes, evidencia de commits, reporte; push/PR con autorización del usuario | S3.7 | inline | (docs de cierre) |
 
 ## Log
@@ -111,3 +111,21 @@ Commits en rebanadas; push y PR solo cuando el usuario lo autorice tras revisar.
 - L5 (2026-11-30, usuario): "Completa el push y el pr" — push y PR autorizados
   tras el cierre de T3.6; plan de cierre: suite completa + lint + `git pull
   origin main`, PR siguiendo la convención del PR #18 (sin labels/issue).
+- L6 (2026-11-30, cierre de T3.6): el worker mx484xps fue interrumpido
+  (terminación del proceso padre) dejando la limpieza coherente pero
+  incompleta (−944 líneas, suite ya verde); el padre completó inline lo
+  restante: borrado de los archivos de store (Mesas/Carta + su test), ajuste de
+  los harnesses `renderConContexto`/`renderCliente` al `App` real (los mounts
+  de mesas/carta se retiran; las opciones `mesas`/`carta` de las llamadas
+  existentes se ignoran — avisar a A), README de la sección panel reescrito
+  (100 % API, credenciales del seeder, CSV blob, foto funcional, polling, sin
+  claims de demo local), reglas CSS mínimas (skeleton de grilla y
+  `.panel-borrado-error`/`.panel-foto-error`) y fix del handler de `cambios`
+  (`Date.parse`). Un error de proceso del padre enmascaró 2 errores de lint y
+  se commiteó de más; corregidos (`no-unused-vars`) y amendado antes del push.
+  Cierre: `npm test` 330/330 (36 archivos) y `npm run lint` limpios en dd2cf65.
+  Pendiente para otros dueños (se piden por comentario en el PR): partes
+  muertas de `CuentaProvider` (cuentas/cambiarRol/cambiarEstado — slice de
+  sesión del senior) y exports sin consumidores en `lib/mesas.js`/
+  `lib/carta.js` (superficie de A). Deuda menor documentada: literales de copy
+  fuera de `COPY_*` en las vistas nuevas.
