@@ -902,6 +902,20 @@
   }
 }
 
+/* Skeleton dentro de las grillas de tarjetas (promociones): altura de una
+   tarjeta, igual que `.panel-mesa__skeleton` en su sección. */
+.panel-grid--3 > .panel-skeleton {
+  height: 150px;
+}
+
+/* Mensajes de error de mutación: el texto del server tal cual, pintado en
+   color de peligro (borrado rechazado y subida de foto; deuda de Fase 2/3). */
+.panel-borrado-error,
+.panel-foto-error {
+  margin: 0;
+  color: var(--color-danger);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel-skeleton {
     animation: none;

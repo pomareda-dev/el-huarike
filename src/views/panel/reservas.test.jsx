@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
@@ -34,6 +34,27 @@ const montar = (opciones = {}) =>
 
 const filas = () =>
   within(screen.getByRole("table")).getAllByRole("row").slice(1);
+
+/** Instante que el servidor reporta como cambio (forma de `panel/cambios`). */
+const CAMBIO_DE_RESERVA = {
+  tipo: "reserva",
+  id: 2,
+  folio: "HRK-2482",
+  numero: null,
+  actualizado_en: "2026-01-01T10:00:00.000-05:00",
+};
+
+/**
+ * Avanza el reloj del polling sin tocar `setTimeout`: los `waitFor` de la
+ * suite siguen usando temporizadores reales.
+ */
+const avanzarRefresco = async (ms = 30000) => {
+  await act(async () => {
+    vi.advanceTimersByTime(ms);
+    // Deja que las peticiones del tick resuelvan dentro del act.
+    for (let vuelta = 0; vuelta < 5; vuelta += 1) await Promise.resolve();
+  });
+};
 
 describe("Lista de reservas del panel", () => {
   it("muestra la primera página, el total y el resumen del servidor", async () => {
@@ -214,5 +235,148 @@ describe("Lista de reservas del panel", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("Lucía Ramírez")).not.toBeInTheDocument();
     expect(screen.getByText("1 reserva")).toBeInTheDocument();
+  });
+});
+
+describe("Refresco automático de la lista (polling de cambios)", () => {
+  beforeEach(() => {
+    // Solo los temporizadores del intervalo: `waitFor` sigue con reloj real.
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  /** Handler de `panel/cambios` que registra cada consulta del polling. */
+  const servirCambios = (cuerpo) => {
+    const consultas = [];
+    server.use(
+      http.get(`${base}/panel/cambios`, ({ request }) => {
+        consultas.push(new URL(request.url).searchParams.get("desde"));
+        return HttpResponse.json(cuerpo(consultas.length));
+      }),
+    );
+    return consultas;
+  };
+
+  it("recarga la lista cuando el servidor reporta cambios", async () => {
+    const consultas = servirCambios(() => ({
+      desde: CAMBIO_DE_RESERVA.actualizado_en,
+      cambios: [CAMBIO_DE_RESERVA],
+    }));
+    montar();
+    await screen.findByText("Lucía Ramírez");
+
+    // El servidor cambia entre el primer render y el tick del polling.
+    sembrarReservasPanel([
+      reservaApi("HRK-2601", { nombre: "Reserva nueva del polling", hora: "19:00" }),
+    ]);
+    await avanzarRefresco();
+
+    expect(
+      await screen.findByText("Reserva nueva del polling"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Lucía Ramírez")).not.toBeInTheDocument();
+    expect(consultas).toHaveLength(1);
+    // El polling manda un instante ISO como `desde`.
+    expect(consultas[0]).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+  });
+
+  it("no recarga la lista cuando no hay cambios", async () => {
+    const consultas = servirCambios(() => ({
+      desde: CAMBIO_DE_RESERVA.actualizado_en,
+      cambios: [],
+    }));
+    montar();
+    await screen.findByText("Lucía Ramírez");
+
+    sembrarReservasPanel([
+      reservaApi("HRK-2602", { nombre: "No debería aparecer", hora: "19:00" }),
+    ]);
+    await avanzarRefresco();
+
+    await waitFor(() => expect(consultas).toHaveLength(1));
+    expect(screen.getByText("Lucía Ramírez")).toBeInTheDocument();
+    expect(screen.queryByText("No debería aparecer")).not.toBeInTheDocument();
+  });
+
+  it("un error de red en el polling no rompe la vista y el siguiente tick reintenta", async () => {
+    // El primer tick falla; el siguiente ya responde bien.
+    server.use(
+      http.get(`${base}/panel/cambios`, () => HttpResponse.error()),
+    );
+    montar();
+    await screen.findByText("Lucía Ramírez");
+
+    await avanzarRefresco();
+
+    expect(screen.getByText("Lucía Ramírez")).toBeInTheDocument();
+    expect(
+      screen.queryByText("No pudimos cargar las reservas"),
+    ).not.toBeInTheDocument();
+
+    // El siguiente tick vuelve a consultar: el refresco sigue vivo.
+    sembrarReservasPanel([
+      reservaApi("HRK-2603", { nombre: "Reserva del segundo tick", hora: "20:00" }),
+    ]);
+    server.use(
+      http.get(`${base}/panel/cambios`, () =>
+        HttpResponse.json({
+          desde: CAMBIO_DE_RESERVA.actualizado_en,
+          cambios: [CAMBIO_DE_RESERVA],
+        }),
+      ),
+    );
+    await avanzarRefresco();
+
+    expect(await screen.findByText("Reserva del segundo tick")).toBeInTheDocument();
+  });
+
+  it("deja de consultar cuando la vista se desmonta", async () => {
+    const consultas = servirCambios(() => ({
+      desde: CAMBIO_DE_RESERVA.actualizado_en,
+      cambios: [],
+    }));
+    const errorConsola = vi.spyOn(console, "error");
+    const { unmount } = montar();
+    await screen.findByText("Lucía Ramírez");
+
+    unmount();
+    await avanzarRefresco();
+
+    expect(consultas).toHaveLength(0);
+    expect(
+      errorConsola.mock.calls.some(([mensaje]) =>
+        String(mensaje).includes("not wrapped in act"),
+      ),
+    ).toBe(false);
+  });
+
+  it("pausa el polling mientras la pestaña está oculta", async () => {
+    const consultas = servirCambios(() => ({
+      desde: CAMBIO_DE_RESERVA.actualizado_en,
+      cambios: [],
+    }));
+    montar();
+    await screen.findByText("Lucía Ramírez");
+
+    await avanzarRefresco();
+    await waitFor(() => expect(consultas).toHaveLength(1));
+
+    const oculto = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await avanzarRefresco();
+    expect(consultas).toHaveLength(1);
+
+    oculto.mockReturnValue(false);
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await avanzarRefresco();
+    expect(consultas).toHaveLength(2);
   });
 });

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
-import { Paginacion, PanelEncabezado } from "@/components/panel";
+import { ModalPanel, Paginacion, PanelEncabezado } from "@/components/panel";
 import {
   Badge,
   Button,
@@ -11,34 +12,66 @@ import {
 } from "@/components/ui";
 import { COPY_USUARIOS } from "@/content/panel";
 import { iniciales } from "@/lib/cuenta";
+import { ROLES, fechaAlta } from "@/lib/panel";
+
 import {
-  POR_PAGINA_USUARIOS,
-  ROLES,
-  csvDeUsuarios,
-  descargarCsv,
-  fechaAlta,
-  filtrarUsuarios,
-  paginar,
-  puedeDesactivar,
-  puedeQuitarAdmin,
-  resumenUsuarios,
-} from "@/lib/panel";
-import { useCuenta } from "@/store/cuentaContexto";
+  activarUsuarioPanel,
+  cambiarRolUsuarioPanel,
+  crearUsuarioPanel,
+  descargarCsvUsuariosPanel,
+  desactivarUsuarioPanel,
+  editarUsuarioPanel,
+  esSinSesion,
+  tokenPanel,
+} from "./api";
+import { useRecursoPanel } from "./useRecursoPanel";
+
+// Copia propia de la vista: `COPY_USUARIOS` no tiene la clave de exportación y
+// `content/panel.js` queda fuera de esta tarea (deuda de copy).
+const CSV_DESCARGADO = "CSV descargado";
+
+/** Chips de estado → parámetro `estado` del API (`todas|activa|inactiva`). */
+const ESTADO_API = {
+  todas: "todas",
+  activas: "activa",
+  inactivas: "inactiva",
+};
+
+const FORMULARIO_VACIO = {
+  nombre: "",
+  correo: "",
+  telefono: "",
+  rol: "cliente",
+  password: "",
+  confirmacion: "",
+};
+
+/** Errores 422 del servidor por campo (`{ campo: [mensaje] }` → `{ campo }`). */
+const erroresDelServidor = (errors = {}) =>
+  Object.fromEntries(
+    Object.entries(errors).map(([campo, mensajes]) => [
+      campo,
+      Array.isArray(mensajes) ? mensajes[0] : mensajes,
+    ]),
+  );
 
 /**
- * Cuentas y roles del panel.
+ * Cuentas y roles del panel, contra `/panel/usuarios`.
  *
- * Las guardas de `lib/panel` impiden desactivarse a sí mismo y quedarse sin
- * administradores activos; la tabla muestra el motivo y deshabilita la acción
- * en vez de fallar en silencio.
+ * Los filtros (`texto`, `rol`, `estado`) y la página los resuelve el servidor:
+ * la tabla pinta `data` y `meta`, y el header consume
+ * `GET /panel/usuarios/resumen`. Las guardas (no desactivar la propia cuenta,
+ * no quedarse sin administradores activos) viven en el servidor y responden
+ * `409` con su `motivo` y un `message` que se muestra tal cual, escrito.
  */
 export const Usuarios = () => {
-  const { cuentas, sesion, cambiarRol, cambiarEstado } = useCuenta();
+  const ubicacion = useLocation();
+  const navegar = useNavigate();
+
+  const [textoTipeado, setTextoTipeado] = useState("");
   const [texto, setTexto] = useState("");
   const [rol, setRol] = useState("todos");
   const [estado, setEstado] = useState("todas");
-  const [aviso, setAviso] = useState(null);
-
   const claveFiltros = `${texto}|${rol}|${estado}`;
   const [paginacion, setPaginacion] = useState({
     clave: claveFiltros,
@@ -46,57 +79,199 @@ export const Usuarios = () => {
   });
   const pagina = paginacion.clave === claveFiltros ? paginacion.pagina : 1;
 
+  const [modal, setModal] = useState(null);
+  const [formulario, setFormulario] = useState(FORMULARIO_VACIO);
+  const [errores, setErrores] = useState({});
+  const [aviso, setAviso] = useState(null);
+  const [exportando, setExportando] = useState(false);
+
+  // La búsqueda viaja al servidor: asentar el tipeo evita una petición por tecla.
+  useEffect(() => {
+    const temporizador = setTimeout(() => setTexto(textoTipeado), 300);
+    return () => clearTimeout(temporizador);
+  }, [textoTipeado]);
+
+  const alSinSesion = () =>
+    navegar("/login", {
+      state: { desde: `${ubicacion.pathname}${ubicacion.search}` },
+    });
+
+  // El chip "Administradores" es un atajo de `rol=admin`, no un estado más.
   const rolEfectivo = estado === "admin" ? "admin" : rol;
-  const estadoEfectivo = estado === "admin" ? "todas" : estado;
-  const filtradas = filtrarUsuarios(cuentas, {
-    texto,
-    rol: rolEfectivo,
-    estado: estadoEfectivo,
-  });
-  const paginado = paginar(filtradas, {
-    pagina,
-    porPagina: POR_PAGINA_USUARIOS,
-  });
-  const resumen = resumenUsuarios(cuentas);
+  const estadoEfectivo = estado === "admin" ? "todas" : ESTADO_API[estado];
+
+  const { cargando, datos, error, recargar } = useRecursoPanel(
+    "panel/usuarios",
+    {
+      query: {
+        texto: texto || undefined,
+        rol: rolEfectivo,
+        estado: estadoEfectivo,
+        page: pagina,
+      },
+      alSinSesion,
+    },
+  );
+  const resumen = useRecursoPanel("panel/usuarios/resumen", { alSinSesion });
+
+  const usuarios = datos?.data ?? [];
+  const meta = datos?.meta ?? null;
+  const total = meta?.total ?? 0;
+  const totales = resumen.datos ?? null;
+  const textoResumen = totales
+    ? COPY_USUARIOS.resumen(
+        totales.total,
+        totales.administradores,
+        totales.inactivas,
+      )
+    : undefined;
+
+  const recargarTodo = () => Promise.all([recargar(), resumen.recargar()]);
 
   const limpiar = () => {
+    setTextoTipeado("");
     setTexto("");
     setRol("todos");
     setEstado("todas");
   };
 
-  const quitarAdmin = (cuenta) => {
-    cambiarRol(cuenta.correo, "cliente");
-    setAviso(COPY_USUARIOS.exitoRol);
+  const ejecutar = async (accion, exito) => {
+    try {
+      await accion();
+      setAviso({ titulo: exito, tono: "success" });
+      await recargarTodo();
+    } catch (fallo) {
+      if (esSinSesion(fallo)) {
+        alSinSesion();
+        return;
+      }
+      // 409: el `message` del servidor ya nombra el motivo; se pinta tal cual.
+      setAviso({ titulo: fallo.message, tono: "danger" });
+    }
   };
 
-  const hacerAdmin = (cuenta) => {
-    cambiarRol(cuenta.correo, "admin");
-    setAviso(COPY_USUARIOS.exitoRol);
+  const hacerAdmin = (usuario) =>
+    ejecutar(
+      () => cambiarRolUsuarioPanel(tokenPanel(), usuario.id, "admin"),
+      COPY_USUARIOS.exitoRol,
+    );
+
+  const quitarAdmin = (usuario) =>
+    ejecutar(
+      () => cambiarRolUsuarioPanel(tokenPanel(), usuario.id, "cliente"),
+      COPY_USUARIOS.exitoRol,
+    );
+
+  const alternarEstado = (usuario) =>
+    ejecutar(
+      () =>
+        usuario.activa === false
+          ? activarUsuarioPanel(tokenPanel(), usuario.id)
+          : desactivarUsuarioPanel(tokenPanel(), usuario.id),
+      COPY_USUARIOS.exitoEstado,
+    );
+
+  const exportar = async () => {
+    setExportando(true);
+    try {
+      await descargarCsvUsuariosPanel(tokenPanel());
+      setAviso({ titulo: CSV_DESCARGADO, tono: "success" });
+    } catch (fallo) {
+      if (esSinSesion(fallo)) {
+        alSinSesion();
+        return;
+      }
+      setAviso({ titulo: fallo.message, tono: "danger" });
+    } finally {
+      setExportando(false);
+    }
   };
 
-  const alternarEstado = (cuenta) => {
-    cambiarEstado(cuenta.correo, cuenta.activa === false);
-    setAviso(COPY_USUARIOS.exitoEstado);
+  const abrirAlta = () => {
+    setFormulario(FORMULARIO_VACIO);
+    setErrores({});
+    setModal({ tipo: "crear" });
+  };
+
+  const abrirEdicion = (usuario) => {
+    setFormulario({
+      nombre: usuario.nombre ?? "",
+      correo: usuario.correo ?? "",
+      telefono: usuario.telefono ?? "",
+      rol: usuario.rol ?? "cliente",
+      password: "",
+      confirmacion: "",
+    });
+    setErrores({});
+    setModal({ tipo: "editar", usuario });
+  };
+
+  const cerrar = () => {
+    setModal(null);
+    setErrores({});
+  };
+
+  const cambiarCampo = (campo) => (evento) =>
+    setFormulario((previo) => ({ ...previo, [campo]: evento.target.value }));
+
+  const guardar = async () => {
+    setErrores({});
+    const creando = modal?.tipo === "crear";
+    try {
+      const cuerpo = {
+        nombre: formulario.nombre.trim(),
+        correo: formulario.correo.trim(),
+        telefono: formulario.telefono.trim(),
+        rol: formulario.rol,
+      };
+      if (creando) {
+        await crearUsuarioPanel(tokenPanel(), {
+          ...cuerpo,
+          password: formulario.password,
+          password_confirmation: formulario.confirmacion,
+        });
+      } else {
+        await editarUsuarioPanel(tokenPanel(), modal.usuario.id, cuerpo);
+      }
+      setAviso({
+        titulo: creando ? COPY_USUARIOS.exitoCrear : COPY_USUARIOS.exitoEditar,
+        tono: "success",
+      });
+      cerrar();
+      await recargarTodo();
+    } catch (fallo) {
+      if (fallo?.errors && typeof fallo.errors === "object") {
+        setErrores(erroresDelServidor(fallo.errors));
+        return;
+      }
+      cerrar();
+      if (esSinSesion(fallo)) {
+        alSinSesion();
+        return;
+      }
+      setAviso({ titulo: fallo.message, tono: "danger" });
+    }
   };
 
   return (
     <>
       <PanelEncabezado
         titulo={COPY_USUARIOS.titulo}
-        subtitulo={COPY_USUARIOS.resumen(
-          resumen.total,
-          resumen.administradores,
-          resumen.inactivas,
-        )}
+        subtitulo={textoResumen}
         acciones={
-          <Button
-            variante="secondary"
-            type="button"
-            onClick={() => descargarCsv("usuarios.csv", csvDeUsuarios(cuentas))}
-          >
-            {COPY_USUARIOS.exportar}
-          </Button>
+          <>
+            <Button
+              variante="secondary"
+              type="button"
+              onClick={exportar}
+              disabled={exportando}
+            >
+              {COPY_USUARIOS.exportar}
+            </Button>
+            <Button variante="primary" type="button" onClick={abrirAlta}>
+              {COPY_USUARIOS.nuevo}
+            </Button>
+          </>
         }
       />
 
@@ -108,8 +283,8 @@ export const Usuarios = () => {
               label={COPY_USUARIOS.buscar}
               ayuda={COPY_USUARIOS.buscarAyuda}
               type="search"
-              value={texto}
-              onChange={(evento) => setTexto(evento.target.value)}
+              value={textoTipeado}
+              onChange={(evento) => setTextoTipeado(evento.target.value)}
               placeholder="Ana Quispe"
             />
           </div>
@@ -147,7 +322,27 @@ export const Usuarios = () => {
       </section>
 
       <section className="panel-card panel-usuarios" aria-label="Cuentas registradas">
-        {paginado.total === 0 ? (
+        {cargando && !datos ? (
+          <div className="panel-reservas__cargando" role="status">
+            <span className="panel-sr-only">Cargando cuentas…</span>
+            {Array.from({ length: 6 }).map((_, indice) => (
+              <span key={indice} className="panel-skeleton panel-reservas__skeleton" />
+            ))}
+          </div>
+        ) : error ? (
+          <div className="panel-vacio">
+            <EmptyState
+              icono="alert"
+              titulo={COPY_USUARIOS.errorTitulo}
+              mensaje={COPY_USUARIOS.errorTexto}
+              accion={
+                <Button variante="primary" type="button" onClick={() => recargar()}>
+                  {COPY_USUARIOS.reintentar}
+                </Button>
+              }
+            />
+          </div>
+        ) : total === 0 ? (
           <div className="panel-vacio">
             <EmptyState
               icono="users"
@@ -175,28 +370,27 @@ export const Usuarios = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {paginado.items.map((cuenta) => {
-                    const esAdmin = cuenta.rol === "admin";
-                    const activa = cuenta.activa !== false;
-                    const quitar = puedeQuitarAdmin(cuentas, cuenta.correo);
-                    const desactivar = puedeDesactivar(
-                      cuentas,
-                      cuenta.correo,
-                      sesion,
-                    );
+                  {usuarios.map((usuario) => {
+                    const esAdmin = usuario.rol === "admin";
+                    const activa = usuario.activa !== false;
                     return (
-                      <tr key={cuenta.correo}>
-                        <td data-label="Alta">{fechaAlta(cuenta.creadoEn)}</td>
+                      <tr key={usuario.id}>
+                        <td data-label="Alta">{fechaAlta(usuario.creado_en)}</td>
                         <td data-label="Usuario">
                           <span className="panel-usuarios__nombre">
-                            <span className="panel-avatar panel-avatar--oscuro" aria-hidden="true">
-                              {iniciales(cuenta.nombre)}
+                            <span
+                              className="panel-avatar panel-avatar--oscuro"
+                              aria-hidden="true"
+                            >
+                              {iniciales(usuario.nombre)}
                             </span>
-                            {cuenta.nombre}
+                            {usuario.nombre}
                           </span>
                         </td>
-                        <td data-label="Rol">{ROLES[cuenta.rol] ?? ROLES.cliente}</td>
-                        <td data-label="Correo">{cuenta.correo}</td>
+                        <td data-label="Rol">
+                          {ROLES[usuario.rol] ?? ROLES.cliente}
+                        </td>
+                        <td data-label="Correo">{usuario.correo}</td>
                         <td data-label="Estado">
                           <Badge tono={activa ? "success" : "neutral"}>
                             {activa ? COPY_USUARIOS.activa : COPY_USUARIOS.inactiva}
@@ -205,61 +399,42 @@ export const Usuarios = () => {
                         <td data-label="Acciones">
                           <div className="panel-usuarios__acciones">
                             {esAdmin ? (
-                              <span className="panel-usuarios__accion">
-                                <Button
-                                  variante="ghost"
-                                  tamano="sm"
-                                  type="button"
-                                  disabled={!quitar.permitido}
-                                  title={quitar.motivo ?? undefined}
-                                  onClick={() => quitarAdmin(cuenta)}
-                                >
-                                  {COPY_USUARIOS.quitarAdmin}
-                                </Button>
-                                {!quitar.permitido ? (
-                                  <span className="panel-section-subtitle">
-                                    {quitar.motivo}
-                                  </span>
-                                ) : null}
-                              </span>
+                              <Button
+                                variante="ghost"
+                                tamano="sm"
+                                type="button"
+                                onClick={() => quitarAdmin(usuario)}
+                              >
+                                {COPY_USUARIOS.quitarAdmin}
+                              </Button>
                             ) : (
                               <Button
                                 variante="ghost"
                                 tamano="sm"
                                 type="button"
-                                onClick={() => hacerAdmin(cuenta)}
+                                onClick={() => hacerAdmin(usuario)}
                               >
                                 {COPY_USUARIOS.hacerAdmin}
                               </Button>
                             )}
-                            {activa ? (
-                              <span className="panel-usuarios__accion">
-                                <Button
-                                  variante="ghost"
-                                  tamano="sm"
-                                  type="button"
-                                  disabled={!desactivar.permitido}
-                                  title={desactivar.motivo ?? undefined}
-                                  onClick={() => alternarEstado(cuenta)}
-                                >
-                                  {COPY_USUARIOS.desactivar}
-                                </Button>
-                                {!desactivar.permitido ? (
-                                  <span className="panel-section-subtitle">
-                                    {desactivar.motivo}
-                                  </span>
-                                ) : null}
-                              </span>
-                            ) : (
-                              <Button
-                                variante="ghost"
-                                tamano="sm"
-                                type="button"
-                                onClick={() => alternarEstado(cuenta)}
-                              >
-                                {COPY_USUARIOS.activar}
-                              </Button>
-                            )}
+                            <Button
+                              variante="ghost"
+                              tamano="sm"
+                              type="button"
+                              onClick={() => alternarEstado(usuario)}
+                            >
+                              {activa
+                                ? COPY_USUARIOS.desactivar
+                                : COPY_USUARIOS.activar}
+                            </Button>
+                            <Button
+                              variante="ghost"
+                              tamano="sm"
+                              type="button"
+                              onClick={() => abrirEdicion(usuario)}
+                            >
+                              {COPY_USUARIOS.form.tituloEditar}
+                            </Button>
                           </div>
                         </td>
                       </tr>
@@ -269,13 +444,9 @@ export const Usuarios = () => {
               </table>
             </div>
             <Paginacion
-              resumen={COPY_USUARIOS.resumen(
-                resumen.total,
-                resumen.administradores,
-                resumen.inactivas,
-              )}
-              pagina={paginado.pagina}
-              totalPaginas={paginado.totalPaginas}
+              resumen={textoResumen}
+              pagina={meta.pagina}
+              totalPaginas={meta.total_paginas}
               onCambio={(nueva) =>
                 setPaginacion({ clave: claveFiltros, pagina: nueva })
               }
@@ -284,9 +455,95 @@ export const Usuarios = () => {
         )}
       </section>
 
+      {modal ? (
+        <ModalPanel
+          abierto
+          titulo={
+            modal.tipo === "crear"
+              ? COPY_USUARIOS.form.titulo
+              : COPY_USUARIOS.form.tituloEditar
+          }
+          onClose={cerrar}
+          acciones={
+            <>
+              <Button variante="secondary" type="button" onClick={cerrar}>
+                {COPY_USUARIOS.form.cancelar}
+              </Button>
+              <Button variante="primary" type="button" onClick={guardar}>
+                {COPY_USUARIOS.form.guardar}
+              </Button>
+            </>
+          }
+        >
+          <Campo
+            id="usuario-nombre"
+            label={COPY_USUARIOS.form.nombre}
+            requerido
+            value={formulario.nombre}
+            onChange={cambiarCampo("nombre")}
+            error={errores.nombre}
+          />
+          <Campo
+            id="usuario-correo"
+            label={COPY_USUARIOS.form.correo}
+            type="email"
+            requerido
+            value={formulario.correo}
+            onChange={cambiarCampo("correo")}
+            error={errores.correo}
+          />
+          <Campo
+            id="usuario-telefono"
+            label={COPY_USUARIOS.form.telefono}
+            type="tel"
+            requerido
+            value={formulario.telefono}
+            onChange={cambiarCampo("telefono")}
+            error={errores.telefono}
+          />
+          <Campo
+            id="usuario-rol"
+            label={COPY_USUARIOS.form.rol}
+            select
+            value={formulario.rol}
+            onChange={cambiarCampo("rol")}
+            error={errores.rol}
+          >
+            <option value="cliente">{ROLES.cliente}</option>
+            <option value="admin">{ROLES.admin}</option>
+          </Campo>
+          {modal.tipo === "crear" ? (
+            <>
+              <Campo
+                id="usuario-password"
+                label={COPY_USUARIOS.form.password}
+                ayuda={COPY_USUARIOS.form.passwordAyuda}
+                type="password"
+                requerido
+                autoComplete="new-password"
+                value={formulario.password}
+                onChange={cambiarCampo("password")}
+                error={errores.password}
+              />
+              <Campo
+                id="usuario-password-confirmacion"
+                label={COPY_USUARIOS.form.passwordConfirm}
+                type="password"
+                requerido
+                autoComplete="new-password"
+                value={formulario.confirmacion}
+                onChange={cambiarCampo("confirmacion")}
+                error={errores.password_confirmation}
+              />
+            </>
+          ) : null}
+        </ModalPanel>
+      ) : null}
+
       <ToastBrand
         mostrar={Boolean(aviso)}
-        titulo={aviso}
+        titulo={aviso?.titulo}
+        tono={aviso?.tono ?? "success"}
         autoCierre={3000}
         onClose={() => setAviso(null)}
       />

@@ -1,132 +1,243 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
+import { http, HttpResponse } from "msw";
 
+import { COPY_REPORTES, COPY_RESERVAS } from "@/content/panel";
 import { hoyISO, sumarDias } from "@/lib/horario";
-import { estadoReservasGuardado } from "@/test/renderCliente";
-import { cuentaAdmin, renderPanel, reservasPanel } from "@/test/renderPanel";
+import { urlApi } from "@/services/api";
+import { handlersPanel, reiniciarFixturasPanel } from "@/test/handlers-panel";
+import { server } from "@/test/msw/server";
+import { cuentaAdmin, conTokenPanel, renderPanel } from "@/test/renderPanel";
 import { Reportes } from "./Reportes";
 
+const base = urlApi();
 const hoy = hoyISO();
 const ayer = sumarDias(new Date(`${hoy}T00:00:00`), -1);
 
-const reserva = (indice, cambios = {}) => ({
-  folio: `HRK-${9001 + indice}`,
-  correo: `persona${indice}@correo.pe`,
-  nombre: `Persona ${indice}`,
-  telefono: "+51 987 654 321",
-  fecha: hoy,
-  hora: "20:00",
-  personas: 2,
-  mesaId: "mesa-4",
-  mesaNumero: 4,
-  zona: "Salón",
-  estado: "confirmada",
-  ...cambios,
+// Fixturas del API: hoy tiene 7 reservas vigentes (8 con una cancelada),
+// 20 comensales, 12 mesas activas y ninguna reserva de ayer.
+beforeEach(() => {
+  reiniciarFixturasPanel();
+  conTokenPanel();
+  server.use(...handlersPanel);
 });
-
-const reservas = () => [
-  reserva(0, { nombre: "Lucía Ramírez", personas: 4 }),
-  reserva(1, { nombre: "Jorge Mendoza", personas: 2, estado: "por-confirmar" }),
-  reserva(2, { nombre: "Rosa Ttito", personas: 6, estado: "cancelada" }),
-  reserva(3, { nombre: "Carlos Ayala", personas: 2, estado: "no-show" }),
-  reserva(4, { nombre: "Ayer", fecha: ayer, personas: 4 }),
-];
-
-const Probe = () => {
-  const ubicacion = useLocation();
-  return <p>{`destino ${JSON.stringify(ubicacion.state ?? {})}`}</p>;
-};
 
 const App = () => (
   <Routes>
     <Route path="/panel/reportes" element={<Reportes />} />
-    <Route path="/panel/reservas" element={<Probe />} />
-    <Route path="/panel/reservas/:folio/editar" element={<Probe />} />
+    <Route path="/login" element={<p>Pantalla de login</p>} />
   </Routes>
 );
 
 const montar = () =>
-  renderPanel(<App />, {
-    route: "/panel/reportes",
-    cuenta: cuentaAdmin(),
-    reservas: reservasPanel(reservas()),
-  });
+  renderPanel(<App />, { route: "/panel/reportes", cuenta: cuentaAdmin() });
 
 const kpi = (nombre) =>
   screen.getByText(nombre, { selector: ".panel-kpi__label" }).closest("article");
 
-describe("Reportes del panel", () => {
-  it("muestra los cuatro KPI del día y el aviso de no-show", () => {
-    montar();
+/** Barras de la serie diaria: su nombre accesible es el del copy. */
+const barrasSerie = () => screen.queryAllByRole("img", { name: / reservas?$/ });
 
-    expect(within(kpi("Reservas de hoy")).getByText("4")).toBeInTheDocument();
-    expect(within(kpi("Reservas de hoy")).getByText("+3 vs. ayer")).toBeInTheDocument();
-    expect(within(kpi("Comensales esperados")).getByText("6")).toBeInTheDocument();
-    expect(within(kpi("No-show y cancelaciones")).getByText("2 de 4")).toBeInTheDocument();
-    expect(within(kpi("No-show y cancelaciones")).getByText("50 % del día")).toBeInTheDocument();
-    expect(within(kpi("No-show y cancelaciones")).getByText("Revisar")).toBeInTheDocument();
+const esperarKpis = () =>
+  screen.findByText(COPY_REPORTES.kpis.reservas, {
+    selector: ".panel-kpi__label",
   });
 
-  it("recalcula los KPI al cambiar de fecha", () => {
+describe("Reportes del panel contra /panel/reportes", () => {
+  it("pinta los KPI con las métricas del servidor", async () => {
     montar();
+    await esperarKpis();
 
-    fireEvent.change(screen.getByLabelText("Fecha"), {
-      target: { value: ayer },
-    });
+    expect(within(kpi(COPY_REPORTES.kpis.reservas)).getByText("7")).toBeInTheDocument();
+    expect(
+      within(kpi(COPY_REPORTES.kpis.reservas)).getByText(COPY_REPORTES.delta(7)),
+    ).toBeInTheDocument();
 
-    expect(within(kpi("Reservas de hoy")).getByText("1")).toBeInTheDocument();
-    expect(within(kpi("No-show y cancelaciones")).getByText("0 de 1")).toBeInTheDocument();
+    expect(
+      within(kpi(COPY_REPORTES.kpis.comensales)).getByText("20"),
+    ).toBeInTheDocument();
+
+    // Ocupación calculada por el servidor (12 mesas activas, turnos del seeder).
+    expect(
+      within(kpi(COPY_REPORTES.kpis.ocupacion)).getByText("4 % · 6 %"),
+    ).toBeInTheDocument();
+
+    expect(
+      within(kpi(COPY_REPORTES.kpis.noShow)).getByText("0 de 7"),
+    ).toBeInTheDocument();
+    expect(
+      within(kpi(COPY_REPORTES.kpis.noShow)).getByText(
+        COPY_REPORTES.noShowDetalle(0),
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(kpi(COPY_REPORTES.kpis.noShow)).queryByText("Revisar"),
+    ).not.toBeInTheDocument();
+
+    // La línea de capacidad del prototipo se reemplaza por las mesas activas.
+    expect(
+      screen.getByText(COPY_REPORTES.mesasActivas(12)),
+    ).toBeInTheDocument();
+
+    // El gráfico también sale del servidor: nada de simulación local.
+    expect(
+      screen.getByRole("img", { name: "Almuerzo: 4 % de ocupación" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: "Cena: 6 % de ocupación" }),
+    ).toBeInTheDocument();
   });
 
-  it("dibuja el gráfico con una cifra por turno y el vacío del día sin reservas", () => {
+  it("repregunta al servidor al cambiar de fecha y muestra el vacío", async () => {
     montar();
+    await esperarKpis();
 
-    expect(
-      screen.getByRole("img", { name: /Almuerzo: \d+ % de ocupación/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("img", { name: /Cena: \d+ % de ocupación/ }),
-    ).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText("Fecha"), {
+    fireEvent.change(screen.getByLabelText(COPY_REPORTES.fecha), {
       target: { value: "2024-01-01" },
     });
 
-    expect(screen.getByText("Sin reservas para esta fecha")).toBeInTheDocument();
-    expect(screen.getByText("No hay reservas registradas")).toBeInTheDocument();
-  });
-
-  it("confirma una reserva pendiente desde el listado", async () => {
-    montar();
-    const usuario = userEvent.setup();
-
-    await usuario.click(screen.getByRole("button", { name: "Confirmar" }));
-
-    expect(screen.getByText("Reserva confirmada")).toBeInTheDocument();
     await waitFor(() => {
       expect(
-        estadoReservasGuardado().reservas.find((item) => item.folio === "HRK-9002")
-          .estado,
-      ).toBe("confirmada");
+        within(kpi(COPY_REPORTES.kpis.reservas)).getByText("0"),
+      ).toBeInTheDocument();
+    });
+    expect(
+      within(kpi(COPY_REPORTES.kpis.reservas)).getByText(COPY_REPORTES.delta(0)),
+    ).toBeInTheDocument();
+    expect(
+      within(kpi(COPY_REPORTES.kpis.noShow)).getByText("0 de 0"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Sin reservas para esta fecha")).toBeInTheDocument();
+
+    expect(
+      await screen.findByText(COPY_REPORTES.vacioTitulo),
+    ).toBeInTheDocument();
+    expect(screen.getByText(COPY_REPORTES.vacioTexto)).toBeInTheDocument();
+  });
+
+  it("dibuja la serie diaria del rango y la recarga al cambiar de tramo", async () => {
+    montar();
+
+    expect(
+      await screen.findByRole("img", {
+        name: COPY_REPORTES.serieReservas(hoy, 7),
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: COPY_REPORTES.serieReservas(ayer, 0) }),
+    ).toBeInTheDocument();
+    expect(barrasSerie()).toHaveLength(7);
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "30 días" }));
+
+    await waitFor(() => expect(barrasSerie()).toHaveLength(30));
+  });
+
+  it("pinta el 422 del rango y se recupera al reintentar", async () => {
+    server.use(
+      http.get(`${base}/panel/reportes/rango`, () =>
+        HttpResponse.json(
+          {
+            message: "Los datos enviados no son válidos.",
+            errors: { hasta: ["El rango no puede pasar de 366 días."] },
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    montar();
+
+    // El mensaje del servidor se pinta tal cual, sin traducción de la vista.
+    expect(
+      await screen.findByText("El rango no puede pasar de 366 días."),
+    ).toBeInTheDocument();
+
+    server.use(...handlersPanel);
+    await userEvent.setup().click(
+      screen.getByRole("button", { name: COPY_REPORTES.reintentar }),
+    );
+
+    expect(
+      await screen.findByRole("img", {
+        name: COPY_REPORTES.serieReservas(hoy, 7),
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("lista las reservas del día desde el servidor y confirma con el API", async () => {
+    montar();
+
+    const fila = (await screen.findByText("Jorge Mendoza")).closest(
+      ".panel-reportes__fila",
+    );
+    expect(within(fila).getByText("Por confirmar")).toBeInTheDocument();
+
+    await userEvent.setup().click(
+      within(fila).getByRole("button", { name: COPY_REPORTES.confirmar }),
+    );
+
+    expect(await screen.findByText("Reserva confirmada")).toBeInTheDocument();
+    await waitFor(() => {
+      const actualizada = screen
+        .getByText("Jorge Mendoza")
+        .closest(".panel-reportes__fila");
+      expect(within(actualizada).getByText("Confirmada")).toBeInTheDocument();
+      expect(
+        within(actualizada).queryByRole("button", {
+          name: COPY_REPORTES.confirmar,
+        }),
+      ).not.toBeInTheDocument();
     });
   });
 
-  it("enlaza Detalle y Ver todas con la fecha", async () => {
+  it("pagina la lista del día con la meta del servidor", async () => {
     montar();
 
-    const fila = screen
-      .getByText("Lucía Ramírez")
-      .closest(".panel-reportes__fila");
-    expect(within(fila).getByRole("link", { name: "Detalle" })).toHaveAttribute(
-      "href",
-      "/panel/reservas/HRK-9001",
+    expect(await screen.findByText("Lucía Ramírez")).toBeInTheDocument();
+    // 8 reservas hoy con 6 por página: la segunda hoja la resuelve el API.
+    expect(screen.getByText(COPY_RESERVAS.pagina(1, 2))).toBeInTheDocument();
+    expect(screen.queryByText("Rocío Vega")).not.toBeInTheDocument();
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: COPY_RESERVAS.siguiente }));
+
+    expect(await screen.findByText("Rocío Vega")).toBeInTheDocument();
+    expect(screen.getByText(COPY_RESERVAS.pagina(2, 2))).toBeInTheDocument();
+  });
+
+  it("muestra el error de red con reintentar y se recupera", async () => {
+    server.use(http.get(`${base}/panel/reportes`, () => HttpResponse.error()));
+    montar();
+
+    expect(
+      await screen.findByText(COPY_REPORTES.errorTitulo),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(COPY_REPORTES.kpis.reservas, {
+        selector: ".panel-kpi__label",
+      }),
+    ).not.toBeInTheDocument();
+
+    server.use(...handlersPanel);
+    await userEvent.setup().click(
+      screen.getByRole("button", { name: COPY_REPORTES.reintentar }),
     );
 
-    await userEvent.setup().click(screen.getByRole("link", { name: "Ver todas" }));
-    expect(
-      screen.getByText(`destino {"fecha":"${hoy}"}`),
-    ).toBeInTheDocument();
+    await esperarKpis();
+    expect(within(kpi(COPY_REPORTES.kpis.reservas)).getByText("7")).toBeInTheDocument();
+  });
+
+  it("vuelve al login cuando la sesión no tiene permiso (403)", async () => {
+    server.use(
+      http.get(`${base}/panel/reportes`, () =>
+        HttpResponse.json({ message: "No tienes permiso." }, { status: 403 }),
+      ),
+    );
+    montar();
+
+    expect(await screen.findByText("Pantalla de login")).toBeInTheDocument();
   });
 });

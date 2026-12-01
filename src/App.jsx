@@ -6,9 +6,7 @@ import { ScrollToTop } from "@/components/ScrollToTop";
 import { ClienteLayout } from "@/layout/ClienteLayout";
 import { PanelLayout } from "@/layout/PanelLayout";
 import { PublicLayout } from "@/layout/PublicLayout";
-import { CartaProvider } from "@/store/CartaProvider";
 import { CuentaProvider } from "@/store/CuentaProvider";
-import { MesasProvider } from "@/store/MesasProvider";
 import { ReservasProvider } from "@/store/ReservasProvider";
 import { SiteProvider } from "@/store/SiteProvider";
 
@@ -31,8 +29,10 @@ import { ReservaDatos } from "@/views/cliente/ReservaDatos";
 import { Calendario } from "@/views/panel/Calendario";
 import { Carta as CartaPanel } from "@/views/panel/Carta";
 import { Categorias } from "@/views/panel/Categorias";
+import { Horarios } from "@/views/panel/Horarios";
 import { Mesas } from "@/views/panel/Mesas";
 import { PlatoEditar } from "@/views/panel/PlatoEditar";
+import { Promociones as PromocionesPanel } from "@/views/panel/Promociones";
 import { Reportes } from "@/views/panel/Reportes";
 import { ReservaDetalle } from "@/views/panel/ReservaDetalle";
 import { ReservaNueva } from "@/views/panel/ReservaNueva";
@@ -53,15 +53,10 @@ const ClienteScope = () => (
   </CuentaProvider>
 );
 
+// El panel lee todo del API con el token de la sesion: solo necesita la cuenta.
 const PanelScope = () => (
   <CuentaProvider>
-    <ReservasProvider>
-      <MesasProvider>
-        <CartaProvider>
-          <Outlet />
-        </CartaProvider>
-      </MesasProvider>
-    </ReservasProvider>
+    <Outlet />
   </CuentaProvider>
 );
 
@@ -130,6 +125,8 @@ const App = () => (
           <Route path="/panel/carta/categorias" element={<Categorias />} />
           <Route path="/panel/carta/nueva" element={<PlatoEditar />} />
           <Route path="/panel/carta/:platoId" element={<PlatoEditar />} />
+          <Route path="/panel/promociones" element={<PromocionesPanel />} />
+          <Route path="/panel/horarios" element={<Horarios />} />
           <Route path="/panel/reportes" element={<Reportes />} />
           <Route path="/panel/usuarios" element={<Usuarios />} />
         </Route>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { EstadoReserva, Paginacion, PanelEncabezado } from "@/components/panel";
@@ -8,8 +8,11 @@ import { hoyISO } from "@/lib/horario";
 import { ESTADOS_FILTRO, TURNOS_FILTRO } from "@/lib/panel";
 import { fechaLargaConAnio } from "@/lib/reservas";
 
-import { descargarCsvReservasPanel, tokenPanel } from "./api";
+import { descargarCsvReservasPanel, listarCambiosPanel, tokenPanel } from "./api";
 import { useRecursoPanel } from "./useRecursoPanel";
+
+/** Cada cuánto se pregunta al servidor si hubo cambios (bien bajo 120 req/min). */
+const INTERVALO_CAMBIOS_MS = 30000;
 
 const textoMesa = (reserva) =>
   reserva.mesa
@@ -23,6 +26,11 @@ const textoMesa = (reserva) =>
  * (cada celda muestra su `data-label`). Los filtros y la paginación los
  * resuelve el servidor: la vista pinta `data`, `meta` y `meta.resumen`, y
  * ofrece reintentar si la carga falla (estado que el prototipo no alcanzaba).
+ *
+ * Después de la primera carga la lista se refresca sola: cada 30 s pregunta
+ * `GET /panel/cambios?desde` y vuelve a pedir la página si alguien más tocó
+ * una reserva o una mesa. Un fallo del refresco se ignora en silencio (la
+ * vista sigue mostrando lo que ya tenía) y el siguiente tick reintenta.
  */
 export const Reservas = () => {
   const ubicacion = useLocation();
@@ -79,6 +87,58 @@ export const Reservas = () => {
   const reservas = datos?.data ?? [];
   const meta = datos?.meta ?? null;
   const total = meta?.total ?? 0;
+  const hayDatos = Boolean(datos);
+
+  // Ancla del polling: el instante de la última carga exitosa. Se usa "ahora"
+  // y no el `actualizado_en` máximo de la página porque la página trae solo una
+  // página de filas: un cambio en otra fila quedaría fuera de `desde` para
+  // siempre. Al avanzar el ancla en cada carga, un cambio que llegue mientras
+  // la petición está en vuelo se recupera igual en el tick siguiente.
+  const desde = useRef(null);
+  useEffect(() => {
+    if (datos) desde.current = new Date().toISOString();
+  }, [datos]);
+
+  useEffect(() => {
+    if (!hayDatos) return undefined;
+    let intervalo = null;
+
+    const consultar = async () => {
+      const anterior = desde.current;
+      if (!anterior) return;
+      try {
+        const respuesta = await listarCambiosPanel(tokenPanel(), anterior);
+        if ((respuesta?.cambios ?? []).length === 0) return;
+        // `actualizado_en` puede venir con el reloj del servidor: manda la
+        // recarga, no el payload (la lista se vuelve a pedir entera).
+        await recargar();
+      } catch {
+        // Silencio deliberado: el refresco nunca rompe ni vacía la vista.
+      }
+    };
+
+    const arrancar = () => {
+      if (intervalo !== null) return;
+      intervalo = window.setInterval(consultar, INTERVALO_CAMBIOS_MS);
+    };
+    const detener = () => {
+      if (intervalo === null) return;
+      window.clearInterval(intervalo);
+      intervalo = null;
+    };
+    // Una pestaña oculta no consulta: el refresco es para quien está mirando.
+    const alCambiarVisibilidad = () => {
+      if (document.hidden) detener();
+      else arrancar();
+    };
+
+    if (!document.hidden) arrancar();
+    document.addEventListener("visibilitychange", alCambiarVisibilidad);
+    return () => {
+      detener();
+      document.removeEventListener("visibilitychange", alCambiarVisibilidad);
+    };
+  }, [hayDatos, recargar]);
 
   const hayFiltros = texto !== "" || turno !== "todos" || estado !== "todas";
   const limpiar = () => {

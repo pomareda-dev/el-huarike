@@ -1,28 +1,20 @@
 import { MemoryRouter } from "react-router-dom";
 import { render } from "@testing-library/react";
 
-import { CartaProvider } from "@/store/CartaProvider";
 import { CuentaProvider } from "@/store/CuentaProvider";
-import { MesasProvider } from "@/store/MesasProvider";
 import { ReservasProvider } from "@/store/ReservasProvider";
 
 /**
- * Monta una vista del area de cliente con router, cuentas, reservas, mesas y
- * carta, como lo hace `App`. Los estados iniciales permiten arrancar con datos
- * conocidos.
+ * Monta una vista del area de cliente con router, cuentas y reservas, como lo
+ * hace `App` (las vistas de cliente ya no consumen los stores de mesas/carta:
+ * leen el API; las opciones `mesas`/`carta` que pasen las llamadas existentes
+ * simplemente se ignoran).
  */
-export const renderCliente = (
-  ui,
-  { route = "/", cuenta = null, reservas = null, mesas = null, carta = null } = {},
-) =>
+export const renderCliente = (ui, { route = "/", cuenta = null, reservas = null } = {}) =>
   render(
     <MemoryRouter initialEntries={[route]}>
       <CuentaProvider valorInicial={cuenta}>
-        <ReservasProvider valorInicial={reservas}>
-          <MesasProvider valorInicial={mesas}>
-            <CartaProvider valorInicial={carta}>{ui}</CartaProvider>
-          </MesasProvider>
-        </ReservasProvider>
+        <ReservasProvider valorInicial={reservas}>{ui}</ReservasProvider>
       </CuentaProvider>
     </MemoryRouter>,
   );

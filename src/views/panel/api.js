@@ -174,3 +174,180 @@ export async function descargarCsvReservasPanel(token, query = {}) {
   enlace.click();
   URL.revokeObjectURL(enlace.href);
 }
+
+// ── Fase 3: calendario, reportes y cambios ───────────────────────────
+
+/** Calendario mensual: `{ anio, mes, celdas }` (42 celdas, lunes primero). */
+export const listarCalendarioPanel = (token, { anio, mes }) =>
+  apiFetch("panel/calendario", { token, query: { anio, mes } });
+
+/** Calendario semanal: `{ fecha, desde, hasta, celdas }` desde el lunes. */
+export const listarSemanaPanel = (token, fecha) =>
+  apiFetch("panel/calendario/semana", { token, query: { fecha } });
+
+/** Métricas del día (sin `fecha`, el servidor responde con hoy). */
+export const verReportesPanel = (token, fecha) =>
+  apiFetch("panel/reportes", { token, query: fecha ? { fecha } : {} });
+
+/** Serie diaria para el gráfico; un rango >366 días → `422` del servidor. */
+export const verRangoPanel = (token, { desde, hasta }) =>
+  apiFetch("panel/reportes/rango", { token, query: { desde, hasta } });
+
+/** Cambios para el polling: `{ desde, cambios }`. */
+export const listarCambiosPanel = (token, desde) =>
+  apiFetch("panel/cambios", { token, query: { desde } });
+
+/**
+ * Disponibilidad por franja del día (endpoint público, sin token) para el
+ * panel del día del calendario: `slots[{hora, turno, estado, mesas_libres,
+ * resumen, pico}]`. El estado lo calcula el servidor; el panel solo lo pinta.
+ */
+export const verDisponibilidad = (fecha, personas) =>
+  apiFetch("disponibilidad", { query: { fecha, personas } });
+
+// ── Fase 3: usuarios ─────────────────────────────────────────────────
+
+/** Usuarios filtrados y paginados: `{ data, meta }` (meta sin resumen). */
+export const listarUsuariosPanel = (token, query) =>
+  apiFetch("panel/usuarios", { token, query });
+
+/** Totales del header de usuarios: `{ total, administradores, inactivas }`. */
+export const verResumenUsuariosPanel = (token) =>
+  apiFetch("panel/usuarios/resumen", { token });
+
+/** Crea una cuenta (cliente o admin); el id lo asigna el servidor. */
+export const crearUsuarioPanel = (token, cuerpo) =>
+  apiFetch("panel/usuarios", { metodo: "POST", cuerpo, token });
+
+/** Edita nombre, correo, teléfono y rol de una cuenta. */
+export const editarUsuarioPanel = (token, id, cuerpo) =>
+  apiFetch(`panel/usuarios/${id}`, { metodo: "PUT", cuerpo, token });
+
+/** Activa la cuenta. */
+export const activarUsuarioPanel = (token, id) =>
+  apiFetch(`panel/usuarios/${id}/activar`, { metodo: "PATCH", token });
+
+/**
+ * Desactiva la cuenta y revoca sus tokens; el servidor aplica las guardas
+ * R1 (propia) y R2 (último admin) y responde `409` con su `motivo`.
+ */
+export const desactivarUsuarioPanel = (token, id) =>
+  apiFetch(`panel/usuarios/${id}/desactivar`, { metodo: "PATCH", token });
+
+/** Cambia el rol respetando la guarda del último admin activo. */
+export const cambiarRolUsuarioPanel = (token, id, rol) =>
+  apiFetch(`panel/usuarios/${id}/rol`, { metodo: "PATCH", cuerpo: { rol }, token });
+
+/** Descarga el CSV de usuarios con el token (blob + `<a download>`). */
+export async function descargarCsvUsuariosPanel(token) {
+  let respuesta;
+  try {
+    respuesta = await fetch(`${urlApi()}/panel/usuarios/export.csv`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    throw new ApiError({ status: 0 });
+  }
+
+  if (!respuesta.ok) {
+    let cuerpo = {};
+    try {
+      cuerpo = await respuesta.json();
+    } catch {
+      // cuerpo vacío: ApiError ya trae mensaje por estado
+    }
+    throw ApiError.desdeRespuesta(respuesta.status, cuerpo);
+  }
+
+  const blob = await respuesta.blob();
+  const enlace = document.createElement("a");
+  enlace.href = URL.createObjectURL(blob);
+  enlace.download = "usuarios.csv";
+  enlace.click();
+  URL.revokeObjectURL(enlace.href);
+}
+
+// ── Fase 3: promociones ──────────────────────────────────────────────
+
+/** Todas las promociones, incluidas inactivas: `{ promociones }`. */
+export const listarPromocionesPanel = (token) =>
+  apiFetch("panel/promociones", { token });
+
+/** Crea una promoción; el slug lo deriva el servidor del nombre. */
+export const crearPromocionPanel = (token, cuerpo) =>
+  apiFetch("panel/promociones", { metodo: "POST", cuerpo, token });
+
+/** Edita, destaca o activa/desactiva una promoción. */
+export const editarPromocionPanel = (token, id, cuerpo) =>
+  apiFetch(`panel/promociones/${id}`, { metodo: "PUT", cuerpo, token });
+
+/** Borra una promoción (soft-delete). */
+export const borrarPromocionPanel = (token, id) =>
+  apiFetch(`panel/promociones/${id}`, { metodo: "DELETE", token });
+
+/** Sube la foto de una promoción (multipart, campo `foto`, ≤4 MB). */
+export async function subirFotoPromocionPanel(token, promocionId, archivo) {
+  const cuerpo = new FormData();
+  cuerpo.append("foto", archivo);
+
+  let respuesta;
+  try {
+    respuesta = await fetch(`${urlApi()}/panel/promociones/${promocionId}/foto`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: cuerpo,
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch {
+    throw new ApiError({ status: 0 });
+  }
+
+  let datos = {};
+  try {
+    datos = await respuesta.json();
+  } catch {
+    // cuerpo no JSON: queda el error por estado
+  }
+
+  if (!respuesta.ok) throw ApiError.desdeRespuesta(respuesta.status, datos);
+  return { foto: datos.foto };
+}
+
+// ── Fase 3: horarios y turnos ────────────────────────────────────────
+
+/** Todas las franjas de atención, incluidas inactivas: `{ horarios }`. */
+export const listarHorariosPanel = (token) =>
+  apiFetch("panel/horarios", { token });
+
+/** Crea una franja de atención (`dias` 0–6, `abre`/`cierra` HH:MM). */
+export const crearHorarioPanel = (token, cuerpo) =>
+  apiFetch("panel/horarios", { metodo: "POST", cuerpo, token });
+
+/** Edita o activa/desactiva una franja. */
+export const editarHorarioPanel = (token, id, cuerpo) =>
+  apiFetch(`panel/horarios/${id}`, { metodo: "PUT", cuerpo, token });
+
+/** Borra una franja; el servidor la rechaza si tiene reservas futuras. */
+export const borrarHorarioPanel = (token, id) =>
+  apiFetch(`panel/horarios/${id}`, { metodo: "DELETE", token });
+
+/** Todos los turnos, incluidos inactivos: `{ turnos }`. */
+export const listarTurnosPanel = (token) =>
+  apiFetch("panel/turnos", { token });
+
+/** Crea un turno (id slug string, slots únicos y ordenados). */
+export const crearTurnoPanel = (token, cuerpo) =>
+  apiFetch("panel/turnos", { metodo: "POST", cuerpo, token });
+
+/** Edita slots o activa/desactiva un turno (id string en la ruta). */
+export const editarTurnoPanel = (token, id, cuerpo) =>
+  apiFetch(`panel/turnos/${encodeURIComponent(id)}`, {
+    metodo: "PUT",
+    cuerpo,
+    token,
+  });
+
+/** Borra un turno; el servidor lo rechaza si tiene reservas futuras. */
+export const borrarTurnoPanel = (token, id) =>
+  apiFetch(`panel/turnos/${encodeURIComponent(id)}`, { metodo: "DELETE", token });
