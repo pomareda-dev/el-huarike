@@ -223,6 +223,21 @@ export const COPY_MESAS = {
   exitoCrear: "Mesa agregada",
   exitoEditar: "Mesa actualizada",
   exitoEstado: "Disponibilidad de la mesa actualizada",
+  cargando: "Cargando mesas…",
+  errorTitulo: "No pudimos cargar las mesas",
+  errorTexto:
+    "El servidor no respondió. Puedes reintentar; si sigue fallando, revisa tu conexión.",
+  reintentar: "Reintentar",
+  vacioTitulo: "Todavía no hay mesas",
+  vacioTexto:
+    "Crea la primera mesa para que el panel pueda asignar reservas.",
+  vacioZona: "No hay mesas en esta zona",
+  borrar: "Borrar",
+  confirmarBorrar: (numero) => `¿Borrar la mesa ${numero}?`,
+  borrarTexto:
+    "La mesa desaparece del panel. El servidor rechaza el borrado si tiene reservas activas.",
+  borrarConfirmar: "Borrar mesa",
+  exitoBorrar: "Mesa borrada",
 };
 
 export const COPY_CARTA = {

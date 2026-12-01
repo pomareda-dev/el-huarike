@@ -47,6 +47,26 @@ export const editarReservaPanel = (token, folio, cuerpo) =>
 /** Mesas del salón para el select del alta: `{ mesas, asientos_activos }`. */
 export const listarMesasPanel = (token) => apiFetch("panel/mesas", { token });
 
+/** Crea una mesa; el número lo asigna el servidor. */
+export const crearMesaPanel = (token, cuerpo) =>
+  apiFetch("panel/mesas", { metodo: "POST", cuerpo, token });
+
+/** Edita zona o capacidad de una mesa. */
+export const editarMesaPanel = (token, id, cuerpo) =>
+  apiFetch(`panel/mesas/${id}`, { metodo: "PUT", cuerpo, token });
+
+/** Activa la mesa para que vuelva a recibir reservas. */
+export const activarMesaPanel = (token, id) =>
+  apiFetch(`panel/mesas/${id}/activar`, { metodo: "PATCH", token });
+
+/** Desactiva la mesa sin borrar sus reservas existentes. */
+export const desactivarMesaPanel = (token, id) =>
+  apiFetch(`panel/mesas/${id}/desactivar`, { metodo: "PATCH", token });
+
+/** Borra una mesa; el servidor la rechaza si tiene reservas activas. */
+export const borrarMesaPanel = (token, id) =>
+  apiFetch(`panel/mesas/${id}`, { metodo: "DELETE", token });
+
 /**
  * Descarga el CSV de reservas con el token (blob + `<a download>`): un
  * `<a href>` directo no llevaría el header de autorización. Los fallos se

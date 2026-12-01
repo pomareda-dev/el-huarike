@@ -137,15 +137,54 @@ const reservasBase = () => [
 
 let reservasFixturas = reservasBase();
 
-/** Devuelve las fixturas a las ocho reservas de hoy. */
+/** Copia mutable de las mesas del seeder para los handlers de mutación. */
+let mesasFixturas = MESAS_PANEL.map((mesa) => ({ ...mesa }));
+
+/** Devuelve las fixturas a las ocho reservas de hoy y las 12 mesas. */
 export const reiniciarFixturasPanel = () => {
   reservasFixturas = reservasBase();
+  mesasFixturas = MESAS_PANEL.map((mesa) => ({ ...mesa }));
 };
 
 /** Siembra un conjunto propio de reservas (forma del API) para un test. */
 export const sembrarReservasPanel = (reservas) => {
   reservasFixturas = [...reservas];
 };
+
+/** Siembra un conjunto propio de mesas (forma del API) para un test. */
+export const sembrarMesasPanel = (mesas) => {
+  mesasFixturas = mesas.map((mesa) => ({ ...mesa }));
+};
+
+/** Asientos de las mesas activas, como los calcula el servidor. */
+const asientosActivosFixtura = () =>
+  mesasFixturas
+    .filter((mesa) => mesa.activa)
+    .reduce((suma, mesa) => suma + (Number(mesa.capacidad) || 0), 0);
+
+const porIdMesa = (id) =>
+  mesasFixturas.find((mesa) => mesa.id === Number(id)) ?? null;
+
+/** Validación de zona/capacidad igual que el servidor (422 por campo). */
+const validarCuerpoMesa = (cuerpo) => {
+  const errores = {};
+  if (!["Salón", "Terraza"].includes(cuerpo.zona)) {
+    errores.zona = ["La zona debe ser Salón o Terraza."];
+  }
+  const capacidad = Number(cuerpo.capacidad);
+  if (!capacidad || capacidad < 1 || capacidad > 8) {
+    errores.capacidad = ["La capacidad debe ser un número entre 1 y 8."];
+  }
+  return errores;
+};
+
+/** Regla del servidor: no se borra una mesa con reservas activas. */
+const mesaConReservas = (id) =>
+  reservasFixturas.some(
+    (reserva) =>
+      reserva.mesa?.id === Number(id) &&
+      !["cancelada", "no-show", "finalizada"].includes(reserva.estado),
+  );
 
 const normalizar = (texto) =>
   String(texto ?? "")
@@ -454,11 +493,86 @@ export const handlersPanel = [
   // GET panel/mesas — { mesas, asientos_activos }, forma vista en el deploy.
   http.get(`${base}/panel/mesas`, () =>
     HttpResponse.json({
-      mesas: MESAS_PANEL.map((mesa) => ({
+      mesas: mesasFixturas.map((mesa) => ({
         ...mesa,
         actualizado_en: `${hoyISO()}T02:04:59-05:00`,
       })),
-      asientos_activos: 38,
+      asientos_activos: asientosActivosFixtura(),
     }),
   ),
+
+  // POST panel/mesas — crea con el número siguiente; el server valida.
+  http.post(`${base}/panel/mesas`, async ({ request }) => {
+    const cuerpo = await request.json();
+    const errores = validarCuerpoMesa(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    const id = Math.max(0, ...mesasFixturas.map((mesa) => mesa.id)) + 1;
+    const mesa = {
+      id,
+      numero: Math.max(0, ...mesasFixturas.map((candidata) => candidata.numero)) + 1,
+      zona: cuerpo.zona,
+      capacidad: Number(cuerpo.capacidad),
+      activa: true,
+    };
+    mesasFixturas.push(mesa);
+    return HttpResponse.json({ data: mesa }, { status: 201 });
+  }),
+
+  // PUT panel/mesas/{id} — edita zona o capacidad.
+  http.put(`${base}/panel/mesas/:id`, async ({ params, request }) => {
+    const mesa = porIdMesa(params.id);
+    if (!mesa) return noEncontrado();
+    const cuerpo = await request.json();
+    const errores = validarCuerpoMesa(cuerpo);
+    if (Object.keys(errores).length > 0) {
+      return HttpResponse.json(
+        { message: "Los datos enviados no son válidos.", errors: errores },
+        { status: 422 },
+      );
+    }
+    Object.assign(mesa, {
+      zona: cuerpo.zona,
+      capacidad: Number(cuerpo.capacidad),
+      ...(cuerpo.activa !== undefined ? { activa: Boolean(cuerpo.activa) } : {}),
+    });
+    return HttpResponse.json({ data: mesa });
+  }),
+
+  // PATCH panel/mesas/{id}/activar — vuelve a recibir reservas.
+  http.patch(`${base}/panel/mesas/:id/activar`, ({ params }) => {
+    const mesa = porIdMesa(params.id);
+    if (!mesa) return noEncontrado();
+    mesa.activa = true;
+    return HttpResponse.json({ data: mesa });
+  }),
+
+  // PATCH panel/mesas/{id}/desactivar — no recibe reservas nuevas.
+  http.patch(`${base}/panel/mesas/:id/desactivar`, ({ params }) => {
+    const mesa = porIdMesa(params.id);
+    if (!mesa) return noEncontrado();
+    mesa.activa = false;
+    return HttpResponse.json({ data: mesa });
+  }),
+
+  // DELETE panel/mesas/{id} — 409 si tiene reservas activas.
+  http.delete(`${base}/panel/mesas/:id`, ({ params }) => {
+    const mesa = porIdMesa(params.id);
+    if (!mesa) return noEncontrado();
+    if (mesaConReservas(mesa.id)) {
+      return HttpResponse.json(
+        {
+          message: `La mesa ${mesa.numero} tiene reservas activas. Desactívala para que no reciba nuevas.`,
+          motivo: "mesa-con-reservas",
+        },
+        { status: 409 },
+      );
+    }
+    mesasFixturas = mesasFixturas.filter((candidata) => candidata.id !== mesa.id);
+    return HttpResponse.json({ message: "Mesa eliminada." });
+  }),
 ];
