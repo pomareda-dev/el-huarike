@@ -232,6 +232,8 @@ const platoApi = (id, categoriaId, nombre, precio, cambios = {}) => ({
   etiquetas: [],
   foto: null,
   disponible: true,
+  destacado: false,
+  destacado_posicion: null,
   ...cambios,
 });
 
@@ -243,7 +245,11 @@ export const CARTA_PANEL_BASE = () => [
     posicion: 1,
     activa: true,
     platos: [
-      platoApi(1, 1, "Cebiche clásico", 45, { etiquetas: ["Más pedido"] }),
+      platoApi(1, 1, "Cebiche clásico", 45, {
+        etiquetas: ["Más pedido"],
+        destacado: true,
+        destacado_posicion: 1,
+      }),
       platoApi(2, 1, "Cebiche mixto", 52, { etiquetas: ["Más pedido"] }),
       platoApi(4, 1, "Leche de tigre", 22, { etiquetas: ["Para compartir"] }),
       platoApi(3, 1, "Tiradito en ají amarillo", 46, {
@@ -257,7 +263,11 @@ export const CARTA_PANEL_BASE = () => [
     posicion: 2,
     activa: true,
     platos: [
-      platoApi(6, 2, "Causa crocante", 32, { foto: "storage/platos/causa.jpg" }),
+      platoApi(6, 2, "Causa crocante", 32, {
+        foto: "storage/platos/causa.jpg",
+        destacado: true,
+        destacado_posicion: 2,
+      }),
       platoApi(5, 2, "El marinero", 68, { etiquetas: ["Para compartir"] }),
       platoApi(7, 2, "Piqueo Huarike", 54, { etiquetas: ["Para compartir"] }),
     ],
@@ -1288,13 +1298,18 @@ export const handlersPanel = [
       etiquetas: cuerpo.etiquetas ?? [],
       foto: null,
       disponible: cuerpo.disponible !== false,
+      destacado: Boolean(cuerpo.destacado),
+      destacado_posicion:
+        cuerpo.destacado_posicion === undefined || cuerpo.destacado_posicion === null
+          ? null
+          : Number(cuerpo.destacado_posicion),
     };
     categoria.platos.push(plato);
     return HttpResponse.json({ data: plato }, { status: 201 });
   }),
 
-  // PUT panel/platos/{id} — edición (incluye toggle disponible y movimiento
-  // de categoría vía categoria_id).
+  // PUT panel/platos/{id} — edición (incluye toggle disponible, destacado y
+  // movimiento de categoría vía categoria_id).
   http.put(`${base}/panel/platos/:id`, async ({ params, request }) => {
     const { categoria: original, plato } = porIdPlato(params.id);
     if (!plato) return noEncontrado();
@@ -1315,6 +1330,17 @@ export const handlersPanel = [
       precio: Number(cuerpo.precio),
       ...(cuerpo.etiquetas !== undefined ? { etiquetas: cuerpo.etiquetas } : {}),
       ...(cuerpo.disponible !== undefined ? { disponible: Boolean(cuerpo.disponible) } : {}),
+      ...(cuerpo.destacado !== undefined
+        ? { destacado: Boolean(cuerpo.destacado) }
+        : {}),
+      ...(cuerpo.destacado_posicion !== undefined
+        ? {
+            destacado_posicion:
+              cuerpo.destacado_posicion === null
+                ? null
+                : Number(cuerpo.destacado_posicion),
+          }
+        : {}),
     });
     destino.platos.push(plato);
     return HttpResponse.json({ data: plato });

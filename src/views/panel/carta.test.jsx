@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { http, HttpResponse } from "msw";
@@ -17,6 +17,33 @@ beforeEach(() => {
   conTokenPanel();
   server.use(...handlersPanel);
 });
+
+// Los listeners de MSW son globales al servidor: cada test deja el suyo limpio.
+afterEach(() => {
+  server.events.removeAllListeners();
+});
+
+/** Registra método, URL y cuerpo (JSON) de cada petición de la vista al API. */
+const registrarPeticiones = () => {
+  const peticiones = [];
+  server.events.on("request:start", ({ request }) => {
+    peticiones.push({
+      metodo: request.method,
+      url: new URL(request.url),
+      cuerpo: request
+        .clone()
+        .json()
+        .catch(() => null),
+    });
+  });
+  return peticiones;
+};
+
+const edicionDePlato = (peticiones, platoId) =>
+  peticiones.filter(
+    ({ metodo, url }) =>
+      metodo === "PUT" && url.pathname.endsWith(`/panel/platos/${platoId}`),
+  );
 
 const montar = () =>
   renderPanel(<Carta />, {
@@ -112,6 +139,78 @@ describe("Carta del panel contra /panel/carta", () => {
     expect(
       within(filaDe("Cebiche clásico")).getAllByText("Agotado").length,
     ).toBeGreaterThan(0);
+  });
+
+  it("muestra en cada fila si el plato está destacado", async () => {
+    montar();
+    await screen.findByText("12 platos en 4 categorías · 11 disponibles · 1 agotado");
+
+    expect(
+      screen.getByRole("switch", { name: "Destacado de Cebiche clásico" }),
+    ).toBeChecked();
+    expect(
+      within(filaDe("Cebiche clásico")).getAllByText("Destacado").length,
+    ).toBeGreaterThan(0);
+
+    expect(
+      screen.getByRole("switch", { name: "Destacado de Cebiche mixto" }),
+    ).not.toBeChecked();
+    expect(within(filaDe("Cebiche mixto")).queryAllByText("Destacado")).toHaveLength(
+      0,
+    );
+  });
+
+  it("destaca un plato vía PUT y actualiza la fila", async () => {
+    montar();
+    const usuario = userEvent.setup();
+    const peticiones = registrarPeticiones();
+    await screen.findByText("12 platos en 4 categorías · 11 disponibles · 1 agotado");
+
+    await usuario.click(
+      screen.getByRole("switch", { name: "Destacado de Cebiche mixto" }),
+    );
+
+    expect(
+      await screen.findByText("Destacado del plato actualizado"),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("switch", { name: "Destacado de Cebiche mixto" }),
+      ).toBeChecked(),
+    );
+    expect(
+      within(filaDe("Cebiche mixto")).getAllByText("Destacado").length,
+    ).toBeGreaterThan(0);
+
+    const [edicion] = edicionDePlato(peticiones, 2);
+    expect(edicion).toBeDefined();
+    // Un solo PUT con el cuerpo completo del plato: el flag viaja y el resto
+    // de los campos del contrato se reenvía tal como llegó del servidor.
+    expect(await edicion.cuerpo).toMatchObject({
+      nombre: "Cebiche mixto",
+      precio: 52,
+      disponible: true,
+      destacado: true,
+    });
+  });
+
+  it("quita el destacado de un plato vía PUT", async () => {
+    montar();
+    const usuario = userEvent.setup();
+    await screen.findByText("12 platos en 4 categorías · 11 disponibles · 1 agotado");
+
+    await usuario.click(
+      screen.getByRole("switch", { name: "Destacado de Cebiche clásico" }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("switch", { name: "Destacado de Cebiche clásico" }),
+      ).not.toBeChecked(),
+    );
+    expect(
+      within(filaDe("Cebiche clásico")).queryAllByText("Destacado"),
+    ).toHaveLength(0);
   });
 
   it("duplica un plato vía POST y muestra la copia del servidor", async () => {
