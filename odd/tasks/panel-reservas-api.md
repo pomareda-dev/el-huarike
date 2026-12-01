@@ -37,15 +37,20 @@ solo cuando el usuario lo autorice tras revisar.
 
 | ID | Spec | Ruta | Commit |
 |---|---|---|---|
-| T0 Preparación: smoke script + corrida anotada + fixtures MSW base | S8 | inline | — |
-| T1.1 Lista del día sobre `GET reservas` (filtros/paginación/meta/skeleton/vacío/error/403→login) | S1 | inline | — |
-| T1.2 Detalle sobre `GET reservas/{folio}` | S2 | inline | — |
-| T1.3 Confirmar/no-show/cancelar vía `PATCH estado` | S3 | inline | — |
-| T1.4 Alta telefónica vía `POST reservas` | S4 | inline | — |
-| T1.5 Edición vía `PUT|PATCH reservas/{folio}` | S5 | inline | — |
-| T1.6 Export CSV vía blob | S6 | inline | — |
-| T1.7 Tests MSW de reservas | S7 | inline | — |
-| T9 Cierre: suite + lint verdes, reporte | S9 | inline | — |
+| T0 Preparación: smoke script + corrida anotada + fixtures MSW base | S8 | inline | fe55f56 |
+| T1.1 Lista del día sobre `GET reservas` (filtros/paginación/meta/skeleton/vacío/error/403→login) | S1 | inline | 055d2c4 |
+| T1.2 Detalle sobre `GET reservas/{folio}` | S2 | inline | 5dbbba6 |
+| T1.3 Confirmar/no-show/cancelar vía `PATCH estado` | S3 | inline | 5dbbba6 |
+| T1.4 Alta telefónica vía `POST reservas` | S4 | inline | 5dbbba6 |
+| T1.5 Edición vía `PUT|PATCH reservas/{folio}` | S5 | inline | 5dbbba6 |
+| T1.6 Export CSV vía blob | S6 | inline | 055d2c4 |
+| T1.7 Tests MSW de reservas | S7 | inline | 055d2c4 + 5dbbba6 |
+| T9 Cierre: suite + lint verdes, reporte | S9 | inline | docs de cierre |
+
+Nota de rebanado: los tres commits superan el objetivo de ~400 líneas
+porque `handlers-panel.js` (464 líneas) y las vistas reescritas cuentan
+como líneas autoraadas completas, no incrementales. La forma de entrega
+(push + PR) la define el usuario al revisar.
 
 ## Log
 
@@ -61,3 +66,17 @@ solo cuando el usuario lo autorice tras revisar.
 - L3: hallazgo OpenAPI: `POST /panel/reservas` exige `mesa_id` (required), pese
   a que el plan lo marcaba opcional — manda el OpenAPI (regla del propio plan).
   El alta del panel requiere elegir mesa (o recibir 422 de `mesa_id`).
+- L4: verificación de cierre: `npm test` verde (35 archivos, 279 tests,
+  incluidos los 20 de reservas del panel) y `npm run lint` sin errores.
+  Smoke en vivo anotado en odd/tasks/evidencia/panel-smoke-fase1.txt:
+  login admin OK; mesas/carta/usuarios seedeados en el deploy pero CERO
+  reservas (DemoSeeder "solo local" no está en el deploy) — las vistas se
+  probaron también vacías.
+- L5: adaptaciones documentadas frente al prototipo: (a) el contador de
+  reservas del turno en la ayuda del filtro pasó a ser solo el nombre del
+  turno (el server no expone ese conteo sin un pedido extra); (b) la
+  sub-línea "Creada el…" del detalle se arma desde la entrada `creacion`
+  del `historial[]` (el recurso no trae `creada_en`); (c) el botón
+  "Exportar CSV" vive en el header de la lista (antes el CSV solo estaba
+  en Reportes, Fase 3); (d) el 404 del API llega con el cuerpo real
+  `{"message":"api.not_found"}` — la UI muestra su propio texto not-found.
