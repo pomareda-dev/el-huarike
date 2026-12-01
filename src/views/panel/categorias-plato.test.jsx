@@ -11,40 +11,12 @@ import {
   reiniciarFixturasPanel,
   sembrarCartaPanel,
 } from "@/test/handlers-panel";
-import { cuentaAdmin, conTokenPanel, estadoCartaGuardado, renderPanel } from "@/test/renderPanel";
+import { cuentaAdmin, conTokenPanel, renderPanel } from "@/test/renderPanel";
+import { Carta } from "./Carta";
 import { Categorias } from "./Categorias";
 import { PlatoEditar } from "./PlatoEditar";
 
 const base = urlApi();
-
-const plato = (id, nombre, categoria = {}) => ({
-  id,
-  nombre,
-  descripcion: `${nombre} de la casa`,
-  precio: 28,
-  etiquetas: [],
-  foto: "",
-  disponible: true,
-  ...categoria,
-});
-
-const carta = () => ({
-  version: 1,
-  categorias: [
-    {
-      id: "entradas",
-      nombre: "Entradas",
-      activa: true,
-      platos: [plato("cebiche-clasico", "Ceviche clásico", { precio: 45 })],
-    },
-    {
-      id: "fondos",
-      nombre: "Fondos",
-      activa: true,
-      platos: [plato("lomo-saltado", "Lomo saltado", { precio: 52 })],
-    },
-  ],
-});
 
 const App = () => (
   <Routes>
@@ -54,13 +26,6 @@ const App = () => (
     <Route path="/panel/carta/:platoId" element={<PlatoEditar />} />
   </Routes>
 );
-
-const montar = (route, valorCarta = carta()) =>
-  renderPanel(<App />, {
-    route,
-    cuenta: cuentaAdmin(),
-    carta: valorCarta,
-  });
 
 describe("Categorías de la carta contra /panel/categorias", () => {
   beforeEach(() => {
@@ -239,74 +204,139 @@ describe("Categorías de la carta contra /panel/categorias", () => {
   });
 });
 
-describe("Formulario de plato", () => {
-  it("precarga y guarda los cambios de un plato", async () => {
-    montar("/panel/carta/cebiche-clasico");
+describe("Formulario de plato contra /panel/platos", () => {
+  beforeEach(() => {
+    reiniciarFixturasPanel();
+    conTokenPanel();
+    server.use(...handlersPanel);
+  });
+
+  const montarPlato = (route) =>
+    renderPanel(<App />, { route, cuenta: cuentaAdmin() });
+
+  const campoPrecio = () => screen.getByLabelText(/Precio/);
+
+  const esperarFormulario = async (nombre) => {
+    const campoNombre = await screen.findByLabelText(/Nombre del plato/);
+    expect(campoNombre).toHaveValue(nombre);
+    return campoNombre;
+  };
+
+  it("precarga el plato del servidor y guarda el precio editado", async () => {
+    montarPlato("/panel/carta/1");
     const usuario = userEvent.setup();
 
-    expect(screen.getByLabelText(/Nombre del plato/)).toHaveValue("Ceviche clásico");
-    await usuario.clear(screen.getByLabelText(/Precio/));
-    await usuario.type(screen.getByLabelText(/Precio/), "50");
+    await esperarFormulario("Cebiche clásico");
+    await usuario.clear(campoPrecio());
+    await usuario.type(campoPrecio(), "50");
     await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
     expect(await screen.findByText("Lista de carta")).toBeInTheDocument();
-    await waitFor(() => {
-      expect(estadoCartaGuardado().categorias[0].platos[0]).toMatchObject({
-        nombre: "Ceviche clásico",
-        precio: 50,
-      });
-    });
   });
 
-  it("no guarda un precio inválido y enfoca el campo", async () => {
-    montar("/panel/carta/cebiche-clasico");
+  it("pinta el 422 del precio y se queda en el formulario", async () => {
+    montarPlato("/panel/carta/1");
     const usuario = userEvent.setup();
 
-    await usuario.clear(screen.getByLabelText(/Precio/));
+    await esperarFormulario("Cebiche clásico");
+    await usuario.clear(campoPrecio());
     await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
 
-    expect(screen.getByText("Escribe el precio del plato")).toBeInTheDocument();
-    expect(document.activeElement).toBe(screen.getByLabelText(/Precio/));
-    expect(estadoCartaGuardado().categorias[0].platos[0].precio).toBe(45);
+    expect(await screen.findByText("El precio debe ser mayor a 0.")).toBeInTheDocument();
+    expect(document.activeElement).toBe(campoPrecio());
+    expect(screen.queryByText("Lista de carta")).not.toBeInTheDocument();
+    expect(campoPrecio()).toHaveValue(null);
   });
 
-  it("crea un plato en la categoría elegida", async () => {
-    montar("/panel/carta/nueva");
+  it("pinta el 422 del nombre corto y enfoca el nombre", async () => {
+    montarPlato("/panel/carta/1");
     const usuario = userEvent.setup();
 
+    const campoNombre = await esperarFormulario("Cebiche clásico");
+    await usuario.clear(campoNombre);
+    await usuario.type(campoNombre, "ab");
+    await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+    expect(
+      await screen.findByText("El nombre del plato debe tener al menos 3 caracteres."),
+    ).toBeInTheDocument();
+    expect(document.activeElement).toBe(campoNombre);
+    expect(screen.queryByText("Lista de carta")).not.toBeInTheDocument();
+  });
+
+  it("crea un plato vía POST y vuelve a la carta", async () => {
+    const vista = montarPlato("/panel/carta/nueva");
+    const usuario = userEvent.setup();
+
+    await esperarFormulario("");
     await usuario.type(screen.getByLabelText(/Nombre del plato/), "Causa limeña");
-    await usuario.type(screen.getByLabelText(/Precio/), "28");
+    await usuario.type(campoPrecio(), "28");
     await usuario.click(screen.getByRole("button", { name: "Crear plato" }));
-
     expect(await screen.findByText("Lista de carta")).toBeInTheDocument();
-    await waitFor(() => {
-      const nuevos = estadoCartaGuardado().categorias[0].platos;
-      expect(nuevos.at(-1)).toMatchObject({
-        id: "causa-limena",
-        nombre: "Causa limeña",
-        precio: 28,
-        disponible: true,
-      });
-    });
+
+    vista.unmount();
+    renderPanel(<Carta />, { route: "/panel/carta", cuenta: cuentaAdmin() });
+
+    // El POST del servidor creó el plato en la primera categoría de la carta.
+    await screen.findByText("13 platos en 4 categorías · 12 disponibles · 1 agotado");
+    const grupo = screen.getByText("Cebiches y tiraditos").closest(".panel-carta__grupo");
+    expect(within(grupo).getAllByText("Causa limeña").length).toBeGreaterThan(0);
   });
 
-  it("mueve un plato de categoría al cambiar el select", async () => {
-    montar("/panel/carta/cebiche-clasico");
+  it("mueve el plato de categoría con el PUT y la carta lo muestra en Piqueos", async () => {
+    const vista = montarPlato("/panel/carta/1");
     const usuario = userEvent.setup();
 
-    await usuario.selectOptions(screen.getByLabelText(/Categoría/), "fondos");
+    await esperarFormulario("Cebiche clásico");
+    await usuario.selectOptions(screen.getByLabelText(/Categoría/), "Piqueos");
     await usuario.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    expect(await screen.findByText("Lista de carta")).toBeInTheDocument();
 
-    await waitFor(() => {
-      const guardada = estadoCartaGuardado().categorias;
-      expect(guardada[0].platos).toHaveLength(0);
-      expect(guardada[1].platos.map((item) => item.id)).toContain("cebiche-clasico");
-    });
+    vista.unmount();
+    renderPanel(<Carta />, { route: "/panel/carta", cuenta: cuentaAdmin() });
+
+    await screen.findByText("12 platos en 4 categorías · 11 disponibles · 1 agotado");
+    const grupo = screen.getByText("Piqueos").closest(".panel-carta__grupo");
+    expect(within(grupo).getAllByText("Cebiche clásico").length).toBeGreaterThan(0);
   });
 
-  it("avisa cuando el plato no existe", () => {
-    montar("/panel/carta/no-existe");
+  it("avisa cuando el plato no existe, solo después de cargar", async () => {
+    montarPlato("/panel/carta/999");
 
-    expect(screen.getByText("No encontramos ese plato")).toBeInTheDocument();
+    // Mientras la carta viaja, el formulario no puede afirmar que no existe.
+    expect(screen.queryByText("No encontramos ese plato")).not.toBeInTheDocument();
+    expect(await screen.findByText("No encontramos ese plato")).toBeInTheDocument();
+  });
+
+  it("borra el plato con confirmación y la carta queda con 11", async () => {
+    const vista = montarPlato("/panel/carta/12");
+    const usuario = userEvent.setup();
+
+    await esperarFormulario("Picarones");
+    await usuario.click(screen.getByRole("button", { name: "Borrar plato" }));
+    const dialogo = within(screen.getByRole("dialog"));
+    expect(dialogo.getByText("¿Borrar Picarones?")).toBeInTheDocument();
+    await usuario.click(dialogo.getByRole("button", { name: "Borrar plato" }));
+
+    expect(await screen.findByText("Lista de carta")).toBeInTheDocument();
+
+    vista.unmount();
+    renderPanel(<Carta />, { route: "/panel/carta", cuenta: cuentaAdmin() });
+
+    await screen.findByText("11 platos en 4 categorías · 10 disponibles · 1 agotado");
+    expect(screen.queryByText("Picarones")).not.toBeInTheDocument();
+  });
+
+  it("muestra el error de carga con reintentar y se recupera", async () => {
+    server.use(http.get(`${base}/panel/carta`, () => HttpResponse.error()));
+    montarPlato("/panel/carta/1");
+
+    expect(await screen.findByText("No pudimos cargar el plato")).toBeInTheDocument();
+
+    server.use(...handlersPanel);
+    const usuario = userEvent.setup();
+    await usuario.click(screen.getByRole("button", { name: "Reintentar" }));
+
+    await esperarFormulario("Cebiche clásico");
   });
 });

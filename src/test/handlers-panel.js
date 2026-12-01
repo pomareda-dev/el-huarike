@@ -751,6 +751,16 @@ export const handlersPanel = [
     return HttpResponse.json({ data: plato });
   }),
 
+  // DELETE panel/platos/{id} — quita el plato de su categoría.
+  http.delete(`${base}/panel/platos/:id`, ({ params }) => {
+    const { categoria, plato } = porIdPlato(params.id);
+    if (!plato) return noEncontrado();
+    categoria.platos = categoria.platos.filter(
+      (candidato) => candidato.id !== plato.id,
+    );
+    return HttpResponse.json({ message: "Plato eliminado." });
+  }),
+
   // POST panel/categorias — crea con posicion por defecto (max + 1).
   http.post(`${base}/panel/categorias`, async ({ request }) => {
     const cuerpo = await request.json();

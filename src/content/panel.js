@@ -300,6 +300,17 @@ export const COPY_PLATO = {
   cancelar: "Cancelar",
   exitoCrear: "Plato creado",
   exitoEditar: "Plato actualizado",
+  cargando: "Cargando el plato…",
+  errorTitulo: "No pudimos cargar el plato",
+  errorTexto:
+    "El servidor no respondió. Puedes reintentar; si sigue fallando, revisa tu conexión.",
+  reintentar: "Reintentar",
+  borrar: "Borrar plato",
+  confirmarBorrar: (nombre) => `¿Borrar ${nombre}?`,
+  borrarTexto:
+    "El plato desaparece de la carta y de la preorden del cliente. No se puede deshacer.",
+  borrarConfirmar: "Borrar plato",
+  exitoBorrar: "Plato borrado",
 };
 
 export const COPY_CATEGORIAS = {

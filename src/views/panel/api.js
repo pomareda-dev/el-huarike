@@ -78,6 +78,10 @@ export const crearPlatoPanel = (token, cuerpo) =>
 export const editarPlatoPanel = (token, id, cuerpo) =>
   apiFetch(`panel/platos/${id}`, { metodo: "PUT", cuerpo, token });
 
+/** Borra un plato de la carta. */
+export const borrarPlatoPanel = (token, id) =>
+  apiFetch(`panel/platos/${id}`, { metodo: "DELETE", token });
+
 /** Crea una categoría; la posición por defecto la resuelve el servidor. */
 export const crearCategoriaPanel = (token, cuerpo) =>
   apiFetch("panel/categorias", { metodo: "POST", cuerpo, token });
