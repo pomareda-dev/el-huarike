@@ -6,6 +6,7 @@ import { Button, Chip, EmptyState, Icon, Photo } from "@/components/ui";
 import { PREORDEN } from "@/content/cliente";
 import { cargarCartaCliente } from "@/lib/clienteApi";
 import { fechaLarga, soles, totalPreorden } from "@/lib/reservas";
+import { fotoUrl } from "@/services/foto";
 import { useReservas } from "@/store/reservasContexto";
 
 const normalizar = (texto) =>
@@ -36,7 +37,20 @@ export const Preorden = () => {
     let vigente = true;
     cargarCartaCliente()
       .then((respuesta) => {
-        if (vigente) setCategoriasActivas(respuesta.categorias ?? respuesta.data?.categorias ?? []);
+        if (!vigente) return;
+        const categorias =
+          respuesta.categorias ?? respuesta.data?.categorias ?? [];
+        // El API guarda rutas relativas ("storage/platos/abc.jpg"): hay que
+        // resolverlas contra su origen, como hace la carta pública.
+        setCategoriasActivas(
+          categorias.map((grupo) => ({
+            ...grupo,
+            platos: (grupo.platos ?? []).map((plato) => ({
+              ...plato,
+              foto: fotoUrl(plato.foto),
+            })),
+          })),
+        );
       })
       .catch((error) => vigente && setErrorCarta(error));
     return () => { vigente = false; };
