@@ -638,6 +638,7 @@
 
 .slot:disabled {
   cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .slot__estado {
