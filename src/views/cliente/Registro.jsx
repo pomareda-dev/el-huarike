@@ -31,7 +31,7 @@ const CAMPO_API = {
  * token que devuelve `auth/register`.
  */
 export const Registro = () => {
-  const { estaLogueado, registrar, entrarConDemo } = useCuenta();
+  const { estaLogueado, registrar } = useCuenta();
   const navegar = useNavigate();
   const ubicacion = useLocation();
   const destino = ubicacion.state?.desde ?? "/reservar";
@@ -162,18 +162,6 @@ export const Registro = () => {
     }
   };
 
-  const entrarConGoogle = async () => {
-    setErrores({});
-    setEnviando(true);
-    try {
-      await entrarConDemo();
-    } catch (error) {
-      manejarError(error);
-    } finally {
-      setEnviando(false);
-    }
-  };
-
   return (
     <AuthLayout titulo="Crear cuenta" pie={AUTH_REGISTRO.pieLegal}>
       <h1 className="auth__title">{AUTH_REGISTRO.titulo}</h1>
@@ -263,17 +251,6 @@ export const Registro = () => {
         </Button>
 
         <p className="auth__separador">o</p>
-
-        <Button
-          variante="secondary"
-          className="btn-block-brand"
-          type="button"
-          onClick={entrarConGoogle}
-          disabled={enviando}
-        >
-          {AUTH_REGISTRO.google}
-        </Button>
-        <p className="field__hint">{AUTH_REGISTRO.demoNota}</p>
 
         <p className="auth__cuenta">
           {AUTH_REGISTRO.preguntaCuenta}
