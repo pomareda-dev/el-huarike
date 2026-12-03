@@ -171,6 +171,23 @@ export const esFechaValida = (fechaISO, ahora = new Date()) => {
   return fechaISO >= hoyISO(ahora);
 };
 
+/**
+ * Una hora de reserva ya pasó: solo cuando la fecha es hoy y la hora es
+ * estrictamente anterior a la hora actual. Los días siguientes nunca la
+ * tienen pasada, porque todavía no ocurrieron.
+ */
+export const esHoraPasada = (hora, fechaISO, ahora = new Date()) => {
+  if (typeof hora !== "string" || typeof fechaISO !== "string") return false;
+  if (fechaISO !== hoyISO(ahora)) return false;
+
+  const partes = /^(\d{1,2}):(\d{2})$/.exec(hora);
+  if (!partes) return false;
+
+  const minutosHora = Number(partes[1]) * 60 + Number(partes[2]);
+  const minutosAhora = ahora.getHours() * 60 + ahora.getMinutes();
+  return minutosHora < minutosAhora;
+};
+
 /** Textos legibles de una fecha ISO corta. */
 export const formatearFecha = (fechaISO, opciones) => {
   const fecha = parsearFechaISO(fechaISO);

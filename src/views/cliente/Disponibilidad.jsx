@@ -9,7 +9,7 @@ import {
   cargarMesasDisponibles,
   cargarTurnos,
 } from "@/lib/clienteApi";
-import { hoyISO, sumarDias } from "@/lib/horario";
+import { esHoraPasada, hoyISO, sumarDias } from "@/lib/horario";
 import { fechaConDia, fechaLarga } from "@/lib/reservas";
 import { useReservas } from "@/store/reservasContexto";
 
@@ -46,6 +46,13 @@ export const Disponibilidad = () => {
     if (borrador.fecha !== fecha)
       actualizarBorrador({ fecha, hora: null, mesaId: null, mesa: null });
   }, [borrador.fecha, fecha, actualizarBorrador]);
+
+  // Una hora de hoy que ya pasó no se puede reservar: si el borrador trajo una
+  // desde una visita anterior, se limpia para no continuar hacia el pasado.
+  useEffect(() => {
+    if (fecha === hoy && hora && esHoraPasada(hora, fecha))
+      actualizarBorrador({ hora: null, mesaId: null, mesa: null });
+  }, [fecha, hoy, hora, actualizarBorrador]);
 
   useEffect(() => {
     let vigente = true;
@@ -215,12 +222,14 @@ export const Disponibilidad = () => {
                       const llena = ["ocupado", "lleno"].includes(
                         estadoDeSlot(registro),
                       );
+                      const pasada = esHoraPasada(opcion, fecha);
                       return (
                         <button
                           key={opcion}
                           type="button"
                           className={`slot ${hora === opcion ? "is-selected" : ""} ${llena ? "is-busy" : ""}`.trim()}
                           aria-pressed={hora === opcion}
+                          disabled={llena || pasada}
                           onClick={() => elegirHora(opcion)}
                         >
                           {opcion}

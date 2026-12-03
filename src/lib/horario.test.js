@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   esFechaValida,
+  esHoraPasada,
   estadoLocal,
   hoyISO,
   turnoDisponible,
@@ -9,6 +10,27 @@ import {
 
 /** Jueves 24 de octubre de 2024, la fecha que usa el prototipo. */
 const jueves = (hora, minuto = 0) => new Date(2024, 9, 24, hora, minuto);
+
+describe("esHoraPasada", () => {
+  it("marca las horas anteriores a la actual cuando la fecha es hoy", () => {
+    expect(esHoraPasada("08:00", "2024-10-24", jueves(12, 15))).toBe(true);
+    expect(esHoraPasada("12:00", "2024-10-24", jueves(12, 15))).toBe(true);
+  });
+
+  it("no marca la hora en punto actual ni las futuras", () => {
+    expect(esHoraPasada("12:15", "2024-10-24", jueves(12, 15))).toBe(false);
+    expect(esHoraPasada("12:30", "2024-10-24", jueves(12, 15))).toBe(false);
+  });
+
+  it("nunca marca horas pasadas para fechas posteriores a hoy", () => {
+    expect(esHoraPasada("08:00", "2024-10-25", jueves(12, 15))).toBe(false);
+  });
+
+  it("tolera horas sin cero inicial y descarta entradas invalidas", () => {
+    expect(esHoraPasada("8:00", "2024-10-24", jueves(9, 30))).toBe(true);
+    expect(esHoraPasada("ya cerro", "2024-10-24", jueves(9, 30))).toBe(false);
+  });
+});
 
 describe("estadoLocal", () => {
   it("informa abierto durante el servicio de almuerzo y a qué hora cierra", () => {
