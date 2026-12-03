@@ -4,6 +4,7 @@ import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { cuentaConSesion, renderCliente, reservasConBorrador } from "@/test/renderCliente";
+import { CuentaContext } from "@/store/cuentaContexto";
 import { Confirmacion } from "./Confirmacion";
 import { ReservaDatos } from "./ReservaDatos";
 
@@ -11,6 +12,29 @@ const rutas = <Routes><Route path="/reservar/datos" element={<ReservaDatos />} /
 const reserva = { fecha: "2026-12-01", hora: "20:00", personas: 4, mesaId: "4", mesa: { id: 4, numero: 4, zona: "Salón", capacidad: 4 } };
 
 describe("alta y confirmación remotas", () => {
+  it("precarga el teléfono que el usuario tiene registrado", () => {
+    // Como el login real: `sesionDeUsuario` deja el teléfono en la sesión.
+    const sesionConTelefono = (
+      <CuentaContext.Provider
+        value={{
+          sesion: {
+            correo: "lucia.ramirez@correo.pe",
+            nombre: "Lucía Ramírez",
+            rol: "cliente",
+            telefono: "+51 987 654 321",
+          },
+        }}
+      >
+        {rutas}
+      </CuentaContext.Provider>
+    );
+    renderCliente(sesionConTelefono, { route: "/reservar/datos", reservas: reservasConBorrador(reserva) });
+
+    expect(screen.getByLabelText(/Teléfono/)).toHaveValue("+51 987 654 321");
+    expect(screen.getByLabelText(/Nombre/)).toHaveValue("Lucía Ramírez");
+    expect(screen.getByLabelText(/Correo/)).toHaveValue("lucia.ramirez@correo.pe");
+  });
+
   it("valida el teléfono antes de enviar", async () => {
     renderCliente(rutas, { route: "/reservar/datos", cuenta: cuentaConSesion(), reservas: reservasConBorrador(reserva) });
     const usuario = userEvent.setup();
