@@ -171,6 +171,23 @@ export const esFechaValida = (fechaISO, ahora = new Date()) => {
   return fechaISO >= hoyISO(ahora);
 };
 
+/**
+ * Una hora de reserva ya pasó: solo cuando la fecha es hoy y la hora es
+ * estrictamente anterior a la hora actual. Los días siguientes nunca la
+ * tienen pasada, porque todavía no ocurrieron.
+ */
+export const esHoraPasada = (hora, fechaISO, ahora = new Date()) => {
+  if (typeof hora !== "string" || typeof fechaISO !== "string") return false;
+  if (fechaISO !== hoyISO(ahora)) return false;
+
+  const partes = /^(\d{1,2}):(\d{2})$/.exec(hora);
+  if (!partes) return false;
+
+  const minutosHora = Number(partes[1]) * 60 + Number(partes[2]);
+  const minutosAhora = ahora.getHours() * 60 + ahora.getMinutes();
+  return minutosHora < minutosAhora;
+};
+
 /** Textos legibles de una fecha ISO corta. */
 export const formatearFecha = (fechaISO, opciones) => {
   const fecha = parsearFechaISO(fechaISO);
@@ -200,4 +217,16 @@ export const sumarDias = (fecha, dias) => {
     fecha.getDate() + dias,
   );
   return hoyISO(resultado);
+};
+
+/**
+ * Días completos entre dos fechas ISO cortas, en hora local: 0 el mismo
+ * día, negativo si `hastaISO` es anterior. `null` si alguna no es válida.
+ */
+export const diasEntre = (desdeISO, hastaISO) => {
+  const desde = parsearFechaISO(desdeISO);
+  const hasta = parsearFechaISO(hastaISO);
+  if (!desde || !hasta) return null;
+
+  return Math.round((hasta.getTime() - desde.getTime()) / 86400000);
 };

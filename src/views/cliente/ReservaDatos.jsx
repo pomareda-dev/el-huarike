@@ -32,7 +32,7 @@ export const ReservaDatos = () => {
 
   const [datos, setDatos] = useState({
     nombre: sesion?.nombre ?? "",
-    telefono: "",
+    telefono: sesion?.telefono ?? "",
     correo: sesion?.correo ?? "",
     notas: "",
     terminos: false,

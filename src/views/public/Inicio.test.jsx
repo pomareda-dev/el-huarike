@@ -99,6 +99,23 @@ describe("Inicio", () => {
     });
   });
 
+  it("deja lista la fecha y las personas para /reservar al apretar Reservar mesa", async () => {
+    renderConContexto(<Inicio />, { route: "/" });
+    await screen.findByRole("button", { name: /Almuerzo/ });
+
+    const manana = sumarDias(new Date(), 1);
+    fireEvent.change(campoFecha(), { target: { value: manana } });
+    fireEvent.change(campoPersonas(), { target: { value: "5" } });
+    fireEvent.click(turno("Almuerzo"));
+
+    fireEvent.click(botonReservar());
+
+    // Solo viajan fecha y personas; el turno se elige de nuevo en /reservar.
+    expect(
+      JSON.parse(window.localStorage.getItem("elhuarike.seleccion-reserva.v1")),
+    ).toEqual({ fecha: manana, personas: 5 });
+  });
+
   it("avisa cuando el grupo supera las 12 personas", () => {
     renderConContexto(<Inicio />, { route: "/" });
 
