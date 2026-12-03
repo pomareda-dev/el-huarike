@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { AppHeader } from "@/components/cliente/Cabeceras";
@@ -9,11 +9,20 @@ import {
   cargarMesasDisponibles,
   cargarTurnos,
 } from "@/lib/clienteApi";
-import { esHoraPasada, hoyISO, sumarDias } from "@/lib/horario";
+import { diasEntre, esHoraPasada, hoyISO, sumarDias } from "@/lib/horario";
 import { fechaConDia, fechaLarga } from "@/lib/reservas";
+import { borrar, leer, CLAVE_SELECCION_RESERVA } from "@/services/storage";
 import { useReservas } from "@/store/reservasContexto";
 
 const RANGOS = { hoy: [0, 0], manana: [1, 1], semana: [2, 6] };
+
+/** Filtro de fechas que muestra la fecha indicada entre sus opciones. */
+const filtroParaFecha = (fechaISO, hoy) => {
+  const dias = diasEntre(hoy, fechaISO);
+  if (dias === null || dias <= 0) return "hoy";
+  if (dias === 1) return "manana";
+  return "semana";
+};
 const estadoDeSlot = (slot) =>
   slot?.estado ??
   slot?.disponibilidad ??
@@ -23,7 +32,14 @@ export const Disponibilidad = () => {
   const { borrador, actualizarBorrador } = useReservas();
   const navegar = useNavigate();
   const hoy = hoyISO();
-  const [filtro, setFiltro] = useState("hoy");
+  // El filtro inicial muestra la fecha que dejó lista el widget de la
+  // portada, si la selección sigue vigente; el consumo ocurre en el efecto.
+  const [filtro, setFiltro] = useState(() => {
+    const seleccion = leer(CLAVE_SELECCION_RESERVA, null);
+    return seleccion?.fecha && seleccion.fecha >= hoy
+      ? filtroParaFecha(seleccion.fecha, hoy)
+      : "hoy";
+  });
   const [turnos, setTurnos] = useState([]);
   const [slots, setSlots] = useState([]);
   const [mesas, setMesas] = useState([]);
@@ -53,6 +69,28 @@ export const Disponibilidad = () => {
     if (fecha === hoy && hora && esHoraPasada(hora, fecha))
       actualizarBorrador({ hora: null, mesaId: null, mesa: null });
   }, [fecha, hoy, hora, actualizarBorrador]);
+
+  // La selección hecha en el widget de la portada llega por storage y se toma
+  // una sola vez, al montar: solo fecha y personas, nunca turno ni hora.
+  const seleccionTomada = useRef(false);
+  useEffect(() => {
+    if (seleccionTomada.current) return;
+    seleccionTomada.current = true;
+
+    const seleccion = leer(CLAVE_SELECCION_RESERVA, null);
+    if (!seleccion) return;
+    borrar(CLAVE_SELECCION_RESERVA);
+    if (!seleccion.fecha || seleccion.fecha < hoy) return;
+
+    const personas = Number(seleccion.personas);
+    actualizarBorrador({
+      fecha: seleccion.fecha,
+      ...(personas >= 1 && personas <= 6 ? { personas } : {}),
+      hora: null,
+      mesaId: null,
+      mesa: null,
+    });
+  }, [hoy, actualizarBorrador]);
 
   useEffect(() => {
     let vigente = true;

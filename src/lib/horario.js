@@ -218,3 +218,15 @@ export const sumarDias = (fecha, dias) => {
   );
   return hoyISO(resultado);
 };
+
+/**
+ * Días completos entre dos fechas ISO cortas, en hora local: 0 el mismo
+ * día, negativo si `hastaISO` es anterior. `null` si alguna no es válida.
+ */
+export const diasEntre = (desdeISO, hastaISO) => {
+  const desde = parsearFechaISO(desdeISO);
+  const hasta = parsearFechaISO(hastaISO);
+  if (!desde || !hasta) return null;
+
+  return Math.round((hasta.getTime() - desde.getTime()) / 86400000);
+};

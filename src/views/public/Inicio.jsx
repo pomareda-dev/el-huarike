@@ -19,6 +19,7 @@ import {
   RESENAS,
 } from "@/content/sitio";
 import { esFechaValida, hoyISO } from "@/lib/horario";
+import { guardar, CLAVE_SELECCION_RESERVA } from "@/services/storage";
 import { useSite } from "@/store/siteContexto";
 import { fotoUrl } from "@/services/foto";
 import { useRecursoPublico } from "./useRecursoPublico";
@@ -402,6 +403,14 @@ const WidgetReserva = () => {
         to="/login"
         disabled={hayErrores}
         aria-describedby={hayErrores ? "reserva-fecha-error" : undefined}
+        onClick={() =>
+          // Fecha y personas viajan con el click; el turno y la hora se
+          // eligen de nuevo en /reservar.
+          guardar(CLAVE_SELECCION_RESERVA, {
+            fecha: borrador.fecha,
+            personas: Number(borrador.personas) || 1,
+          })
+        }
       >
         Reservar mesa
       </Button>

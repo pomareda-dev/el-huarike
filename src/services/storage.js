@@ -8,6 +8,8 @@
 
 /** Borrador del widget público de reserva. */
 const CLAVE_BORRADOR_WIDGET = "elhuarike.widget-reserva.v1";
+/** Selección lista para /reservar: la escribe el widget al pedir "Reservar mesa". */
+const CLAVE_SELECCION_RESERVA = "elhuarike.seleccion-reserva.v1";
 /** Historial local de mensajes enviados desde Contacto. */
 const CLAVE_MENSAJES_CONTACTO = "elhuarike.contacto.v1";
 /** Cuentas de demostración del área de cliente y sesión activa. */
@@ -72,6 +74,7 @@ export const borrar = (clave) => {
 
 export {
   CLAVE_BORRADOR_WIDGET,
+  CLAVE_SELECCION_RESERVA,
   CLAVE_MENSAJES_CONTACTO,
   CLAVE_CUENTA,
   CLAVE_TOKEN,

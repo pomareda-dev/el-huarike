@@ -56,6 +56,35 @@ describe("flujo remoto de disponibilidad y preorden", () => {
     }
   });
 
+  it("precarga la fecha y las personas guardadas por el widget de la portada", async () => {
+    const hoy = hoyISO();
+    const manana = sumarDias(new Date(`${hoy}T00:00:00`), 1);
+    window.localStorage.setItem(
+      "elhuarike.seleccion-reserva.v1",
+      JSON.stringify({ fecha: manana, personas: 5, turno: "almuerzo" }),
+    );
+    renderCliente(<Disponibilidad />, { route: "/reservar", cuenta: cuentaConSesion(), reservas: reservasConBorrador({ fecha: null, hora: null, mesaId: null }) });
+
+    await waitFor(() => expect(screen.getByLabelText(/Fecha/)).toHaveValue(manana));
+    expect(screen.getByLabelText(/Personas/)).toHaveValue("5");
+    expect(screen.queryByText(/Hora elegida:/)).not.toBeInTheDocument();
+    // La seleccion se consume una sola vez.
+    expect(window.localStorage.getItem("elhuarike.seleccion-reserva.v1")).toBeNull();
+  });
+
+  it("ignora la seleccion del widget cuando su fecha ya paso", async () => {
+    const hoy = hoyISO();
+    window.localStorage.setItem(
+      "elhuarike.seleccion-reserva.v1",
+      JSON.stringify({ fecha: sumarDias(new Date(`${hoy}T00:00:00`), -1), personas: 3 }),
+    );
+    renderCliente(<Disponibilidad />, { route: "/reservar", cuenta: cuentaConSesion(), reservas: reservasConBorrador({ fecha: null, hora: null, mesaId: null }) });
+
+    await screen.findByRole("button", { name: "12:30" });
+    expect(screen.getByLabelText(/Fecha/)).toHaveValue(hoy);
+    expect(window.localStorage.getItem("elhuarike.seleccion-reserva.v1")).toBeNull();
+  });
+
   it("limpia una hora pasada que hubiera quedado elegida en el borrador de hoy", async () => {
     const hoy = hoyISO();
     vi.useFakeTimers({ toFake: ["Date"] });

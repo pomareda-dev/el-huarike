@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  diasEntre,
   esFechaValida,
   esHoraPasada,
   estadoLocal,
@@ -10,6 +11,21 @@ import {
 
 /** Jueves 24 de octubre de 2024, la fecha que usa el prototipo. */
 const jueves = (hora, minuto = 0) => new Date(2024, 9, 24, hora, minuto);
+
+describe("diasEntre", () => {
+  it("cuenta los días completos entre dos fechas ISO locales", () => {
+    expect(diasEntre("2024-10-24", "2024-10-24")).toBe(0);
+    expect(diasEntre("2024-10-24", "2024-10-25")).toBe(1);
+    expect(diasEntre("2024-10-24", "2024-10-31")).toBe(7);
+    expect(diasEntre("2024-10-25", "2024-10-24")).toBe(-1);
+  });
+
+  it("devuelve null para fechas inválidas o incompletas", () => {
+    expect(diasEntre("2024-02-31", "2024-10-24")).toBeNull();
+    expect(diasEntre("2024-10-24", "2024-13-01")).toBeNull();
+    expect(diasEntre("2024-10-24", "mañana")).toBeNull();
+  });
+});
 
 describe("esHoraPasada", () => {
   it("marca las horas anteriores a la actual cuando la fecha es hoy", () => {
